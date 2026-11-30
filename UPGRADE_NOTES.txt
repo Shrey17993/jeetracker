@@ -1,0 +1,90 @@
+JEE 2027 TRACKER — FULL STUDY INTELLIGENCE UPDATE
+================================================
+
+New pages
+----------
+Review Desk: mistake queue, category tags, question notes and spaced
+reattempts (1 / 3 / 7 / 14 / 30 day intervals).
+
+Insights: rolling 7-day and 30-day study-time reports, target days, subject
+balance, recent mock subject averages, score trend, tracked Physics PYQ
+accuracy, top repeated error chapter and next-action suggestions.
+
+Revision Notebook: searchable, pinnable formula/reaction/exception/shortcut
+notes. Notes are part of the shared tracker state in Team Room.
+
+Daily Command Centre: next planned task, due review count and daily target
+progress, with a one-click start for the next task.
+
+Challenge
+---------
+All 24 Physics chapter rows have a Must-do completion checkbox. The question
+workspace also has a MUST DO filter that selects up to 10 evenly spaced actual
+JEE Main PYQs from the currently selected chapter and pack. This is a
+representative practice slice, not a difficulty-ranked expert curation.
+
+Illustrations
+-------------
+21 selected first-panel examples from the uploaded book, one per Physics
+chapter. Images retain the source PDF page number. The source book is
+Advanced-labelled; these are Main-fit candidates screened for direct concept
+application and manageable solution paths, not official Main PYQs. The gallery
+is not a complete manual audit of all 700+ illustrations; skip any candidate
+that is beyond your current Main scope.
+
+Team Room
+---------
+Shared 50-minute focus sprint, combined daily target, rolling 7-day member
+recap, and a shared solved-PYQ target. Each member's personal stopwatch stays
+independent. Team features require the Supabase setup in README.txt.
+
+Reliability and installability
+------------------------------
+Three rolling local automatic snapshots (approximately every 8 hours), restore
+button, PWA manifest, install prompt, offline shell, on-demand image cache,
+mobile safe-area and focus-visible polish, keyboard shortcuts, and Vercel cache
+headers for the service worker.
+
+Validation
+----------
+Inline JavaScript and service-worker syntax checks pass. Manifest and Vercel
+JSON parse correctly. All 906 PYQ images and all 21 illustration assets exist;
+all 24 challenge matrix rows match the chapter names in the four source packs.
+A live two-device Supabase test still requires the owner's project URL/key and
+room setup.
+
+FINAL VISUAL POLISH — 30 NOV 2026
+- Refined the global dark palette, contrast, spacing, borders, shadows and typography hierarchy.
+- Standardised input/button states, focus-visible outlines, hover/pressed feedback and touch target sizing.
+- Refined sticky navigation, responsive breakpoints, calendar cells, task rows, syllabus matrices and challenge question workspace.
+- Added reduced-motion support and improved native scrollbar presentation.
+- Preserved all existing data models, question assets, team sync logic and Supabase integration.
+- Validation: smoke_check.py passed; collaboration merge and save-path tests passed; tinycss2 parsed the stylesheet with zero top-level errors.
+
+
+FINAL ACADEMIC / MOBILE PASS
+----------------------------
+- Fixed the mobile header as distinct brand, tools and scrollable navigation rows; empty hero date badges are hidden before initial render.
+- Added the NTA Paper 1 unit-level Mastery view with NOT TESTED state until timed practice is logged.
+- Added full 75-slot import template, 180-minute CBT timer, auto-submit on timeout, +4/-1 marking, question palette, answer review and chapter-level analysis.
+- Numerical checking uses near-exact matching by default; per-question tolerance is accepted only when explicitly supplied by the paper source.
+- Recall intervals now include 1, 3, 7, 14 and 30 days.
+- Must-do PYQs now allocate up to 10 per chapter across the source years: 2025 (4), 2021 (3), 2020 (2), 2019 (1). The matrix count reflects selected questions; this remains a transparent sampler, not difficulty ranking.
+
+
+FINAL EXAM / MOBILE AUDIT
+-------------------------
+- The exam simulator template and validator are now runtime-tested: 75 total
+  questions, with exactly 25 per subject, comprising 20 MCQ and 5 integer
+  numerical questions for each subject.
+- MCQ options must all be non-empty; numerical answers are checked as exact
+  integers (no guessed tolerance).
+- Average time per question is calculated only across questions actually
+  opened, rather than dividing by all 75 slots.
+- Chapter readiness uses timed accuracy alone if no checklist completion
+  mapping exists, avoiding an artificial 25% score penalty.
+- Mobile header has separate brand, tools and navigation rows; blank date and
+  stats placeholders are hidden until populated.
+- CSS parser and academic logic checks pass. An in-environment real-browser
+  screenshot could not be generated because browser navigation is blocked by
+  the execution environment; verify final Vercel Preview at 360px and 430px.
