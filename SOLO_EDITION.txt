@@ -1,0 +1,5 @@
+JEE TRACKER 2027 — WARM FOCUS SOLO EDITION
+All progress auto-saves to this browser's local storage and is restored
+when the same website is reopened in the same browser profile. Each
+person has separate local progress. No backend, accounts, shared rooms,
+team features, chat, presence, backup buttons or import workflow.

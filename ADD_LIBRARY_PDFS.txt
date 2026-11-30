@@ -1,0 +1,12 @@
+STUDY LIBRARY FILES
+
+This site expects seven PDFs under resources/library/.
+The Core website ZIP intentionally omits those large PDFs; they are supplied in three subject ZIPs.
+
+1. Extract JEE_2027_Solo_Study_Library_Core.zip.
+2. Open the extracted JEE_2027_Solo_Black folder (the one containing index.html).
+3. Extract each subject PDF ZIP directly into that folder, not into a new subfolder.
+4. Allow the resources folder to merge. The PDFs will land in resources/library/.
+5. Open index.html to test locally, or commit the complete JEE_2027_Solo_Black folder to GitHub.
+
+The three subject ZIPs are: Chemistry, Mathematics, and Physics.
