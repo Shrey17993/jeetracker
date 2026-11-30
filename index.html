@@ -581,6 +581,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(max-width:430px){.library-total strong{font-size:25px}.library-total span{font-size:7px}.library-total small{font-size:6px}.library-group-head h2{font-size:21px}.resource-card{padding:15px}.resource-bottom{align-items:flex-start;flex-direction:column}.resource-actions{width:100%}.resource-open{flex:1}}
 </style>
 
+
+<style id="revision-scheduler-styles">
+.revision-panel{margin:0 0 18px;background:linear-gradient(145deg,rgba(152,203,176,.045),transparent 62%),var(--panel)}
+.revision-headline{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.revision-count{padding:6px 9px;border:1px solid rgba(152,203,176,.24);border-radius:8px;color:var(--mint);font:8px ui-monospace,monospace;letter-spacing:.8px;white-space:nowrap}
+.revision-form{display:grid;grid-template-columns:140px minmax(180px,1fr) auto;gap:8px;margin:13px 0 14px}
+.revision-list{display:grid;gap:8px}
+.revision-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 13px;border:1px solid rgba(255,255,255,.065);border-radius:11px;background:rgba(255,255,255,.018)}
+.revision-copy{min-width:0;display:grid;gap:3px}
+.revision-kicker{font:8px ui-monospace,monospace;letter-spacing:.8px;color:var(--mint)}
+.revision-copy strong{font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.revision-copy small{font:9px ui-monospace,monospace;color:var(--muted)}
+.revision-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.revision-actions button{border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--soft);padding:7px 9px;font:8px ui-monospace,monospace;letter-spacing:.55px;white-space:nowrap}
+.revision-actions .revision-done{background:rgba(152,203,176,.1);border-color:rgba(152,203,176,.32);color:var(--mint)}
+.revision-actions .revision-start{background:rgba(243,179,62,.09);border-color:rgba(243,179,62,.25);color:var(--amber)}
+.revision-actions .revision-remove{padding:7px 9px;color:var(--muted)}
+.revision-upcoming{display:flex;justify-content:space-between;gap:10px;padding:10px 2px 0;margin-top:4px;border-top:1px solid rgba(255,255,255,.055);font-size:10px;color:var(--muted)}
+.revision-upcoming strong{color:var(--soft);font-weight:600}
+.revision-footnote{margin-top:11px;color:var(--muted);font-size:9px;line-height:1.6}
+.revision-overdue{color:var(--red)!important}
+@media(max-width:760px){.revision-form{grid-template-columns:1fr 1fr}.revision-form button{grid-column:1/-1}.revision-row{grid-template-columns:1fr;gap:9px}.revision-actions{justify-content:flex-start}.revision-upcoming{flex-direction:column;gap:4px}}
+</style>
+
 </head>
 <body>
 <div class="shell">
@@ -628,6 +652,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <button class="primary" type="submit">Add task</button>
 </form>
 <div class="mini-note"><span>Unfinished tasks can move forward one day.</span><span><button class="ghost" id="moveAllBtn">MOVE UNFINISHED TO NEXT DAY</button></span></div>
+</section>
+<section class="panel revision-panel">
+<div class="panel-head"><div><div class="revision-headline"><h2>Revision queue</h2><span class="revision-count" id="revisionCount">0 DUE</span></div><p>Schedule a chapter once, then revisit it with spaced recall.</p></div></div>
+<form class="revision-form" id="revisionForm">
+<select class="select" id="revisionSubject" name="subject" aria-label="Revision subject"><option>Physics</option><option>Chemistry</option><option>Maths</option></select>
+<select class="select" id="revisionChapter" name="chapter" aria-label="Revision chapter"></select>
+<button class="primary" type="submit">ADD CHAPTER</button>
+</form>
+<div class="revision-list" id="revisionList"><div class="empty">Add a chapter to start its revision cycle.</div></div>
+<div class="revision-footnote">Cycle: first recall today, then after 1, 3, 7 and 14 days. Use REVIEWED after closed-book recall. If you forgot it, choose REPEAT TOMORROW.</div>
 </section>
 <div class="week-overview">
 <section class="panel"><div class="panel-head"><div><h2>Last 7 days</h2><p>Tracked study time by day</p></div><span class="tiny" id="weekAverage">0H / DAY</span></div><div class="week-bars" id="weekBars"></div></section>
@@ -771,7 +805,7 @@ const hhmm=(m)=>`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`;
 const clock=(sec)=>{sec=Math.max(0,Math.floor(sec));return `${String(Math.floor(sec/3600)).padStart(2,'0')}:${String(Math.floor(sec%3600/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`};
 const escapeHtml=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const defaultState=()=>({
-  version:1,goalHours:7.5,selectedDate:todayKey(),questionProgress:{},accountability:{enabled:true,intervalMinutes:30,nextAt:null,lastAlertAt:null},tasks:[
+  version:1,goalHours:7.5,selectedDate:todayKey(),questionProgress:{},revisionPlans:[],accountability:{enabled:true,intervalMinutes:30,nextAt:null,lastAlertAt:null},tasks:[
     {id:uid(),date:todayKey(),subject:'Physics',kind:'PYQs',title:'Ray Optics — formula recall + 25 PYQs',minutes:120,done:false},
     {id:uid(),date:todayKey(),subject:'Chemistry',kind:'Revision',title:'GOC reaction map — closed-book recall',minutes:60,done:false},
     {id:uid(),date:todayKey(),subject:'Maths',kind:'Plain task',title:'Definite Integration — 20 mixed questions',minutes:90,done:false},
@@ -783,6 +817,7 @@ let state=defaultState(),storageAvailable=false;
 try{const saved=JSON.parse(localStorage.getItem(STORE_KEY));if(saved&&saved.version===1)state={...defaultState(),...saved};sanitizeLocalData(state);localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true}catch(e){storageAvailable=false}
 function normalizeQuestionProgressRecords(target=state){target.questionProgress=target.questionProgress&&typeof target.questionProgress==='object'?target.questionProgress:{};Object.entries(target.questionProgress).forEach(([id,record])=>{if(!record||typeof record!=='object'){delete target.questionProgress[id];return}if(record.status==='')delete record.status;if(record.note==='')delete record.note;if(!Object.keys(record).length)delete target.questionProgress[id]})}
 normalizeQuestionProgressRecords();
+state.revisionPlans=Array.isArray(state.revisionPlans)?state.revisionPlans:[];
 state.accountability={enabled:true,intervalMinutes:30,nextAt:null,lastAlertAt:null,...(state.accountability||{})};
 if(![15,30,45,60].includes(Number(state.accountability.intervalMinutes)))state.accountability.intervalMinutes=30;
 if(state.activeSession&&!state.activeSession.status)state.activeSession.status='running';
@@ -925,8 +960,68 @@ function renderToday(){
  document.getElementById('taskSummary').textContent=`${done} OF ${tasks.length} DONE · ${hhmm(planned)} PLANNED · ${earnedM}M CLOCKED`;
  document.querySelectorAll('[data-date-shift]').forEach(b=>b.classList.toggle('active',date===addDays(todayKey(),Number(b.dataset.dateShift))));
  document.getElementById('taskList').innerHTML=tasks.length?tasks.map(t=>`<div class="task-row"><button class="check ${t.done?'done':''}" data-done="${t.id}" aria-label="Toggle task">${t.done?'✓':''}</button><div><div class="task-title ${t.done?'completed':''}">${escapeHtml(t.title)}</div><div class="task-meta"><span style="color:${COLORS[t.subject]}">●</span> ${t.subject.toUpperCase()} · ${escapeHtml(t.kind.toUpperCase())}${t.actualSeconds?` · ${mins(t.actualSeconds)}M TRACKED`:''}</div></div><div class="task-time">${hhmm(t.minutes)}</div><div class="task-actions"><button class="icon-btn task-start" data-start-task="${t.id}" title="Start focus session">START</button><button class="icon-btn" data-edit-task="${t.id}" title="Edit task">EDIT</button><button class="icon-btn" data-move-task="${t.id}" title="Move to next day">→</button><button class="icon-btn danger" data-delete-task="${t.id}" title="Delete task">×</button></div></div>`).join(''):'<div class="empty">No tasks on this day. Add one below.</div>';
+ renderRevisions();
  renderWeekBars();
 }
+
+const revisionIntervals=[1,3,7,14];
+function renderRevisionChapterOptions(){
+ const subject=document.getElementById('revisionSubject');
+ const chapter=document.getElementById('revisionChapter');
+ if(!subject||!chapter)return;
+ const previous=chapter.value;
+ const list=chapters[subject.value]||[];
+ chapter.innerHTML=list.map((name,index)=>`<option value="${index}">${escapeHtml(name)}</option>`).join('');
+ if(previous!==''&&list[Number(previous)])chapter.value=previous;
+}
+function renderRevisions(){
+ const listEl=document.getElementById('revisionList'),countEl=document.getElementById('revisionCount');
+ if(!listEl||!countEl)return;
+ const today=todayKey();
+ const active=(state.revisionPlans||[]).filter(p=>!p.completed);
+ const due=active.filter(p=>(p.dueOn||p.createdOn||today)<=today).sort((a,b)=>(a.dueOn||today).localeCompare(b.dueOn||today));
+ const upcoming=active.filter(p=>(p.dueOn||today)>today).sort((a,b)=>(a.dueOn||today).localeCompare(b.dueOn||today)).slice(0,3);
+ countEl.textContent=`${due.length} DUE · ${active.length} ACTIVE`;
+ const dueHtml=due.map(p=>{
+  const dueOn=p.dueOn||p.createdOn||today;
+  const overdue=dueOn<today;
+  const daysLate=overdue?Math.max(1,Math.round((dateObj(today)-dateObj(dueOn))/86400000)):0;
+  const stage=Math.min(5,(Number(p.completedCount)||0)+1);
+  const dueLabel=overdue?`OVERDUE ${daysLate}D`:'DUE TODAY';
+  return `<div class="revision-row"><div class="revision-copy"><span class="revision-kicker ${overdue?'revision-overdue':''}">${escapeHtml(p.subject.toUpperCase())} · RECALL ${stage}/5 · ${dueLabel}</span><strong>${escapeHtml(p.chapter)}</strong><small>${stage===1?'First recall':`Last completed ${p.lastReviewed?fmtDate(p.lastReviewed,{month:'short',day:'numeric'}):'—'}`}</small></div><div class="revision-actions"><button class="revision-start" type="button" data-revision-start="${escapeHtml(p.id)}">START</button><button class="revision-done" type="button" data-revision-done="${escapeHtml(p.id)}">REVIEWED</button><button type="button" data-revision-repeat="${escapeHtml(p.id)}">REPEAT TOMORROW</button><button class="revision-remove" type="button" data-revision-delete="${escapeHtml(p.id)}" title="Remove revision plan" aria-label="Remove ${escapeHtml(p.chapter)}">×</button></div></div>`;
+ }).join('');
+ const upcomingHtml=upcoming.map(p=>`<div class="revision-upcoming"><span><strong>${escapeHtml(p.subject)} · ${escapeHtml(p.chapter)}</strong></span><span>${fmtDate(p.dueOn,{weekday:'short',month:'short',day:'numeric'})} · RECALL ${Math.min(5,(Number(p.completedCount)||0)+1)}/5</span></div>`).join('');
+ if(!due.length&&!upcoming.length){
+  listEl.innerHTML=active.length===0?'<div class="empty">No revisions scheduled. Add a chapter above to begin.</div>':'<div class="empty">Nothing due today. Your next reviews are coming up.</div>';
+ }else{
+  listEl.innerHTML=(dueHtml||'<div class="empty">Nothing due today. Good — keep the upcoming reviews on your radar.</div>')+upcomingHtml;
+ }
+}
+function addRevisionPlan(subject,chapter){
+ const duplicate=(state.revisionPlans||[]).find(p=>!p.completed&&p.subject===subject&&p.chapter===chapter);
+ if(duplicate){toast('That chapter already has an active revision cycle.');return false}
+ state.revisionPlans=state.revisionPlans||[];
+ state.revisionPlans.push({id:uid(),subject,chapter,createdOn:todayKey(),dueOn:todayKey(),completedCount:0,lastReviewed:null,completed:false});
+ save();renderRevisions();toast(`${chapter} added to today's revision queue.`);return true;
+}
+function completeRevision(id){
+ const plan=(state.revisionPlans||[]).find(p=>p.id===id&&!p.completed);if(!plan)return;
+ const count=Number(plan.completedCount)||0;
+ plan.lastReviewed=todayKey();
+ if(count>=revisionIntervals.length){plan.completedCount=5;plan.completed=true;plan.completedOn=todayKey();toast(`${plan.chapter} revision cycle completed.`)}
+ else{
+  plan.completedCount=count+1;
+  const interval=revisionIntervals[count];
+  plan.dueOn=addDays(todayKey(),interval);
+  toast(`${plan.chapter}: next recall in ${interval} day${interval===1?'':'s'}.`)
+ }
+ save();renderRevisions();
+}
+function repeatRevisionTomorrow(id){
+ const plan=(state.revisionPlans||[]).find(p=>p.id===id&&!p.completed);if(!plan)return;
+ plan.dueOn=addDays(todayKey(),1);plan.lastResult='repeat';save();renderRevisions();toast(`${plan.chapter} moved to tomorrow. Try active recall again.`)
+}
+
 function renderWeekBars(){const days=[];for(let i=6;i>=0;i--){const k=addDays(todayKey(),-i);days.push({k,m:mins(daySeconds(k))})}const max=Math.max(60,...days.map(x=>x.m));document.getElementById('weekBars').innerHTML=days.map(x=>`<div class="day-bar"><div class="bar" style="height:${Math.max(3,x.m/max*100)}%" title="${x.m} minutes"></div><small>${dateObj(x.k).toLocaleDateString('en-IN',{weekday:'short'})[0]}</small></div>`).join('');document.getElementById('weekAverage').textContent=Math.round(days.reduce((a,x)=>a+x.m,0)/7/60*10)/10+'H / DAY'}
 function renderCalendar(){const {year,month}=state.monthCursor;const first=new Date(year,month,1),last=new Date(year,month+1,0);document.getElementById('calMonth').textContent=first.toLocaleDateString('en-IN',{month:'long',year:'numeric'});let html=['S','M','T','W','T','F','S'].map(x=>`<div class="cal-dow">${x}</div>`).join('');const start=first.getDay();const prevDays=new Date(year,month,0).getDate();for(let i=0;i<42;i++){let d,other=false;if(i<start){d=new Date(year,month-1,prevDays-start+i+1);other=true}else if(i>=start+last.getDate()){d=new Date(year,month+1,i-start-last.getDate()+1);other=true}else d=new Date(year,month,i-start+1);const k=keyOf(d),ts=state.tasks.filter(t=>t.date===k),subjectSet=[...new Set(ts.map(t=>t.subject))],sum=ts.reduce((a,t)=>a+t.minutes,0);html+=`<button class="cal-day ${other?'other':''} ${k===todayKey()?'today':''} ${k===state.selectedDate?'selected':''}" data-cal-date="${k}"><strong>${d.getDate()}</strong><small>${sum?hhmm(sum):'—'}</small><div class="cal-strips">${subjectSet.map(s=>`<span style="background:${COLORS[s]}"></span>`).join('')}</div></button>`}document.getElementById('calendarGrid').innerHTML=html;document.getElementById('selectedDateTitle').textContent=fmtDate(state.selectedDate,{weekday:'long',month:'short',day:'numeric'});const ts=state.tasks.filter(t=>t.date===state.selectedDate);document.getElementById('selectedDateTasks').innerHTML=ts.length?ts.map(t=>`<div class="date-task"><b>${escapeHtml(t.title)}</b><small><span style="color:${COLORS[t.subject]}">●</span> ${t.subject} · ${hhmm(t.minutes)} · ${t.done?'DONE':'OPEN'}</small></div>`).join(''):'<div class="empty">No tasks scheduled.</div>'}
 let timerInterval=null,accountabilityInterval=null,alarmAudioContext=null;
@@ -1196,6 +1291,9 @@ function renderChallenge(){
 function renderTests(){const ts=state.tests.slice().sort((a,b)=>b.date.localeCompare(a.date));const last=ts.slice(0,5);const potential=last.length?last.reduce((a,t)=>a+t.normalised,0)/last.length:0;const best=ts.length?Math.max(...ts.map(t=>t.total)):0;const avg=last.length?Math.round(last.reduce((a,t)=>a+t.total,0)/last.length):0;document.getElementById('testStats').innerHTML=[['TESTS LOGGED',ts.length,'All recorded tests'],['LAST 5 AVG',avg+'/300','Raw marks'],['POTENTIAL',Math.round(potential)+'/300','Rolling normalised average'],['BEST RAW',best+'/300','Highest total']].map(x=>`<div class="stat"><div class="label">${x[0]}</div><div class="value">${x[1]}</div><div class="sub">${x[2]}</div></div>`).join('');document.getElementById('testsList').innerHTML=ts.length?ts.map(t=>`<div class="test-row"><div><b>${fmtDate(t.date,{month:'short',day:'numeric',year:'numeric'})}</b><small>${t.difficulty} · ×${t.factor.toFixed(2)}</small></div><div class="test-score">${t.physics}</div><div class="test-score">${t.chemistry}</div><div class="test-score">${t.maths}</div><div class="test-score hide-mobile">${t.total}</div><div class="test-score">${Math.round(t.normalised)}</div><button class="test-delete" type="button" data-delete-test="${escapeHtml(t.id)}" title="Delete this test" aria-label="Delete test from ${fmtDate(t.date,{month:'long',day:'numeric',year:'numeric'})}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 14h11l1-14M9 7V4h6v3"/></svg></button></div>`).join(''):'<div class="empty">No test scores yet. Add your first mock above.</div>'}
 function renderAll(){renderToday();renderRoadmap();renderCalendar();renderFlow();renderSyllabus();renderChallenge();renderTests()}
 // Task creation and actions
+renderRevisionChapterOptions();
+document.getElementById('revisionSubject').addEventListener('change',renderRevisionChapterOptions);
+document.getElementById('revisionForm').addEventListener('submit',e=>{e.preventDefault();const form=new FormData(e.target),subject=String(form.get('subject')),chapter=(chapters[subject]||[])[Number(form.get('chapter'))];if(chapter)addRevisionPlan(subject,chapter)});
 const taskForm=document.getElementById('addTaskForm');taskForm.addEventListener('submit',e=>{e.preventDefault();const f=new FormData(taskForm),title=String(f.get('title')).trim();if(!title)return;state.tasks.push({id:uid(),date:state.selectedDate||todayKey(),title,subject:f.get('subject'),kind:f.get('kind'),minutes:Math.max(5,Number(f.get('minutes'))||60),done:false});taskForm.reset();taskForm.elements.minutes.value=60;save();renderToday();renderCalendar();renderAccountability();accountabilityTick();toast('Task added.')});
 document.querySelectorAll('[data-date-shift]').forEach(b=>b.addEventListener('click',()=>{state.selectedDate=addDays(todayKey(),Number(b.dataset.dateShift));save();renderToday();renderFlow()}));
 document.getElementById('moveAllBtn').addEventListener('click',()=>{const date=state.selectedDate,next=addDays(date,1);let n=0;state.tasks.forEach(t=>{if(t.date===date&&!t.done){t.date=next;n++}});save();renderToday();renderCalendar();toast(n+' unfinished task(s) moved.')});
@@ -1206,6 +1304,10 @@ document.body.addEventListener('click',e=>{
  if(b.dataset.editTask){const t=state.tasks.find(x=>x.id===b.dataset.editTask);if(t){const title=prompt('Task title',t.title);if(title!==null&&title.trim())t.title=title.trim();const m=prompt('Planned minutes',String(t.minutes));if(m!==null&&Number(m)>0)t.minutes=Math.round(Number(m));save();renderToday();renderCalendar()}}
  if(b.dataset.moveTask){const t=state.tasks.find(x=>x.id===b.dataset.moveTask);if(t){t.date=addDays(t.date,1);save();renderToday();renderCalendar();toast('Task moved one day forward.')}}
  if(b.dataset.startTask){const t=state.tasks.find(x=>x.id===b.dataset.startTask);if(t)startTimer(t.subject,t.id,t.title)}
+ if(b.dataset.revisionStart){const p=(state.revisionPlans||[]).find(x=>x.id===b.dataset.revisionStart&&!x.completed);if(p)startTimer(p.subject,null,`Revision · ${p.chapter}`)}
+ if(b.dataset.revisionDone)completeRevision(b.dataset.revisionDone);
+ if(b.dataset.revisionRepeat)repeatRevisionTomorrow(b.dataset.revisionRepeat);
+ if(b.dataset.revisionDelete){const p=(state.revisionPlans||[]).find(x=>x.id===b.dataset.revisionDelete);if(p&&window.confirm(`Remove the revision cycle for ${p.chapter}?`)){state.revisionPlans=state.revisionPlans.filter(x=>x.id!==p.id);save();renderRevisions();toast('Revision cycle removed.')}}
  if(b.dataset.challenge!==undefined){const k=b.dataset.challenge;state.challenge[k]=!state.challenge[k];save();renderChallenge()}
  if(b.dataset.mustdo){const k=b.dataset.mustdo;state.mustDo[k]=!state.mustDo[k];save();renderChallenge()}
  if(b.dataset.mustdoChapter){const aliases={current:'current electricity',ray:'ray optics',rotation:'rotational motion',electro:'electrostatics',modern:'modern physics',magnet:'moving charges',thermo:'thermo',capacitor:'capacitors',kinematics:'kinematics',fluid:'fluid mechanics'};const term=aliases[b.dataset.mustdoChapter]||'';const pack=questionBank.packs[challengeUI.pack];const idx=pack.chapters.findIndex(ch=>ch.name.toLowerCase().includes(term));if(idx>=0){challengeUI.chapter=idx;challengeUI.filter='all';challengeUI.questionId=null;challengeUI.chapterSearch='';renderChallenge();document.getElementById('challengeWorkspace').scrollIntoView({behavior:'smooth',block:'start'})}}
