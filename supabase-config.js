@@ -5,6 +5,6 @@
   Never place a secret key or service_role key in this file.
 */
 window.JEE_SUPABASE_CONFIG = {
-  url: "https://vurlxicwqlrnayxrmqhs.supabase.co",
-  publishableKey: "sb_publishable_9WszZ2NGZ6vDCGKrvdD-hw_v8ru394V"
+  url: "https://jvdqndgupmgjktqqscdc.supabase.co",
+  publishableKey: "sb_publishable_ZzJpyO-QXdY1BiFRgEjTLQ_tK2q1C4W"
 };
