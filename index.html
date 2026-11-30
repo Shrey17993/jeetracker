@@ -792,6 +792,153 @@ main { min-width: 0; }
 }
 </style>
 
+
+<style id="layout-optimization-v2">
+/* LAYOUT OPTIMIZATION — centered canvas, one consistent gutter, responsive grids */
+:root { --layout-gutter: clamp(16px, 3.1vw, 56px); }
+html { width: 100%; overflow-x: clip; scroll-padding-top: 104px; }
+body { width: 100%; min-width: 320px; overflow-x: clip; }
+.shell {
+  width: 100%;
+  max-width: 1920px;
+  margin-inline: auto !important;
+  padding: 0 var(--layout-gutter) 72px !important;
+}
+.topbar {
+  width: 100%;
+  margin: 0;
+  padding-inline: 0 !important;
+}
+.topbar-top {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
+  min-width: 0;
+}
+.topbar-top > *, .nav, .header-tools, main, .page, .hero, .panel,
+.section-head, .roadmap-hero, .syllabus-hero, .vu-hub,
+.roadmap-tracks, .syllabus-subject-panels, .settings-grid,
+.focus-grid, .week-overview, .stats, .task-row, .task-actions {
+  min-width: 0;
+}
+.nav { flex-wrap: nowrap; }
+.nav button { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: clamp(24px, 2.6vw, 42px) 0 0 !important;
+}
+.page { width: 100%; max-width: none; }
+.hero, .section-head, .roadmap-hero, .syllabus-hero,
+.challenge-hero-head, .panel, .stat, .stat-card, .vu-hub,
+.subject-main-panel, .roadmap-track, .calendar-panel, .matrix-panel {
+  max-width: none;
+  min-width: 0;
+}
+.hero { width: 100%; }
+.stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.focus-grid, .week-overview { grid-template-columns: minmax(0, 1fr); }
+.roadmap-tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.syllabus-subject-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vu-qpt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.footer {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+/* Keep dense controls from forcing whole rows wider than their panels. */
+.tasks-panel .add-row { grid-template-columns: minmax(180px, 1fr) minmax(120px, 150px) minmax(130px, 160px) minmax(82px, 110px) auto; }
+.task-actions, .vu-lesson-actions, .revision-actions { flex-wrap: wrap; }
+.vu-lesson-note, .task-note-preview, .roadmap-item-text, .panel p,
+.hero p, .section-head p { overflow-wrap: anywhere; }
+
+@media (max-width: 1240px) {
+  .topbar-top { grid-template-columns: minmax(160px, 1fr) auto; gap: 8px 18px; }
+  .brand { grid-column: 1; grid-row: 1; }
+  .header-tools { grid-column: 2; grid-row: 1; }
+  .nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
+  .topbar { min-height: 0; }
+  .roadmap-tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .syllabus-subject-panels { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  :root { --layout-gutter: 22px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .roadmap-tracks, .vu-qpt-grid, .settings-grid,
+  .two-col, .two-col-lower, .calendar-wrap, .practice-shell,
+  .syllabus-subject-panels { grid-template-columns: minmax(0, 1fr); }
+  .tasks-panel .add-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tasks-panel .add-row input[name="title"],
+  .tasks-panel .add-row button { grid-column: 1 / -1; }
+  .hero { gap: 18px; }
+}
+@media (max-width: 680px) {
+  :root { --layout-gutter: 14px; }
+  .shell { padding-bottom: 40px !important; }
+  .topbar-top { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding-top: 9px; }
+  .brand { font-size: 16px; }
+  .brand small { font-size: 11px; }
+  .header-tools { gap: 5px; }
+  .saved { display: none; }
+  .nav { justify-content: flex-start; gap: 4px; overflow-x: auto; padding: 8px 0 7px; }
+  .nav button { flex: 0 0 auto; min-width: 74px; padding: 9px 11px; font-size: 12px; }
+  main { padding-top: 20px !important; }
+  .hero { align-items: flex-start; flex-direction: column; gap: 13px; }
+  .hero h1 { font-size: clamp(30px, 7vw, 38px); }
+  .hero-actions { width: 100%; }
+  .hero-cta { width: 100%; min-width: 0; }
+  .stats { gap: 9px; }
+  .panel { padding: 15px; }
+  .task-row { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; }
+  .task-actions { grid-column: 2 / -1; justify-content: flex-start; }
+  .tasks-panel .add-row { grid-template-columns: minmax(0, 1fr); }
+  .tasks-panel .add-row > * { grid-column: 1 / -1; width: 100%; }
+  .vu-lesson { grid-template-columns: minmax(0, 1fr); }
+  .vu-lesson-actions { justify-content: flex-start; }
+  .footer { gap: 8px; }
+}
+@media (max-width: 420px) {
+  .stats { grid-template-columns: minmax(0, 1fr); }
+  .roadmap-details summary { grid-template-columns: 14px minmax(45px, .5fr) minmax(80px, 1fr); gap: 7px; }
+  .dialog-fields, .settings-fields { grid-template-columns: minmax(0, 1fr); }
+  .dialog-field.full { grid-column: auto; }
+}
+/* Mobile header and hero polish. */
+.hero-date:empty { display: none !important; }
+.hero-actions { min-width: 0; }
+.focus-grid .panel-head { align-items: flex-start; flex-wrap: wrap; }
+.focus-grid .panel-head > div:first-child { flex: 1 1 200px; min-width: 0; }
+.focus-grid .panel-head .tiny { white-space: nowrap; margin-left: auto; }
+.mini-note { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 14px; }
+.tasks-panel > .panel-head { align-items: center; flex-wrap: wrap; }
+.tasks-panel > .panel-head > div:first-child { min-width: 0; }
+.tasks-panel > .panel-head .toolbar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
+@media (max-width: 680px) {
+  .focus-grid .panel-head { gap: 8px; }
+  .focus-grid .panel-head > div:first-child { flex: 1 1 170px; }
+  .focus-grid .panel-head .tiny { margin-left: auto; }
+  .tasks-panel > .panel-head { align-items: flex-start; gap: 10px; }
+  .tasks-panel > .panel-head > div:first-child { flex: 1 1 100%; }
+  .tasks-panel > .panel-head .toolbar { width: 100%; justify-content: flex-end; }
+}
+@media (max-width: 680px) {
+  .hero-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    width: 100%;
+    gap: 10px;
+  }
+  .hero-date { align-self: flex-start; max-width: 100%; }
+  .hero-cta { width: 100% !important; min-width: 0 !important; flex: none !important; }
+}
+
+</style>
 </head>
 <body>
 <div class="shell">
