@@ -1,0 +1,12 @@
+HEADER CLEANUP + PERFORMANCE PASS
+
+- Removed the install / restore / backup / import / saved-locally strip from the global header.
+- Removed the Mastery navigation item, page and its dialogs. Backup export/import and automatic snapshot restore remain in Notebook > Data protection.
+- Reworked the phone header to put brand and potential on row one, with horizontally scrollable navigation on row two. Removed empty header grid rows that had been reserved for deleted controls.
+- Kept lazy page rendering: only the active page is rendered during startup and state refreshes.
+- Hidden inactive pages use content-visibility to reduce layout and paint work.
+- Team sprint ticker updates its DOM only while the Team page is visible; session timer only touches Flow while Flow is visible.
+- Debounced local persistence while typing numerical CBT answers.
+- Added reduced-motion support and updated service-worker cache for this build.
+
+Backups remain available in Notebook > Data protection. Existing local study data keys and shared-room data structures are preserved.

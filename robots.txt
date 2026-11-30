@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /resources/
+Disallow: /assets/pyqs/
+Disallow: /assets/illustrations/
