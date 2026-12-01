@@ -1331,6 +1331,26 @@ footer{color:#858b95}
 .cloud-sync-status[data-state="error"]{border-color:rgba(229,123,123,.28);background:rgba(229,123,123,.055)}
 .cloud-security-note{padding-top:10px;border-top:1px solid var(--line)}
 @media(max-width:760px){.cloud-sync-heading{flex-direction:column;align-items:flex-start}.cloud-sync-actions button{flex:1 1 145px}}
+
+/* First-visit Google setup guide */
+.google-guide-dialog{width:min(560px,calc(100vw - 28px));max-height:min(90vh,760px);overflow:auto}
+.google-guide-content{padding:clamp(22px,5vw,34px)}
+.google-guide-topline{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
+.google-guide-label{font:800 11px ui-monospace,monospace;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase}
+.google-guide-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;border:1px solid rgba(243,179,62,.38);background:rgba(243,179,62,.1);color:var(--amber);font:700 21px Georgia,serif;margin-bottom:16px}
+.google-guide-content h2{font:600 clamp(27px,5vw,34px)/1.08 Georgia,serif;letter-spacing:-.8px;margin:8px 0 10px}
+.google-guide-intro{max-width:440px;color:var(--muted);font-size:14px;line-height:1.7;margin:0 0 22px}
+.google-guide-steps{display:grid;gap:10px;margin:20px 0 24px}
+.google-guide-step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.018)}
+.google-guide-step>span{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:rgba(243,179,62,.11);color:var(--amber);font:800 11px ui-monospace,monospace}
+.google-guide-step strong{display:block;font-size:13px;font-weight:800;color:var(--text);margin:1px 0 3px}
+.google-guide-step p{font-size:12.5px;line-height:1.55;color:var(--muted);margin:0}
+.google-guide-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center}
+.google-guide-actions button{min-height:44px}
+.google-guide-note{font-size:11.5px;line-height:1.55;color:var(--muted);margin:13px 0 0}
+.google-guide-status{font-size:12px;line-height:1.5;color:var(--red);margin:12px 0 0}
+.google-guide-status[hidden]{display:none}
+@media(max-width:480px){.google-guide-actions{grid-template-columns:1fr}.google-guide-actions .ghost{width:100%}}
 </style>
 </head>
 <body>
@@ -1767,6 +1787,31 @@ footer{color:#858b95}
 </main>
 <footer class="footer"><span>JEE 2027 · PERSONAL STUDY TRACKER</span><span>AUTO-SAVED IN THIS BROWSER · THIS DEVICE</span><span>BUILT FOR THE NEXT BLOCK</span></footer>
 </div>
+
+<dialog class="dialog-scrim google-guide-dialog" id="googleGuideDialog" aria-labelledby="googleGuideTitle" aria-describedby="googleGuideDescription">
+ <div class="google-guide-content">
+  <div class="google-guide-topline">
+   <span class="google-guide-label">WELCOME · ONE-TIME SETUP</span>
+   <button class="dialog-close" id="googleGuideClose" type="button" aria-label="Close setup guide">×</button>
+  </div>
+  <div class="google-guide-mark" aria-hidden="true">✦</div>
+  <span class="eyebrow">KEEP YOUR PROGRESS SAFE</span>
+  <h2 id="googleGuideTitle">Take your study progress with you.</h2>
+  <p class="google-guide-intro" id="googleGuideDescription">Connect your Google account once. Your tracker will then back up your progress automatically, so you can continue from another browser or device.</p>
+  <div class="google-guide-steps">
+   <div class="google-guide-step"><span>01</span><div><strong>Connect your Google account</strong><p>Choose the Google account you want to use for your private study backup.</p></div></div>
+   <div class="google-guide-step"><span>02</span><div><strong>Let backups run automatically</strong><p>Tasks, study sessions, revision progress and preferences are backed up as you work.</p></div></div>
+   <div class="google-guide-step"><span>03</span><div><strong>Continue on another device</strong><p>Open the tracker elsewhere and sign in with the same Google account to restore your progress.</p></div></div>
+  </div>
+  <div class="google-guide-actions">
+   <button class="primary" id="googleGuideConnect" type="button">CONNECT WITH GOOGLE</button>
+   <button class="ghost" id="googleGuideLater" type="button">DO THIS LATER</button>
+  </div>
+  <p class="google-guide-note">Your tracker still works when you skip this. Progress will remain saved in this browser until you connect an account.</p>
+  <p class="google-guide-status" id="googleGuideStatus" role="status" aria-live="polite" hidden></p>
+ </div>
+</dialog>
+
 <dialog class="dialog-scrim" id="taskEditorDialog" aria-labelledby="taskEditorTitle">
  <div class="dialog-head"><div><h2 id="taskEditorTitle">Edit task</h2><p>Change the plan without losing its tracked time or completion history.</p></div><button class="dialog-close" type="button" data-close-dialog="taskEditorDialog" aria-label="Close">×</button></div>
  <form class="dialog-form" id="taskEditorForm">
@@ -2610,6 +2655,29 @@ document.getElementById('settingsTestSound').addEventListener('click',()=>playAl
 // Google-account cloud backup (Supabase Auth + per-user RLS-protected snapshot).
 const CLOUD_CONFIG_KEY='jee2027-supabase-config-v1';
 const CLOUD_META_KEY='jee2027-cloud-sync-meta-v1';
+const GOOGLE_GUIDE_COMPLETE_KEY='jee2027-google-guide-complete-v1';
+const GOOGLE_GUIDE_DISMISSED_KEY='jee2027-google-guide-dismissed-v1';
+function isGoogleAccount(user){
+ const meta=user?.app_metadata||{};
+ return meta.provider==='google'||(Array.isArray(meta.providers)&&meta.providers.includes('google'))||(Array.isArray(user?.identities)&&user.identities.some(identity=>identity?.provider==='google'));
+}
+function completeGoogleGuide(){
+ try{localStorage.setItem(GOOGLE_GUIDE_COMPLETE_KEY,'1')}catch(e){}
+ try{sessionStorage.removeItem(GOOGLE_GUIDE_DISMISSED_KEY)}catch(e){}
+ const dialog=document.getElementById('googleGuideDialog');
+ if(dialog?.open)dialog.close('connected');
+}
+function maybeShowGoogleGuide(){
+ const dialog=document.getElementById('googleGuideDialog');
+ if(!dialog||!cloudConfig.url||!cloudConfig.key||cloudUser)return;
+ try{if(localStorage.getItem(GOOGLE_GUIDE_COMPLETE_KEY)==='1'||sessionStorage.getItem(GOOGLE_GUIDE_DISMISSED_KEY)==='1')return}catch(e){}
+ if(typeof dialog.showModal==='function'&&!dialog.open)dialog.showModal();
+}
+function deferGoogleGuide(){
+ try{sessionStorage.setItem(GOOGLE_GUIDE_DISMISSED_KEY,'1')}catch(e){}
+ const dialog=document.getElementById('googleGuideDialog');
+ if(dialog?.open)dialog.close('later');
+}
 const legacyLocalCloudConfig=(()=>{try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{}')}catch(e){return {}}})();
 let cloudConfig={url:String(legacyLocalCloudConfig.url||'').trim().replace(/\/$/,''),key:String(legacyLocalCloudConfig.key||'').trim()};
 let cloudConfigSource=(cloudConfig.url&&cloudConfig.key)?'legacy-local':'missing';
@@ -2671,7 +2739,7 @@ async function initCloudSync(force=false){
    cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT'){cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved and your local tracker data is unchanged.')}else if(event==='SIGNED_IN'||event==='INITIAL_SESSION'){handleCloudSession(session).catch(err=>{console.error(err);setCloudStatus(err.message,'error')})}else if(event==='TOKEN_REFRESHED'){cloudUser=session?.user||cloudUser;updateCloudSyncUi()}},0)});
   }
   const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
-  await handleCloudSession(data?.session||null);
+  await handleCloudSession(data?.session||null);if(isGoogleAccount(data?.session?.user))completeGoogleGuide();else maybeShowGoogleGuide();
  }catch(error){console.error(error);updateCloudSyncUi(error.message,'error')}
 }
 function makeCloudBackupPayload(){return {format:'jee2027-tracker-cloud-backup',version:1,exportedAt:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),lectureProgress:readLectureProgress(),searchHistory:(()=>{try{const v=JSON.parse(localStorage.getItem('jee2027-search-history-v1')||'[]');return Array.isArray(v)?v.slice(0,8):[]}catch(e){return []}})()}}
@@ -2684,7 +2752,7 @@ async function handleCloudSession(session){
  if(cloudSessionHandling){cloudPendingSession=session;return}
  cloudSessionHandling=true;
  try{
-  cloudUser=session?.user||null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;
+  cloudUser=session?.user||null;if(isGoogleAccount(cloudUser))completeGoogleGuide();cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;
   if(!cloudUser){updateCloudSyncUi();return}
   updateCloudSyncUi(`Signed in as ${cloudUser.email||'Google account'}. Checking cloud backup…`);
   const row=await fetchCloudBackupRow();
@@ -2739,11 +2807,15 @@ async function restoreCloudToThisDevice(){
 }
 async function connectGoogleCloud(){
  try{await loadSharedCloudConfig();if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured for this website yet. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel once. Students do not need to enter either value.');if(!cloudClient)await initCloudSync(true);if(!cloudClient)throw new Error('Supabase is not configured.');const redirectTo=window.location.origin+window.location.pathname;const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});if(error)throw error}
- catch(error){console.error(error);updateCloudSyncUi(`Google sign-in could not start: ${error.message}`,'error')}
+ catch(error){console.error(error);updateCloudSyncUi(`Google sign-in could not start: ${error.message}`,'error');const guideStatus=document.getElementById('googleGuideStatus');if(guideStatus&&document.getElementById('googleGuideDialog')?.open){guideStatus.textContent=error.message;guideStatus.hidden=false}}
 }
 async function signOutCloud(){if(!cloudClient)return;try{const {error}=await cloudClient.auth.signOut();if(error)throw error;cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved; local tracker data is unchanged.')}catch(error){updateCloudSyncUi(`Sign-out failed: ${error.message}`,'error')}}
 function queueCloudSync(){if(!cloudSuppressAutosave)scheduleCloudSync()}
 document.getElementById('connectGoogleCloud').addEventListener('click',connectGoogleCloud);
+document.getElementById('googleGuideConnect').addEventListener('click',connectGoogleCloud);
+document.getElementById('googleGuideLater').addEventListener('click',deferGoogleGuide);
+document.getElementById('googleGuideClose').addEventListener('click',deferGoogleGuide);
+document.getElementById('googleGuideDialog').addEventListener('cancel',()=>{try{sessionStorage.setItem(GOOGLE_GUIDE_DISMISSED_KEY,'1')}catch(e){}});
 document.getElementById('cloudSyncNow').addEventListener('click',()=>syncCloudNow());
 document.getElementById('cloudRestoreBackup').addEventListener('click',restoreCloudToThisDevice);
 document.getElementById('cloudUploadLocal').addEventListener('click',uploadThisDeviceToCloud);
