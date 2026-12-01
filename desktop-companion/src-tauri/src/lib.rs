@@ -1,9 +1,17 @@
 use chrono::Local;
 use keyring::Entry;
-use rodio::{source::{SineWave, Zero}, OutputStream, Sink, Source};
+use rodio::{buffer::SamplesBuffer, OutputStream, Sink, Source};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{sync::{atomic::{AtomicBool, Ordering}, Mutex}, time::Duration};
+use std::{
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, Sender, SyncSender},
+        Mutex,
+    },
+    thread,
+    time::Duration,
+};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -57,18 +65,21 @@ struct SyncEvent {
     synced_at: String,
 }
 
-struct AudioPlayer { _stream: OutputStream, sink: Sink }
+enum AudioCommand {
+    Start(SyncSender<Result<(), String>>),
+    Stop,
+}
 
 struct CompanionState {
     http: reqwest::Client,
     config: tokio::sync::Mutex<Option<CloudConfig>>,
     last_seen_sent_at: Mutex<Option<String>>,
-    audio: Mutex<Option<AudioPlayer>>,
+    audio_tx: Sender<AudioCommand>,
     quitting: AtomicBool,
 }
 
 impl CompanionState {
-    fn new() -> Self {
+    fn new(audio_tx: Sender<AudioCommand>) -> Self {
         Self {
             http: reqwest::Client::builder()
                 .user_agent("JEE-Tracker-Companion/0.1.0")
@@ -77,7 +88,7 @@ impl CompanionState {
                 .expect("HTTP client should initialize"),
             config: tokio::sync::Mutex::new(None),
             last_seen_sent_at: Mutex::new(None),
-            audio: Mutex::new(None),
+            audio_tx,
             quitting: AtomicBool::new(false),
         }
     }
@@ -148,28 +159,82 @@ fn show_window(app: &AppHandle, alarm: bool) {
     }
 }
 
+fn repeating_alarm_source() -> SamplesBuffer<f32> {
+    const SAMPLE_RATE: u32 = 44_100;
+    const TONE_MS: u32 = 240;
+    const PAUSE_MS: u32 = 230;
+    const FREQUENCY: f32 = 880.0;
+
+    let tone_samples = (SAMPLE_RATE * TONE_MS / 1_000) as usize;
+    let pause_samples = (SAMPLE_RATE * PAUSE_MS / 1_000) as usize;
+    let mut samples = Vec::with_capacity(tone_samples + pause_samples);
+
+    for index in 0..tone_samples {
+        let time = index as f32 / SAMPLE_RATE as f32;
+        samples.push((std::f32::consts::TAU * FREQUENCY * time).sin() * 0.24);
+    }
+    samples.resize(tone_samples + pause_samples, 0.0);
+
+    SamplesBuffer::new(1, SAMPLE_RATE, samples)
+}
+
+// CPAL's OutputStream is intentionally !Send on Windows. Keep the stream and
+// Sink entirely on one dedicated OS thread; the rest of the app sends only
+// Start/Stop messages through a thread-safe channel.
+fn audio_worker(receiver: Receiver<AudioCommand>) {
+    let mut stream: Option<OutputStream> = None;
+    let mut sink: Option<Sink> = None;
+
+    while let Ok(command) = receiver.recv() {
+        match command {
+            AudioCommand::Start(reply) => {
+                let result = if sink.as_ref().map(|current| !current.empty()).unwrap_or(false) {
+                    Ok(())
+                } else {
+                    sink = None;
+                    stream = None;
+
+                    match OutputStream::try_default() {
+                        Err(error) => Err(format!("Windows audio output could not start: {error}")),
+                        Ok((new_stream, handle)) => match Sink::try_new(&handle) {
+                            Err(error) => Err(format!("Windows audio player could not start: {error}")),
+                            Ok(new_sink) => {
+                                new_sink.set_volume(0.9);
+                                new_sink.append(repeating_alarm_source().repeat_infinite());
+                                stream = Some(new_stream);
+                                sink = Some(new_sink);
+                                Ok(())
+                            }
+                        },
+                    }
+                };
+                let _ = reply.send(result);
+            }
+            AudioCommand::Stop => {
+                if let Some(current) = sink.take() {
+                    current.stop();
+                }
+                stream = None;
+            }
+        }
+    }
+
+    if let Some(current) = sink.take() {
+        current.stop();
+    }
+    stream = None;
+}
+
 fn start_alarm_audio(state: &CompanionState) -> Result<(), String> {
-    let mut current = state.audio.lock().map_err(|_| "Alarm audio lock failed")?;
-    if current.as_ref().map(|player| !player.sink.empty()).unwrap_or(false) { return Ok(()); }
-    let (stream, handle) = OutputStream::try_default()
-        .map_err(|error| format!("Windows audio output could not start: {error}"))?;
-    let sink = Sink::try_new(&handle)
-        .map_err(|error| format!("Windows audio player could not start: {error}"))?;
-    let pattern = SineWave::new(880.0)
-        .take_duration(Duration::from_millis(240))
-        .amplify(0.24)
-        .chain(Zero::<f32>::new(1, 44_100).take_duration(Duration::from_millis(230)))
-        .repeat_infinite();
-    sink.append(pattern);
-    sink.set_volume(0.82);
-    *current = Some(AudioPlayer { _stream: stream, sink });
-    Ok(())
+    let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+    state.audio_tx.send(AudioCommand::Start(reply_tx))
+        .map_err(|error| format!("The audio worker is unavailable: {error}"))?;
+    reply_rx.recv_timeout(Duration::from_secs(8))
+        .map_err(|error| format!("The Windows audio worker did not respond: {error}"))?
 }
 
 fn stop_alarm_audio(state: &CompanionState) {
-    if let Ok(mut current) = state.audio.lock() {
-        if let Some(player) = current.take() { player.sink.stop(); }
-    }
+    let _ = state.audio_tx.send(AudioCommand::Stop);
 }
 
 fn emit_test_alarm(app: &AppHandle) {
@@ -302,13 +367,19 @@ fn start_poller(app: AppHandle) {
 }
 
 pub fn run() {
+    let (audio_tx, audio_rx) = mpsc::channel();
+    thread::Builder::new()
+        .name("jee-tracker-audio".into())
+        .spawn(move || audio_worker(audio_rx))
+        .expect("audio worker thread should start");
+
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--minimized".into()])
         ))
         .plugin(tauri_plugin_opener::init())
-        .manage(CompanionState::new())
+        .manage(CompanionState::new(audio_tx))
         .invoke_handler(tauri::generate_handler![
             claim_device, connection_status, sync_now, test_alarm, stop_alarm,
             respond_to_alarm, disconnect_device
