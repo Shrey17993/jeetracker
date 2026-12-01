@@ -1,0 +1,24 @@
+[package]
+name = "jee-tracker-companion"
+version = "0.1.0"
+description = "Windows desktop accountability alarm for JEE Tracker"
+authors = ["JEE Tracker"]
+edition = "2021"
+
+[lib]
+name = "jee_tracker_companion_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2" }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time", "sync"] }
+chrono = { version = "0.4", features = ["clock"] }
+keyring = { version = "3", features = ["windows-native"] }
+rodio = "0.20"
