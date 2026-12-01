@@ -2794,7 +2794,7 @@ function base64UrlToUint8Array(value){
 }
 function uint8ArrayToBase64Url(value){
  let binary='';for(const byte of value)binary+=String.fromCharCode(byte);
- return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+ return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 function isBackgroundPushSupported(){
  return !!(window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);
