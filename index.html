@@ -2797,16 +2797,16 @@ function renderBackgroundPushStatus(){
  const permission=typeof Notification!=='undefined'?Notification.permission:'unsupported';
  if(!cloudUser){
   status.textContent='Connect your Google account in Cross-device Protection before enabling background notifications.';
-  badge.textContent='SIGN IN REQUIRED';enable.disabled=true;test.hidden=true;disable.hidden=true;return;
+  badge.textContent='SIGN IN REQUIRED';enable.disabled=true;enable.hidden=false;test.hidden=true;disable.hidden=true;return;
  }
  enable.disabled=false;
  if(!isBackgroundPushSupported()){
   status.textContent='This browser does not support Web Push notifications, or the page is not running in a secure context.';
-  badge.textContent='UNSUPPORTED';enable.disabled=true;test.hidden=true;disable.hidden=true;return;
+  badge.textContent='UNSUPPORTED';enable.disabled=true;enable.hidden=false;test.hidden=true;disable.hidden=true;return;
  }
  if(permission==='denied'&&!backgroundPushThisDeviceEnabled){
   status.textContent='Notifications are blocked for this site. Allow notifications in your browser site settings, then reload this page.';
-  badge.textContent='BLOCKED';test.hidden=true;disable.hidden=true;return;
+  badge.textContent='BLOCKED';enable.hidden=false;test.hidden=true;disable.hidden=true;return;
  }
  if(backgroundPushThisDeviceEnabled){
   status.textContent=backgroundPushStatusText||'Background notifications are enabled on this browser. The server will send reminders while the tracker tab is closed.';
@@ -2835,7 +2835,7 @@ async function refreshBackgroundPushStatus(){
    if(Number.isFinite(serverSent)&&(!Number.isFinite(localSent)||serverSent>localSent)){
     state.accountability.lastAlertAt=serverSchedule.last_sent_at;
     if(serverSchedule.next_at)state.accountability.nextAt=Date.parse(serverSchedule.next_at);
-    storeLocalState();renderAccountability();
+    save();renderAccountability();
    }
   }
   if(backgroundPushThisDeviceEnabled)backgroundPushStatusText=`This browser is subscribed. Notifications are enabled on ${cloudPushSubscriptionCount} device(s) for this Google account.`;
@@ -3030,7 +3030,6 @@ async function handleCloudSession(session){
   cloudUser=session?.user||null;if(isGoogleAccount(cloudUser))completeGoogleGuide();cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;
   if(!cloudUser){if(cloudRealtimeChannel){try{await cloudClient?.removeChannel(cloudRealtimeChannel)}catch(e){}cloudRealtimeChannel=null;cloudRealtimeUserId=null}updateCloudSyncUi();return}
   await ensureCloudRealtimeSubscription();updateCloudSyncUi(`Signed in as ${cloudUser.email||'Google account'}. Checking cloud backup…`);
-  setTimeout(()=>{refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(error=>console.warn('Push initialization failed',error))},500);
   const row=await fetchCloudBackupRow();
   if(!row){cloudBaseUpdatedAt=null;cloudReady=true;clearCloudDirty();await writeCloudBackup(null);return}
   cloudBaseUpdatedAt=row.updated_at||null;const meta=cloudMeta(),sameUser=meta?.userId===cloudUser.id;
@@ -3045,7 +3044,11 @@ async function handleCloudSession(session){
   const safeToFastForward=firstUseOnThisDevice||(sameUser&&!localDirty);
   if(safeToFastForward){await applyRemoteCloudRow(row,firstUseOnThisDevice?'Your Google backup was restored automatically on this new device.':'Your other device’s latest changes were restored automatically.')}
   else{cloudReady=false;cloudNeedsChoice=true;cloudConflict=sameUser;updateCloudSyncUi(`A cloud backup from ${cloudTimestamp(cloudBaseUpdatedAt)} was found for ${cloudUser.email||'this Google account'}. This device also has local data that may be newer, so nothing was overwritten. Choose RESTORE CLOUD BACKUP or UPLOAD THIS DEVICE after reviewing the copies.`,'warning')}
- }finally{cloudSessionHandling=false;if(cloudPendingSession!==null){const pending=cloudPendingSession;cloudPendingSession=null;setTimeout(()=>handleCloudSession(pending).catch(err=>updateCloudSyncUi(err.message,'error')),0)}}
+ }finally{
+  cloudSessionHandling=false;
+  if(cloudUser&&cloudReady)setTimeout(()=>refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(error=>console.warn('Push initialization failed',error)),500);
+  if(cloudPendingSession!==null){const pending=cloudPendingSession;cloudPendingSession=null;setTimeout(()=>handleCloudSession(pending).catch(err=>updateCloudSyncUi(err.message,'error')),0)}
+ }
 }
 async function writeCloudBackup(expectedUpdatedAt){
  if(!cloudClient||!cloudUser)throw new Error('Google account is not connected.');
