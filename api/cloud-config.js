@@ -24,7 +24,7 @@ module.exports = function handler(req, res) {
   const vapidPublicKey = String(process.env.VAPID_PUBLIC_KEY || '').trim();
   const validVapidPublicKey = /^[A-Za-z0-9_-]{80,100}$/.test(vapidPublicKey);
 
-  // The VAPID public key is intended for browser PushManager subscriptions.
+  // This public key is derived from the same Supabase Vault JWK that signs notifications in the Edge Function.
   // The corresponding private key is never returned by this endpoint.
   return res.status(200).json({
     configured: true,
