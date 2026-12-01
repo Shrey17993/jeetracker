@@ -1016,20 +1016,6 @@ main {
 .flow-break-copy{display:grid;gap:2px}.flow-break-copy strong{font-size:13.5px;color:var(--soft)}.flow-break-copy small{font-size:12px;color:var(--muted)}
 .flow-break-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.flow-break-actions button{padding:7px 9px;font-size:11.5px}
 .flow-break-countdown{grid-column:1/-1;color:var(--mint);font:600 24px ui-monospace,monospace;letter-spacing:1px}
-.physics-chapter-progress-panel{margin:0 0 16px;padding:20px}
-.physics-progress-head{align-items:flex-end}
-.physics-progress-head h2{font:600 23px Georgia,serif;margin:2px 0 4px}
-.physics-progress-head p{max-width:720px;color:var(--muted);font-size:13px;margin:0}
-.physics-progress-total{display:grid;gap:3px;flex:none;text-align:right;padding:8px 11px;border:1px solid rgba(132,189,241,.24);border-radius:10px;background:rgba(132,189,241,.05)}
-.physics-progress-total strong{font:600 20px Georgia,serif;color:var(--blue)}.physics-progress-total small{font:11px ui-monospace,monospace;color:var(--muted);letter-spacing:.6px}
-.physics-progress-summary{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 13px}
-.physics-progress-summary span{padding:5px 8px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font:11.5px ui-monospace,monospace}
-.physics-progress-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.physics-progress-item{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:8px;align-items:center;padding:10px 11px;border:1px solid rgba(255,255,255,.065);border-radius:10px;background:rgba(255,255,255,.018);min-width:0}
-.physics-progress-item strong{display:block;color:var(--text);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
-.physics-progress-item small{display:block;margin-top:3px;color:var(--muted);font-size:11.5px}
-.physics-progress-item select{width:100%;min-width:0;min-height:34px;padding:6px 7px;font-size:11.5px}
-.physics-progress-footnote{margin-top:11px;color:var(--muted);font-size:12px;line-height:1.55}
 .data-health{display:grid;gap:5px;margin:12px 0;padding:11px 12px;border:1px solid rgba(132,189,241,.18);border-radius:10px;background:rgba(132,189,241,.035);font-size:12.5px;color:var(--muted)}
 .data-health strong{color:var(--soft);font-weight:650}
 .local-only-note{padding:10px 11px;border-left:2px solid var(--blue);background:rgba(132,189,241,.035);border-radius:0 7px 7px 0}
@@ -1037,8 +1023,7 @@ main {
 .global-search-recents>span{display:block;margin-bottom:7px;color:var(--muted);font:11px ui-monospace,monospace;letter-spacing:.9px}
 .global-search-recents div{display:flex;gap:6px;flex-wrap:wrap}
 .global-search-recents button{border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.025);color:var(--soft);padding:6px 9px;font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:1050px){.physics-progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.revision-toolbar{align-items:flex-start}.revision-filter-group{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.revision-filter-group button{padding:9px 6px}.revision-filter-hint{width:100%}.revision-week-load{gap:4px}.revision-day-load{padding:7px 2px}.flow-break-tools{grid-template-columns:1fr}.flow-break-actions{justify-content:flex-start}.flow-break-countdown{font-size:22px}.physics-progress-head{align-items:flex-start;flex-direction:column}.physics-progress-total{text-align:left}.physics-progress-grid{grid-template-columns:1fr}.physics-progress-item{grid-template-columns:minmax(0,1fr) 125px}}
+@media(max-width:760px){.revision-toolbar{align-items:flex-start}.revision-filter-group{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.revision-filter-group button{padding:9px 6px}.revision-filter-hint{width:100%}.revision-week-load{gap:4px}.revision-day-load{padding:7px 2px}.flow-break-tools{grid-template-columns:1fr}.flow-break-actions{justify-content:flex-start}.flow-break-countdown{font-size:22px}}
 
 /* Flow background-study mode */
 .flow-background-badge{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:14px auto 8px;padding:8px 12px;width:max-content;max-width:100%;border:1px solid rgba(152,203,176,.25);border-radius:999px;background:rgba(152,203,176,.065);color:var(--mint);font:800 11px ui-monospace,monospace;letter-spacing:1.05px;text-align:center}
@@ -1324,6 +1309,28 @@ footer{color:#858b95}
 }
 </style>
 
+
+<style id="cloud-sync-styles">
+.cloud-sync-card{grid-column:1/-1;border-color:rgba(243,180,119,.22);background:radial-gradient(650px 220px at 100% 0%,rgba(243,180,119,.055),transparent 72%),linear-gradient(145deg,rgba(255,255,255,.025),rgba(255,255,255,.008)),#12161c}
+.cloud-sync-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:16px}
+.cloud-sync-heading h2{margin:5px 0 7px;font-size:21px}
+.cloud-sync-heading p{max-width:760px;margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.cloud-sync-indicator{flex:none;padding:7px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.12em;white-space:nowrap}
+.cloud-sync-indicator.connected{border-color:rgba(126,198,157,.36);background:rgba(126,198,157,.08);color:#9bd8af}
+.cloud-sync-indicator.warning{border-color:rgba(235,183,91,.35);background:rgba(235,183,91,.08);color:#e8bd72}
+.cloud-sync-indicator.error{border-color:rgba(229,123,123,.35);background:rgba(229,123,123,.08);color:#ef9b9b}
+.cloud-sync-credentials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.cloud-sync-credentials .settings-field{min-width:0}
+.cloud-sync-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cloud-sync-actions button{min-height:40px}
+.cloud-sync-actions button:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.cloud-sync-status{padding:12px 14px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);font-size:13px;line-height:1.55;color:var(--text)}
+.cloud-sync-status[data-state="connected"]{border-color:rgba(126,198,157,.28);background:rgba(126,198,157,.055)}
+.cloud-sync-status[data-state="warning"]{border-color:rgba(235,183,91,.26);background:rgba(235,183,91,.055)}
+.cloud-sync-status[data-state="error"]{border-color:rgba(229,123,123,.28);background:rgba(229,123,123,.055)}
+.cloud-security-note{padding-top:10px;border-top:1px solid var(--line)}
+@media(max-width:760px){.cloud-sync-credentials{grid-template-columns:1fr}.cloud-sync-heading{flex-direction:column;align-items:flex-start}.cloud-sync-actions button{flex:1 1 145px}}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -1475,12 +1482,7 @@ footer{color:#858b95}
 </div>
 <div class="challenge-total-pill"><span class="live-dot"></span><strong id="challengeCount">0 / 906</strong><small>QUESTIONS SOLVED</small></div>
 </div>
-<section class="panel physics-chapter-progress-panel" aria-labelledby="physicsChapterProgressTitle">
- <div class="panel-head physics-progress-head"><div><div class="eyebrow">INDEPENDENT CHAPTER TRACKING</div><h2 id="physicsChapterProgressTitle">29-chapter Physics progress</h2><p>Track chapter readiness independently from the grouped PYQ sets below. PYQ counts are shown only where the source pack tags a separate chapter.</p></div><div class="physics-progress-total"><strong id="physicsChapterProgressCount">0 / 29</strong><small>CHAPTERS PRACTICED</small></div></div>
- <div class="physics-progress-summary" id="physicsChapterProgressSummary"></div>
- <div class="physics-progress-grid" id="physicsChapterProgressGrid"></div>
- <div class="physics-progress-footnote">Some source packs combine related topics (for example, Work, Energy & Circular Motion). Their questions are not artificially split into chapter-specific counts. Use the status selector to track those chapters independently.</div>
-</section>
+
 <section class="matrix-panel">
 <div class="matrix-panel-head">
 <div><div class="eyebrow">CHAPTER-WISE COMPLETION</div><h2>Physics PYQ checklist</h2><p>One row per chapter. Tick a set when it is complete; open the question count to solve that chapter.</p></div>
@@ -1723,7 +1725,7 @@ footer{color:#858b95}
     <div class="settings-field"><label for="settingAlarmSound">Alarm sound</label><select class="select" id="settingAlarmSound">
       <option value="classic">Classic tracker chime</option>
       <option value="buzzer">Digital warning buzzer · 2 sec</option>
-      <option value="facility">Facility alarm · 18 sec</option>
+      <option value="facility">Facility alarm · 9 sec</option>
     </select></div>
    </div>
    <label class="settings-check"><input id="settingTaskAlarm" type="checkbox"/> Sound when a task's planned time runs out</label>
@@ -1739,7 +1741,25 @@ footer{color:#858b95}
    <div class="data-health" id="dataHealth" aria-live="polite"></div>
    <div class="settings-fields"><div class="settings-field"><label for="settingBackupReminder">Backup reminder</label><select class="select" id="settingBackupReminder"><option value="7">Every 7 days</option><option value="14">Every 14 days</option><option value="30">Every 30 days</option><option value="0">Never remind me</option></select></div></div>
    <div class="settings-help" id="backupReminderStatus">Backups include tasks, dates, completion, revision cycles, Flow logs, question notes and statuses, QPT/QFT progress, preferences and watched Physics lectures. Restore validates the file and downloads a safety copy before replacing anything.</div>
-   <div class="settings-help local-only-note">LOCAL-ONLY STORAGE · Progress is saved in this browser profile. Cross-device sync is not connected because this project has no configured authentication or database backend.</div>
+   <div class="settings-help local-only-note">DEVICE STORAGE · Your tracker always keeps a local copy. Google account backup adds a separate cloud copy so you can restore your progress on another browser or after an update.</div>
+  </section>
+  <section class="settings-card cloud-sync-card" aria-labelledby="cloudSyncTitle">
+   <div class="cloud-sync-heading"><div><span class="eyebrow">CROSS-DEVICE PROTECTION</span><h2 id="cloudSyncTitle">Google account backup</h2><p>Sign in with Google to back up your tracker data to your private Supabase account. Local saving continues even when the internet is unavailable.</p></div><span class="cloud-sync-indicator" id="cloudSyncIndicator">NOT CONNECTED</span></div>
+   <div class="cloud-sync-credentials">
+    <div class="settings-field"><label for="cloudProjectUrl">Supabase Project URL</label><input class="field" id="cloudProjectUrl" type="url" autocomplete="url" spellcheck="false" placeholder="https://your-project.supabase.co"/></div>
+    <div class="settings-field"><label for="cloudPublishableKey">Supabase publishable / anon key</label><input class="field" id="cloudPublishableKey" type="text" autocomplete="off" spellcheck="false" placeholder="sb_publishable_… or legacy anon key"/></div>
+   </div>
+   <div class="cloud-sync-actions">
+    <button class="secondary" id="saveCloudConfig" type="button">SAVE CLOUD SETUP</button>
+    <button class="primary" id="connectGoogleCloud" type="button" disabled>CONTINUE WITH GOOGLE</button>
+    <button class="secondary" id="cloudSyncNow" type="button" disabled>SYNC NOW</button>
+    <button class="secondary" id="cloudRestoreBackup" type="button" disabled>RESTORE CLOUD BACKUP</button>
+    <button class="ghost" id="cloudUploadLocal" type="button" disabled>UPLOAD THIS DEVICE</button>
+    <button class="ghost" id="cloudSignOut" type="button" disabled>SIGN OUT</button>
+   </div>
+   <div class="cloud-sync-status" id="cloudSyncStatus" role="status" aria-live="polite">Not configured. Add your Supabase project URL and publishable/anon key, then connect Google.</div>
+   <div class="settings-help">Automatic backup runs after changes and at least every 3 minutes while signed in. It includes tasks, revisions, Flow logs, Challenge question progress, QPT/QFT checklists, watched lecture progress, sound preferences and recent searches. Restoring first downloads a safety copy of this device.</div>
+   <div class="settings-help cloud-security-note">SECURITY · Only the signed-in account can read or change its own backup. Use the public publishable/anon key only; never paste a Supabase service-role or secret key here. One-time Supabase SQL and Google OAuth setup are in the included SUPABASE_SETUP.sql and INSTALL.txt files.</div>
   </section>
  </div>
  <div class="settings-actions" style="margin-top:16px"><button class="primary" id="saveSettings" type="button">SAVE PREFERENCES</button><button class="ghost" id="resetPreferences" type="button">RESET PREFERENCES ONLY</button></div>
@@ -1801,6 +1821,7 @@ footer{color:#858b95}
 (() => {
 'use strict';
 const STORE_KEY='jee2027-tracker-v1';
+let cloudClient=null,cloudSdkPromise=null,cloudUser=null,cloudBaseUpdatedAt=null,cloudReady=false,cloudNeedsChoice=false,cloudConflict=false,cloudBusy=false,cloudSuppressAutosave=false,cloudSaveTimeout=null,cloudSyncInterval=null,cloudSessionHandling=false,cloudPendingSession=null;
 const questionBank=window.JEE_QUESTION_BANK;
 const challengeUI={pack:'2019',chapter:0,questionId:null,filter:'all',chapterSearch:'',revealed:{}};
 const SUBJECTS=['Physics','Chemistry','Maths','Exam'];
@@ -1816,7 +1837,7 @@ const hhmm=(m)=>`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`;
 const clock=(sec)=>{sec=Math.max(0,Math.floor(sec));return `${String(Math.floor(sec/3600)).padStart(2,'0')}:${String(Math.floor(sec%3600/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`};
 const escapeHtml=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const defaultState=()=>({
-  version:1,goalHours:7.5,selectedDate:todayKey(),flowLogDate:todayKey(),preferences:{dailyGoalHours:7.5,defaultTaskMinutes:60,revisionIntervals:[1,3,7,14],accent:'amber',compactMode:false,hideCompletedTasks:false,taskSort:'manual',taskAlarm:true,alarmVolume:70,alarmSound:'classic',autoPauseMinutes:2,backupReminderDays:7,revisionFilter:'all'},questionProgress:{},revisionPlans:[],challengeChapterProgress:{},breakTimer:null,accountability:{enabled:true,intervalMinutes:30,nextAt:null,lastAlertAt:null},tasks:[
+  version:1,goalHours:7.5,selectedDate:todayKey(),flowLogDate:todayKey(),preferences:{dailyGoalHours:7.5,defaultTaskMinutes:60,revisionIntervals:[1,3,7,14],accent:'amber',compactMode:false,hideCompletedTasks:false,taskSort:'manual',taskAlarm:true,alarmVolume:70,alarmSound:'classic',autoPauseMinutes:2,backupReminderDays:7,revisionFilter:'all'},questionProgress:{},revisionPlans:[],breakTimer:null,accountability:{enabled:true,intervalMinutes:30,nextAt:null,lastAlertAt:null},tasks:[
     {id:uid(),date:todayKey(),subject:'Physics',kind:'PYQs',title:'Ray Optics — formula recall + 25 PYQs',minutes:120,done:false},
     {id:uid(),date:todayKey(),subject:'Chemistry',kind:'Revision',title:'GOC reaction map — closed-book recall',minutes:60,done:false},
     {id:uid(),date:todayKey(),subject:'Maths',kind:'Plain task',title:'Definite Integration — 20 mixed questions',minutes:90,done:false},
@@ -1828,12 +1849,11 @@ let state=defaultState(),storageAvailable=false;
 try{const saved=JSON.parse(localStorage.getItem(STORE_KEY));if(saved&&saved.version===1)state={...defaultState(),...saved};sanitizeLocalData(state);localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true}catch(e){storageAvailable=false}
 function normalizeQuestionProgressRecords(target=state){target.questionProgress=target.questionProgress&&typeof target.questionProgress==='object'?target.questionProgress:{};Object.entries(target.questionProgress).forEach(([id,record])=>{if(!record||typeof record!=='object'){delete target.questionProgress[id];return}if(record.status==='')delete record.status;if(record.note==='')delete record.note;if(!Object.keys(record).length)delete target.questionProgress[id]})}
 normalizeQuestionProgressRecords();
+if(Object.prototype.hasOwnProperty.call(state,'challengeChapterProgress'))delete state.challengeChapterProgress;
 state.revisionPlans=Array.isArray(state.revisionPlans)?state.revisionPlans:[];
-state.challengeChapterProgress=state.challengeChapterProgress&&typeof state.challengeChapterProgress==='object'?state.challengeChapterProgress:{};
 state.breakTimer=state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()?state.breakTimer:null;
 state.flowLogDate=state.flowLogDate||todayKey();
 state.preferences={dailyGoalHours:state.goalHours||7.5,defaultTaskMinutes:60,revisionIntervals:[1,3,7,14],accent:'amber',compactMode:false,hideCompletedTasks:false,taskSort:'manual',taskAlarm:true,alarmVolume:70,alarmSound:'classic',autoPauseMinutes:2,backupReminderDays:7,revisionFilter:'all',lastSavedAt:null,lastBackupAt:null,...(state.preferences||{})};
-state.challengeChapterProgress=state.challengeChapterProgress&&typeof state.challengeChapterProgress==='object'?state.challengeChapterProgress:{};
 state.breakTimer=state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()?state.breakTimer:null;
 state.preferences.autoPauseMinutes=Math.max(1,Math.min(30,Number(state.preferences.autoPauseMinutes)||2));
 state.preferences.backupReminderDays=[0,7,14,30].includes(Number(state.preferences.backupReminderDays))?Number(state.preferences.backupReminderDays):7;
@@ -1866,7 +1886,7 @@ function sanitizeLocalData(value){
 function storeLocalState(){try{if(state.preferences)state.preferences.lastSavedAt=new Date().toISOString();localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true}catch(e){storageAvailable=false}}
 
 function updateSaveIndicator(){const el=document.getElementById('saveStatus');if(!el)return;el.textContent=storageAvailable?'AUTO-SAVED':'STORAGE UNAVAILABLE';const savedAt=state.preferences?.lastSavedAt?new Date(state.preferences.lastSavedAt):null;el.title=storageAvailable?`Saved on this device${savedAt&&!Number.isNaN(savedAt.getTime())?' · '+savedAt.toLocaleString():''}. Use Settings → Your data to download a portable backup.`:'This browser is blocking local storage. Progress may not survive closing this tab.'}
-function save(){if(state.preferences)state.preferences.lastSavedAt=new Date().toISOString();storeLocalState();updateSaveIndicator()}
+function save(){if(state.preferences)state.preferences.lastSavedAt=new Date().toISOString();storeLocalState();updateSaveIndicator();queueCloudSync()}
 const ACCENTS={amber:['#f3b33e','#d99722'],blue:['#83b9ef','#4e8bc6'],mint:['#98cbb0','#5d9e7e'],violet:['#b1a1ed','#806cc2']};
 function applyPreferences(){const p=state.preferences||{};const colors=ACCENTS[p.accent]||ACCENTS.amber;document.documentElement.style.setProperty('--amber',colors[0]);document.documentElement.style.setProperty('--amber2',colors[1]);document.body.classList.toggle('compact-mode',!!p.compactMode);}
 function getRevisionIntervals(){return state.preferences?.revisionIntervals||[1,3,7,14]}
@@ -2095,7 +2115,7 @@ function openLogEditor(id){const log=state.logs.find(l=>String(l.id)===String(id
 function deleteLogWithUndo(id){const index=state.logs.findIndex(l=>String(l.id)===String(id));if(index<0)return;const [removed]=state.logs.splice(index,1);adjustLinkedTaskTime(removed,-(Number(removed.seconds)||0));save();renderFlow();renderToday();closeDialog('flowLogEditorDialog');toast('Study log deleted.','UNDO',()=>{state.logs.splice(Math.min(index,state.logs.length),0,removed);adjustLinkedTaskTime(removed,Number(removed.seconds)||0);save();renderFlow();renderToday();toast('Study log restored.')})}
 function openRoadmapEditor(key,id){const item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));if(!item)return;editingRoadmapKey=key;editingRoadmapId=id;document.getElementById('editRoadmapText').value=item.text||'';document.getElementById('roadmapEditorDialog').showModal()}
 function deleteRoadmapWithUndo(key,id){const items=state.roadmap[key]||[],index=items.findIndex(x=>String(x.id)===String(id));if(index<0)return;const [removed]=items.splice(index,1);save();renderRoadmap();closeDialog('roadmapEditorDialog');toast('Checklist item deleted.','UNDO',()=>{state.roadmap[key].splice(Math.min(index,state.roadmap[key].length),0,removed);save();renderRoadmap();toast('Checklist item restored.')})}
-function renderSettings(){const p=state.preferences||{};document.getElementById('settingDailyGoal').value=state.goalHours||p.dailyGoalHours||7.5;document.getElementById('settingDefaultMinutes').value=p.defaultTaskMinutes||60;document.getElementById('settingTaskSort').value=p.taskSort||'manual';document.getElementById('settingAccent').value=p.accent||'amber';document.getElementById('settingCompact').checked=!!p.compactMode;document.getElementById('settingHideCompleted').checked=!!p.hideCompletedTasks;getRevisionIntervals().forEach((v,i)=>document.getElementById(`revisionInterval${i+1}`).value=v);document.getElementById('settingAlarmEnabled').checked=!!state.accountability.enabled;document.getElementById('settingAlarmInterval').value=state.accountability.intervalMinutes||30;document.getElementById('settingAlarmVolume').value=p.alarmVolume||70;document.getElementById('settingAlarmSound').value=['classic','buzzer','facility'].includes(p.alarmSound)?p.alarmSound:'classic';document.getElementById('settingTaskAlarm').checked=p.taskAlarm!==false;document.getElementById('settingAutoPauseMinutes').value=p.autoPauseMinutes||2;document.getElementById('settingBackupReminder').value=String(p.backupReminderDays??7);renderDataHealth()} 
+function renderSettings(){const p=state.preferences||{};document.getElementById('settingDailyGoal').value=state.goalHours||p.dailyGoalHours||7.5;document.getElementById('settingDefaultMinutes').value=p.defaultTaskMinutes||60;document.getElementById('settingTaskSort').value=p.taskSort||'manual';document.getElementById('settingAccent').value=p.accent||'amber';document.getElementById('settingCompact').checked=!!p.compactMode;document.getElementById('settingHideCompleted').checked=!!p.hideCompletedTasks;getRevisionIntervals().forEach((v,i)=>document.getElementById(`revisionInterval${i+1}`).value=v);document.getElementById('settingAlarmEnabled').checked=!!state.accountability.enabled;document.getElementById('settingAlarmInterval').value=state.accountability.intervalMinutes||30;document.getElementById('settingAlarmVolume').value=p.alarmVolume||70;document.getElementById('settingAlarmSound').value=['classic','buzzer','facility'].includes(p.alarmSound)?p.alarmSound:'classic';document.getElementById('settingTaskAlarm').checked=p.taskAlarm!==false;document.getElementById('settingAutoPauseMinutes').value=p.autoPauseMinutes||2;document.getElementById('settingBackupReminder').value=String(p.backupReminderDays??7);renderDataHealth();updateCloudSyncUi()} 
 function renderDataHealth(){const host=document.getElementById('dataHealth');if(!host)return;const p=state.preferences||{},lastSaved=p.lastSavedAt?new Date(p.lastSavedAt):null,lastBackup=p.lastBackupAt?new Date(p.lastBackupAt):null,days=Number(p.backupReminderDays??7);const valid=d=>d&&!Number.isNaN(d.getTime());let backupText='No backup downloaded yet.';if(valid(lastBackup))backupText=`Last backup downloaded ${lastBackup.toLocaleString()}.`;let dueText=days===0?'Automatic backup reminders are off.':!valid(lastBackup)?'Download your first backup now.':(Date.now()-lastBackup.getTime())>days*86400000?'A backup is due. Download one before your next large update.':`Next reminder in about ${Math.max(0,days-Math.floor((Date.now()-lastBackup.getTime())/86400000))} day(s).`;host.innerHTML=`<div><strong>Storage</strong> · ${storageAvailable?'Saved locally in this browser':'Browser storage unavailable'}</div><div><strong>Last save</strong> · ${valid(lastSaved)?lastSaved.toLocaleString():'Not recorded yet'}</div><div><strong>Backup</strong> · ${escapeHtml(backupText)}</div><div><strong>Reminder</strong> · ${escapeHtml(dueText)}</div>`;const note=document.getElementById('backupReminderStatus');if(note)note.textContent='Backups include tasks, dates, completion, revision cycles, Flow logs, question notes and statuses, QPT/QFT progress, preferences and watched Physics lectures. Restore validates the file and downloads a safety copy before replacing anything.'} 
 function saveSettingsFromForm(){
  const goal=Number(document.getElementById('settingDailyGoal').value),defaultMinutes=Number(document.getElementById('settingDefaultMinutes').value),intervals=[1,2,3,4].map(i=>Number(document.getElementById(`revisionInterval${i}`).value)),alarmInterval=Number(document.getElementById('settingAlarmInterval').value),autoPause=Number(document.getElementById('settingAutoPauseMinutes').value),backupDays=Number(document.getElementById('settingBackupReminder').value);
@@ -2119,12 +2139,12 @@ function validateBackupState(incoming){
  if(incoming.tasks.length>10000||incoming.logs.length>50000)throw new Error('Backup contains an unexpected number of records.');
  for(const t of incoming.tasks){if(!t||typeof t!=='object'||typeof t.id!=='string'||typeof t.title!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||'')))throw new Error('A task record is incomplete or invalid.');if(t.title.length>1000)throw new Error('A task title is unexpectedly long.');}
  for(const log of incoming.logs){if(!log||typeof log!=='object'||!/^\d{4}-\d{2}-\d{2}$/.test(String(log.date||''))||!Number.isFinite(Number(log.seconds))||Number(log.seconds)<0)throw new Error('A study-log record is incomplete or invalid.');}
- for(const [name,value] of [['question progress',incoming.questionProgress],['roadmap',incoming.roadmap],['Physics chapter progress',incoming.challengeChapterProgress],['preferences',incoming.preferences]]){if(value!==undefined&&(!value||typeof value!=='object'||Array.isArray(value)))throw new Error(`Backup ${name} has an invalid structure.`);}
+ for(const [name,value] of [['question progress',incoming.questionProgress],['roadmap',incoming.roadmap],['preferences',incoming.preferences]]){if(value!==undefined&&(!value||typeof value!=='object'||Array.isArray(value)))throw new Error(`Backup ${name} has an invalid structure.`);}
  if(incoming.revisionPlans!==undefined&&!Array.isArray(incoming.revisionPlans))throw new Error('Revision plans have an invalid structure.');
  if(incoming.activeSession!==null&&incoming.activeSession!==undefined&&(typeof incoming.activeSession!=='object'||Array.isArray(incoming.activeSession)))throw new Error('The active Flow session has an invalid structure.');
  return true;
 }
-async function importBackupFile(file){if(!file)return;try{if(file.size>25*1024*1024)throw new Error('Backup is larger than 25 MB.');const parsed=JSON.parse(await file.text()),incoming=parsed?.state||parsed;validateBackupState(incoming);const taskCount=incoming.tasks.length,logCount=incoming.logs.length;if(!confirm(`Restore backup from ${parsed.exportedAt||'an imported file'}?\n\n${taskCount} tasks · ${logCount} Flow logs\n\nYour current browser data will first be downloaded as a safety copy.`))return;downloadJsonBackup(state,`jee-tracker-before-restore-${todayKey()}.json`,{lectureProgress:readLectureProgress(),searchHistory:(()=>{try{return JSON.parse(localStorage.getItem('jee2027-search-history-v1')||'[]')}catch(e){return []}})()});const next={...defaultState(),...incoming};next.tasks=incoming.tasks;next.logs=incoming.logs;next.revisionPlans=Array.isArray(incoming.revisionPlans)?incoming.revisionPlans:[];next.tests=Array.isArray(incoming.tests)?incoming.tests:[];next.challengeChapterProgress=incoming.challengeChapterProgress&&typeof incoming.challengeChapterProgress==='object'?incoming.challengeChapterProgress:{};next.breakTimer=incoming.breakTimer&&Number(incoming.breakTimer.endsAt)>Date.now()?incoming.breakTimer:null;next.preferences={...defaultState().preferences,...(incoming.preferences||{})};if(!Array.isArray(next.preferences.revisionIntervals)||next.preferences.revisionIntervals.length!==4||next.preferences.revisionIntervals.some(v=>!Number.isInteger(Number(v))||Number(v)<1||Number(v)>120)||next.preferences.revisionIntervals.some((v,i,a)=>i>0&&Number(v)<=Number(a[i-1])))next.preferences.revisionIntervals=[1,3,7,14];next.preferences.autoPauseMinutes=Math.max(1,Math.min(30,Number(next.preferences.autoPauseMinutes)||2));if(!['classic','buzzer','facility'].includes(next.preferences.alarmSound))next.preferences.alarmSound='classic';next.preferences.backupReminderDays=[0,7,14,30].includes(Number(next.preferences.backupReminderDays))?Number(next.preferences.backupReminderDays):7;next.accountability={...defaultState().accountability,...(incoming.accountability||{})};if(!Number.isFinite(Number(next.accountability.intervalMinutes))||Number(next.accountability.intervalMinutes)<5||Number(next.accountability.intervalMinutes)>180)next.accountability.intervalMinutes=30;sanitizeLocalData(next);state=next;if(Object.prototype.hasOwnProperty.call(parsed,'lectureProgress'))localStorage.setItem('jee2027-vinay-lecture-progress-v1',JSON.stringify(parsed.lectureProgress||{}));if(Array.isArray(parsed.searchHistory))localStorage.setItem('jee2027-search-history-v1',JSON.stringify(parsed.searchHistory.slice(0,8)));normalizeQuestionProgressRecords();state.goalHours=Math.max(1,Math.min(16,Number(state.goalHours)||7.5));applyPreferences();save();renderAll();renderSettings();if(state.activeSession?.status==='running'&&state.activeSession.runtimeId!==FLOW_RUNTIME_ID)recoverAbandonedSession();ensureTimerInterval();toast('Backup restored. Your previous data was downloaded as a safety copy.')}catch(error){console.error(error);toast('Could not restore: '+error.message)}}
+async function importBackupFile(file,options={}){if(!file)return false;try{if(file.size>25*1024*1024)throw new Error('Backup is larger than 25 MB.');const parsed=JSON.parse(await file.text()),incoming=parsed?.state||parsed;validateBackupState(incoming);const taskCount=incoming.tasks.length,logCount=incoming.logs.length;if(!options.skipConfirm&&!confirm(`Restore backup from ${parsed.exportedAt||'an imported file'}?\n\n${taskCount} tasks · ${logCount} Flow logs\n\nYour current browser data will first be downloaded as a safety copy.`))return false;downloadJsonBackup(state,`jee-tracker-before-restore-${todayKey()}.json`,{lectureProgress:readLectureProgress(),searchHistory:(()=>{try{return JSON.parse(localStorage.getItem('jee2027-search-history-v1')||'[]')}catch(e){return []}})()});const next={...defaultState(),...incoming};next.tasks=incoming.tasks;next.logs=incoming.logs;next.revisionPlans=Array.isArray(incoming.revisionPlans)?incoming.revisionPlans:[];next.tests=Array.isArray(incoming.tests)?incoming.tests:[];delete next.challengeChapterProgress;next.breakTimer=incoming.breakTimer&&Number(incoming.breakTimer.endsAt)>Date.now()?incoming.breakTimer:null;next.preferences={...defaultState().preferences,...(incoming.preferences||{})};if(!Array.isArray(next.preferences.revisionIntervals)||next.preferences.revisionIntervals.length!==4||next.preferences.revisionIntervals.some(v=>!Number.isInteger(Number(v))||Number(v)<1||Number(v)>120)||next.preferences.revisionIntervals.some((v,i,a)=>i>0&&Number(v)<=Number(a[i-1])))next.preferences.revisionIntervals=[1,3,7,14];next.preferences.autoPauseMinutes=Math.max(1,Math.min(30,Number(next.preferences.autoPauseMinutes)||2));if(!['classic','buzzer','facility'].includes(next.preferences.alarmSound))next.preferences.alarmSound='classic';next.preferences.backupReminderDays=[0,7,14,30].includes(Number(next.preferences.backupReminderDays))?Number(next.preferences.backupReminderDays):7;next.accountability={...defaultState().accountability,...(incoming.accountability||{})};if(!Number.isFinite(Number(next.accountability.intervalMinutes))||Number(next.accountability.intervalMinutes)<5||Number(next.accountability.intervalMinutes)>180)next.accountability.intervalMinutes=30;sanitizeLocalData(next);state=next;if(Object.prototype.hasOwnProperty.call(parsed,'lectureProgress'))localStorage.setItem('jee2027-vinay-lecture-progress-v1',JSON.stringify(parsed.lectureProgress||{}));if(Array.isArray(parsed.searchHistory))localStorage.setItem('jee2027-search-history-v1',JSON.stringify(parsed.searchHistory.slice(0,8)));normalizeQuestionProgressRecords();state.goalHours=Math.max(1,Math.min(16,Number(state.goalHours)||7.5));applyPreferences();save();renderAll();renderSettings();if(state.activeSession?.status==='running'&&state.activeSession.runtimeId!==FLOW_RUNTIME_ID)recoverAbandonedSession();ensureTimerInterval();toast('Backup restored. Your previous data was downloaded as a safety copy.');return true}catch(error){console.error(error);toast('Could not restore: '+error.message);return false}}
 function renderWeekBars(){const days=[];for(let i=6;i>=0;i--){const k=addDays(todayKey(),-i);days.push({k,m:mins(daySeconds(k))})}const max=Math.max(60,...days.map(x=>x.m));document.getElementById('weekBars').innerHTML=days.map(x=>`<div class="day-bar"><div class="bar" style="height:${Math.max(3,x.m/max*100)}%" title="${x.m} minutes"></div><small>${dateObj(x.k).toLocaleDateString('en-IN',{weekday:'short'})[0]}</small></div>`).join('');document.getElementById('weekAverage').textContent=Math.round(days.reduce((a,x)=>a+x.m,0)/7/60*10)/10+'H / DAY'}
 function renderCalendar(){const {year,month}=state.monthCursor;const first=new Date(year,month,1),last=new Date(year,month+1,0);document.getElementById('calMonth').textContent=first.toLocaleDateString('en-IN',{month:'long',year:'numeric'});let html=['S','M','T','W','T','F','S'].map(x=>`<div class="cal-dow">${x}</div>`).join('');const start=first.getDay();const prevDays=new Date(year,month,0).getDate();for(let i=0;i<42;i++){let d,other=false;if(i<start){d=new Date(year,month-1,prevDays-start+i+1);other=true}else if(i>=start+last.getDate()){d=new Date(year,month+1,i-start-last.getDate()+1);other=true}else d=new Date(year,month,i-start+1);const k=keyOf(d),ts=state.tasks.filter(t=>t.date===k),subjectSet=[...new Set(ts.map(t=>t.subject))],sum=ts.reduce((a,t)=>a+t.minutes,0);html+=`<button class="cal-day ${other?'other':''} ${k===todayKey()?'today':''} ${k===state.selectedDate?'selected':''}" data-cal-date="${k}"><strong>${d.getDate()}</strong><small>${sum?hhmm(sum):'—'}</small><div class="cal-strips">${subjectSet.map(s=>`<span style="background:${COLORS[s]}"></span>`).join('')}</div></button>`}document.getElementById('calendarGrid').innerHTML=html;document.getElementById('selectedDateTitle').textContent=fmtDate(state.selectedDate,{weekday:'long',month:'short',day:'numeric'});const ts=state.tasks.filter(t=>t.date===state.selectedDate);const actual=mins(daySeconds(state.selectedDate));const planned=ts.reduce((sum,t)=>sum+(Number(t.minutes)||0),0);document.getElementById('selectedDateTasks').innerHTML=`<div class="calendar-day-summary"><span>PLANNED <b>${hhmm(planned)}</b></span><span>ACTUAL STUDY <b>${hhmm(actual)}</b></span><button class="ghost" type="button" data-calendar-flow-date="${state.selectedDate}">VIEW LOGS</button></div>`+(ts.length?ts.map(t=>`<div class="date-task"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>${escapeHtml(t.title)}</b><span style="display:flex;gap:5px"><button class="icon-btn" data-edit-task="${escapeHtml(t.id)}" title="Edit task">EDIT</button><button class="icon-btn danger" data-delete-task="${escapeHtml(t.id)}" title="Delete task">×</button></span></div><small><span style="color:${COLORS[t.subject]||'var(--muted)'}">●</span> ${escapeHtml(t.subject||'Other')} · ${hhmm(t.minutes||0)} · ${t.done?'DONE':'OPEN'}</small>${t.notes?`<small>${escapeHtml(t.notes)}</small>`:''}</div>`).join(''):'<div class="empty">No tasks scheduled.</div>');}
 let timerInterval=null,accountabilityInterval=null,alarmAudioContext=null;
@@ -2400,17 +2420,6 @@ function trackerPhysicsChapter(sourceName){
 function questionProgress(qid){return state.questionProgress?.[qid]||{status:'',note:''}}
 function packQuestions(pack){return pack.chapters.flatMap(ch=>ch.questions)}
 function challengeStatusCount(questions,status){return questions.filter(q=>questionProgress(q.id).status===status).length}
-function renderPhysicsChapterProgress(){
- const host=document.getElementById('physicsChapterProgressGrid');if(!host)return;
- const names=chapters.Physics||[],packs=questionBank?.packs||{},counts={};
- names.forEach(name=>counts[name]={total:0,solved:0,revisit:0});
- Object.values(packs).forEach(pack=>(pack.chapters||[]).forEach(ch=>{const target=trackerPhysicsChapter(ch.name);if(!target||!counts[target])return;ch.questions.forEach(q=>{counts[target].total++;const status=questionProgress(q.id).status;if(status==='solved')counts[target].solved++;if(['review','incorrect'].includes(status))counts[target].revisit++})}));
- const states=state.challengeChapterProgress||{},labels={'not-started':'Not started','learning':'Learning','practicing':'Practicing','confident':'Confident'};
- const practiced=names.filter(n=>(states[n]||'not-started')!=='not-started').length,confident=names.filter(n=>(states[n]||'')==='confident').length;
- document.getElementById('physicsChapterProgressCount').textContent=`${practiced} / ${names.length}`;
- document.getElementById('physicsChapterProgressSummary').innerHTML=[`<span>${names.length} TOTAL CHAPTERS</span>`,`<span>${practiced} STARTED</span>`,`<span>${confident} CONFIDENT</span>`].join('');
- host.innerHTML=names.map(name=>{const data=counts[name]||{total:0,solved:0,revisit:0},status=states[name]||'not-started',meta=data.total?`${data.solved}/${data.total} related PYQs solved${data.revisit?` · ${data.revisit} revisit`:''}`:name==='Experimental Skills'?'No separately tagged PYQs in the current packs':'No separately tagged PYQs in the current packs';return `<div class="physics-progress-item"><div><strong>${escapeHtml(name)}</strong><small>${escapeHtml(meta)}</small></div><select class="select" data-physics-chapter-status="${escapeHtml(name)}" aria-label="Progress for ${escapeHtml(name)}">${Object.entries(labels).map(([key,label])=>`<option value="${key}" ${status===key?'selected':''}>${label}</option>`).join('')}</select></div>`}).join('');
-}
 
 function renderChallenge(){
  const packs=questionBank.packs;
@@ -2424,7 +2433,6 @@ function renderChallenge(){
  const matrixItems=allMatrixRows.length*challengeYears.length+mustDo.length;
  const matrixDone=allMatrixRows.reduce((n,row)=>n+challengeYears.filter(y=>!!state.challenge[matrixDoneKey(y,row.key)]).length,0)+mustDo.filter(x=>!!state.mustDo[x.id]).length;
  document.getElementById('matrixDoneCount').textContent=`${matrixDone} / ${matrixItems}`;
- renderPhysicsChapterProgress();
  const yearHeaders=challengeYears.map(year=>{
   const pack=packs[year],done=allMatrixRows.filter(row=>{const ch=matrixChapter(pack,row);return ch&&state.challenge[matrixDoneKey(year,row.key)]}).length;
   const label=year==='2019'?'ALL PYQS':`TOP ${pack.total}`;
@@ -2527,7 +2535,6 @@ const taskForm=document.getElementById('addTaskForm');taskForm.elements.minutes.
 document.querySelectorAll('[data-date-shift]').forEach(b=>b.addEventListener('click',()=>{state.selectedDate=addDays(todayKey(),Number(b.dataset.dateShift));save();renderToday();renderFlow()}));
 document.getElementById('todayStartCta').addEventListener('click',()=>{const chosen=state.tasks.filter(t=>t.date===(state.selectedDate||todayKey())&&!t.done).sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority))[0];if(chosen)startTimer(chosen.subject,chosen.id,chosen.title);else page('flow')});
 document.getElementById('moveAllBtn').addEventListener('click',()=>{const date=state.selectedDate,next=addDays(date,1),changed=state.tasks.filter(t=>t.date===date&&!t.done).map(t=>({id:t.id,date:t.date}));changed.forEach(x=>{const t=state.tasks.find(y=>y.id===x.id);if(t)t.date=next});save();renderToday();renderCalendar();toast(changed.length+' unfinished task(s) moved.','UNDO',()=>{changed.forEach(x=>{const t=state.tasks.find(y=>y.id===x.id);if(t)t.date=x.date});save();renderToday();renderCalendar();toast('Task dates restored.')})});
-document.body.addEventListener('change',e=>{const sel=e.target.closest('[data-physics-chapter-status]');if(sel){state.challengeChapterProgress=state.challengeChapterProgress||{};state.challengeChapterProgress[sel.dataset.physicsChapterStatus]=sel.value;save();renderPhysicsChapterProgress();toast('Physics chapter progress saved.')}});
 document.body.addEventListener('click',e=>{
  const b=e.target.closest('button,[data-answer],[data-cal-date]');if(!b)return;
  if(b.dataset.done){const t=state.tasks.find(x=>x.id===b.dataset.done);if(t)t.done=!t.done;save();renderToday();renderAccountability();accountabilityTick()}
@@ -2600,6 +2607,141 @@ document.getElementById('importBackupFile').addEventListener('change',async e=>{
 document.getElementById('settingsTestSound').addEventListener('click',()=>playAlarmSound(document.getElementById('settingAlarmSound')?.value||state.preferences?.alarmSound||'classic'));
 
 
+// Google-account cloud backup (Supabase Auth + per-user RLS-protected snapshot).
+const CLOUD_CONFIG_KEY='jee2027-supabase-config-v1';
+const CLOUD_META_KEY='jee2027-cloud-sync-meta-v1';
+let cloudConfig=(()=>{try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{}')}catch(e){return {}}})();
+function cloudMeta(){try{return JSON.parse(localStorage.getItem(CLOUD_META_KEY)||'null')}catch(e){return null}}
+function setCloudMeta(updatedAt){try{localStorage.setItem(CLOUD_META_KEY,JSON.stringify({userId:cloudUser?.id||null,updatedAt:updatedAt||null,savedAt:new Date().toISOString()}))}catch(e){}}
+function cloudTimestamp(value){const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString():'not available'}
+function setCloudStatus(message,stateName='neutral'){
+ const status=document.getElementById('cloudSyncStatus'),indicator=document.getElementById('cloudSyncIndicator');
+ if(status){status.textContent=message;status.dataset.state=stateName}
+ if(indicator){indicator.textContent=stateName==='connected'?'CLOUD CONNECTED':stateName==='warning'?'ACTION NEEDED':stateName==='error'?'SYNC ERROR':cloudUser?'SIGNED IN':'NOT CONNECTED';indicator.className='cloud-sync-indicator '+(stateName==='connected'?'connected':stateName==='warning'?'warning':stateName==='error'?'error':'')}
+}
+function updateCloudSyncUi(message=null,stateName=null){
+ const url=document.getElementById('cloudProjectUrl'),key=document.getElementById('cloudPublishableKey');
+ const connected=!!cloudUser,configured=!!(cloudConfig.url&&cloudConfig.key);
+ const connect=document.getElementById('connectGoogleCloud'),sync=document.getElementById('cloudSyncNow'),restore=document.getElementById('cloudRestoreBackup'),upload=document.getElementById('cloudUploadLocal'),signout=document.getElementById('cloudSignOut'),saveConfig=document.getElementById('saveCloudConfig');
+ if(url&&document.activeElement!==url)url.value=cloudConfig.url||'';
+ if(key&&document.activeElement!==key)key.value=cloudConfig.key||'';
+ if(connect)connect.disabled=!configured||connected;
+ if(sync)sync.disabled=!connected||!cloudReady||cloudNeedsChoice||cloudConflict||cloudBusy;
+ if(restore)restore.disabled=!connected||!cloudNeedsChoice&&!cloudConflict;
+ if(upload)upload.disabled=!connected||!cloudNeedsChoice&&!cloudConflict;
+ if(signout)signout.disabled=!connected;
+ if(saveConfig)saveConfig.disabled=cloudBusy;
+ if(message){setCloudStatus(message,stateName||'neutral');return}
+ if(!configured){setCloudStatus('Not configured. Add your Supabase project URL and public publishable/anon key, then save the setup.');return}
+ if(!connected){setCloudStatus('Cloud project configured. Connect with Google to enable automatic backups.');return}
+ if(cloudNeedsChoice||cloudConflict){setCloudStatus('A cloud backup already exists or changed on another device. Restore it to this browser, or explicitly upload this device to replace the cloud copy. Automatic sync is paused to prevent overwriting newer progress.','warning');return}
+ if(cloudReady){const meta=cloudMeta();setCloudStatus(`Connected as ${cloudUser.email||'Google account'}. Automatic backup is active every 3 minutes and after changes. Last cloud save: ${cloudTimestamp(meta?.updatedAt)}.`,'connected');return}
+ setCloudStatus(`Signed in as ${cloudUser.email||'Google account'}. Checking your cloud backup…`);
+}
+async function loadSupabaseSdk(){
+ if(window.supabase?.createClient)return window.supabase.createClient;
+ if(!cloudSdkPromise){cloudSdkPromise=import('https://esm.sh/@supabase/supabase-js@2').then(mod=>mod.createClient).catch(error=>{cloudSdkPromise=null;throw new Error('Could not load Supabase client library. Check your internet connection and try again. '+error.message)})}
+ return await cloudSdkPromise;
+}
+async function initCloudSync(force=false){
+ const url=document.getElementById('cloudProjectUrl'),key=document.getElementById('cloudPublishableKey');
+ if(url&&document.activeElement!==url)url.value=cloudConfig.url||'';
+ if(key&&document.activeElement!==key)key.value=cloudConfig.key||'';
+ if(!cloudConfig.url||!cloudConfig.key){updateCloudSyncUi();return}
+ try{
+  const createClient=await loadSupabaseSdk();
+  if(!cloudClient||force){
+   cloudClient=createClient(cloudConfig.url,cloudConfig.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+   cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT'){cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved and your local tracker data is unchanged.')}else if(event==='SIGNED_IN'||event==='INITIAL_SESSION'){handleCloudSession(session).catch(err=>{console.error(err);setCloudStatus(err.message,'error')})}else if(event==='TOKEN_REFRESHED'){cloudUser=session?.user||cloudUser;updateCloudSyncUi()}},0)});
+  }
+  const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
+  await handleCloudSession(data?.session||null);
+ }catch(error){console.error(error);updateCloudSyncUi(error.message,'error')}
+}
+function makeCloudBackupPayload(){return {format:'jee2027-tracker-cloud-backup',version:1,exportedAt:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),lectureProgress:readLectureProgress(),searchHistory:(()=>{try{const v=JSON.parse(localStorage.getItem('jee2027-search-history-v1')||'[]');return Array.isArray(v)?v.slice(0,8):[]}catch(e){return []}})()}}
+async function fetchCloudBackupRow(){
+ if(!cloudClient||!cloudUser)throw new Error('Connect your Google account first.');
+ const {data,error}=await cloudClient.from('jee_tracker_backups').select('payload,updated_at,revision').eq('user_id',cloudUser.id).maybeSingle();
+ if(error)throw error;return data||null;
+}
+async function handleCloudSession(session){
+ if(cloudSessionHandling){cloudPendingSession=session;return}
+ cloudSessionHandling=true;
+ try{
+  cloudUser=session?.user||null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;
+  if(!cloudUser){updateCloudSyncUi();return}
+  updateCloudSyncUi(`Signed in as ${cloudUser.email||'Google account'}. Checking cloud backup…`);
+  const row=await fetchCloudBackupRow();
+  if(!row){cloudBaseUpdatedAt=null;cloudReady=true;await writeCloudBackup(null);return}
+  cloudBaseUpdatedAt=row.updated_at||null;
+  const meta=cloudMeta();
+  if(meta?.userId===cloudUser.id&&meta?.updatedAt===cloudBaseUpdatedAt){cloudReady=true;cloudNeedsChoice=false;updateCloudSyncUi(`Connected as ${cloudUser.email||'Google account'}. This browser is up to date with the cloud copy from ${cloudTimestamp(cloudBaseUpdatedAt)}.`,'connected');scheduleCloudSync();}
+  else{cloudReady=false;cloudNeedsChoice=true;cloudConflict=meta?.userId===cloudUser.id;updateCloudSyncUi(`A cloud backup from ${cloudTimestamp(cloudBaseUpdatedAt)} was found for ${cloudUser.email||'this Google account'}. Choose RESTORE CLOUD BACKUP to bring it to this device, or UPLOAD THIS DEVICE to replace the cloud copy. Nothing has been overwritten.`,'warning')}
+ }finally{cloudSessionHandling=false;if(cloudPendingSession!==null){const pending=cloudPendingSession;cloudPendingSession=null;setTimeout(()=>handleCloudSession(pending).catch(err=>updateCloudSyncUi(err.message,'error')),0)}}
+}
+async function writeCloudBackup(expectedUpdatedAt){
+ if(!cloudClient||!cloudUser)throw new Error('Google account is not connected.');
+ const payload=makeCloudBackupPayload();
+ const {data,error}=await cloudClient.rpc('save_jee_tracker_backup',{p_payload:payload,p_expected_updated_at:expectedUpdatedAt||null});
+ if(error){if(String(error.message||'').includes('CLOUD_VERSION_CONFLICT')){cloudConflict=true;cloudNeedsChoice=true;cloudReady=false;updateCloudSyncUi('The cloud copy changed on another device. Restore the latest cloud backup or explicitly upload this device. Your local data is safe.','warning');return false}throw error}
+ const row=Array.isArray(data)?data[0]:data;const stamp=row?.updated_at||new Date().toISOString();cloudBaseUpdatedAt=stamp;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;setCloudMeta(stamp);updateCloudSyncUi(`Cloud backup saved for ${cloudUser.email||'your Google account'} · ${cloudTimestamp(stamp)}.`,'connected');return true;
+}
+async function syncCloudNow(options={}){
+ if(!cloudUser||!cloudClient||cloudBusy||cloudSuppressAutosave)return false;
+ if(!cloudReady||cloudNeedsChoice||cloudConflict){if(!options.automatic)toast('Resolve the cloud backup choice before syncing.');return false}
+ if(!navigator.onLine){if(!options.automatic)toast('You are offline. Your local copy is still saved; cloud sync will retry when online.');return false}
+ cloudBusy=true;updateCloudSyncUi('Syncing your latest study progress…');let failureMessage=null;
+ try{
+  const row=await fetchCloudBackupRow(),current=row?.updated_at||null;
+  if(current!==cloudBaseUpdatedAt){cloudBaseUpdatedAt=current;cloudNeedsChoice=!!row;cloudConflict=!!row;cloudReady=!row;updateCloudSyncUi(row?'Cloud data changed on another device. Restore or explicitly replace it.':'Cloud backup record was removed. Upload this device to recreate it.','warning');return false}
+  return await writeCloudBackup(current);
+ }catch(error){console.error(error);failureMessage=`Cloud sync failed: ${error.message}. Your local copy is safe; retry with SYNC NOW.`;return false}
+ finally{cloudBusy=false;if(failureMessage)updateCloudSyncUi(failureMessage,'error');else updateCloudSyncUi()}
+}
+function scheduleCloudSync(){
+ if(cloudSuppressAutosave||!cloudUser||!cloudReady||cloudNeedsChoice||cloudConflict)return;
+ clearTimeout(cloudSaveTimeout);cloudSaveTimeout=setTimeout(()=>syncCloudNow({automatic:true}),12000);
+}
+async function uploadThisDeviceToCloud(){
+ if(!cloudUser)return;
+ if(!confirm('Upload this browser’s current tracker data and replace the cloud backup for this Google account? Your local data will not be changed.'))return;
+ cloudBusy=true;updateCloudSyncUi('Preparing a new cloud backup…');
+ try{const row=await fetchCloudBackupRow();cloudBaseUpdatedAt=row?.updated_at||null;cloudNeedsChoice=false;cloudConflict=false;const ok=await writeCloudBackup(cloudBaseUpdatedAt);if(ok)toast('This device is now backed up to your Google account.')}
+ catch(error){console.error(error);updateCloudSyncUi(`Could not upload: ${error.message}`,'error')}
+ finally{cloudBusy=false;updateCloudSyncUi()}
+}
+async function restoreCloudToThisDevice(){
+ if(!cloudUser)return;
+ try{
+  const row=await fetchCloudBackupRow();if(!row?.payload)throw new Error('No cloud backup was found for this account.');
+  if(!confirm(`Restore the cloud backup from ${cloudTimestamp(row.updated_at)} to this browser?\n\nYour current local tracker data will first be downloaded as a safety copy. This replaces the current browser copy.`))return;
+  const file=new File([JSON.stringify(row.payload)],'jee-tracker-cloud-backup.json',{type:'application/json'});
+  cloudSuppressAutosave=true;const restored=await importBackupFile(file,{skipConfirm:true});cloudSuppressAutosave=false;
+  if(!restored)throw new Error('The cloud backup could not be restored. Your local data was not replaced.');
+  cloudBaseUpdatedAt=row.updated_at;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;setCloudMeta(row.updated_at);updateCloudSyncUi(`Restored the cloud backup from ${cloudTimestamp(row.updated_at)}. Automatic sync is active.`,'connected');toast('Cloud backup restored.');
+ }catch(error){cloudSuppressAutosave=false;console.error(error);updateCloudSyncUi(`Restore failed: ${error.message}. Your current local data remains available.`,'error')}
+}
+async function saveCloudConfigFromForm(){
+ const url=String(document.getElementById('cloudProjectUrl')?.value||'').trim().replace(/\/$/,''),key=String(document.getElementById('cloudPublishableKey')?.value||'').trim();
+ try{const parsed=new URL(url);if(parsed.protocol!=='https:'&&parsed.hostname!=='localhost')throw new Error('Use the HTTPS Supabase Project URL.');if(!/^(sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.)/.test(key))throw new Error('This does not look like a Supabase publishable/anon key. Do not use a service-role or secret key.');
+  cloudConfig={url,key};localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(cloudConfig));cloudClient=null;cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;await initCloudSync(true);toast('Cloud project settings saved on this device.');
+ }catch(error){setCloudStatus(error.message,'error')}
+}
+async function connectGoogleCloud(){
+ try{if(!cloudConfig.url||!cloudConfig.key)throw new Error('Save your Supabase project URL and public key first.');if(!cloudClient)await initCloudSync(true);if(!cloudClient)throw new Error('Supabase is not configured.');const redirectTo=window.location.origin+window.location.pathname;const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});if(error)throw error}
+ catch(error){console.error(error);updateCloudSyncUi(`Google sign-in could not start: ${error.message}`,'error')}
+}
+async function signOutCloud(){if(!cloudClient)return;try{const {error}=await cloudClient.auth.signOut();if(error)throw error;cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved; local tracker data is unchanged.')}catch(error){updateCloudSyncUi(`Sign-out failed: ${error.message}`,'error')}}
+function queueCloudSync(){if(!cloudSuppressAutosave)scheduleCloudSync()}
+document.getElementById('saveCloudConfig').addEventListener('click',saveCloudConfigFromForm);
+document.getElementById('connectGoogleCloud').addEventListener('click',connectGoogleCloud);
+document.getElementById('cloudSyncNow').addEventListener('click',()=>syncCloudNow());
+document.getElementById('cloudRestoreBackup').addEventListener('click',restoreCloudToThisDevice);
+document.getElementById('cloudUploadLocal').addEventListener('click',uploadThisDeviceToCloud);
+document.getElementById('cloudSignOut').addEventListener('click',signOutCloud);
+window.addEventListener('online',()=>{if(cloudUser&&cloudReady)scheduleCloudSync()});
+
+
 // Global search / command palette (Ctrl+K or ⌘K).
 const globalSearchDialog=document.getElementById('globalSearchDialog'),globalSearchInput=document.getElementById('globalSearchInput'),globalSearchResults=document.getElementById('globalSearchResults');let globalSearchItems=[],globalSearchActive=0,globalSearchCurrentQuery='';
 const GLOBAL_SEARCH_HISTORY_KEY='jee2027-search-history-v1';
@@ -2609,10 +2751,10 @@ function openGlobalSearch(){globalSearchDialog.showModal();globalSearchInput.val
 function renderGlobalSearch(query){
  const q=String(query||'').trim().toLowerCase();globalSearchCurrentQuery=String(query||'').trim();globalSearchItems=[];
  const add=(type,title,detail,meta={})=>globalSearchItems.push({type,title,detail,...meta});
- const pages=[['today','Today','Daily plan, date-aware tasks and revision queue'],['roadmap','Roadmap','QPT 1–10 and QFT checklists'],['calendar','Calendar','Planned tasks and actual study time'],['flow','Flow','Timer, breaks, sessions and manual time'],['syllabus','Syllabus','Chemistry and Maths chapter coverage'],['challenge','Challenge','Physics PYQ practice and 29-chapter progress'],['library','Library','PDF resources and Vinay Uppal lectures'],['settings','Settings','Personalisation, storage and backups']];pages.forEach(x=>add('page',x[1],x[2],{page:x[0]}));
+ const pages=[['today','Today','Daily plan, date-aware tasks and revision queue'],['roadmap','Roadmap','QPT 1–10 and QFT checklists'],['calendar','Calendar','Planned tasks and actual study time'],['flow','Flow','Timer, breaks, sessions and manual time'],['syllabus','Syllabus','Chemistry and Maths chapter coverage'],['challenge','Challenge','Physics PYQ practice and question status'],['library','Library','PDF resources and Vinay Uppal lectures'],['settings','Settings','Personalisation, local and Google account backups']];pages.forEach(x=>add('page',x[1],x[2],{page:x[0]}));
  state.tasks.forEach(t=>add('task',t.title,`${t.subject} · ${fmtDate(t.date,{month:'short',day:'numeric'})} · ${t.done?'Done':'Open'}${t.notes?' · '+t.notes:''}`,{taskId:t.id,date:t.date}));
  Object.entries(chapters).filter(([subject])=>subject!=='Physics').forEach(([subject,list])=>list.forEach(name=>add('chapter',name,`${subject} · Syllabus chapter`,{subject,chapter:name})));
- (chapters.Physics||[]).forEach(name=>add('physics-chapter',name,'Physics · Challenge chapter progress',{chapterName:name}));
+ (chapters.Physics||[]).forEach(name=>add('physics-chapter',name,'Physics · Challenge question practice',{chapterName:name}));
  allMatrixRows.forEach(row=>{const mapped=trackerPhysicsChapter(row.name)||row.name;if(!(chapters.Physics||[]).includes(mapped))add('physics-chapter',row.name,'Physics · Challenge PYQ category',{rowKey:row.key,chapterName:mapped})});
  Object.keys(qptSyllabi).forEach(key=>{const qpt=qptSyllabi[key];add('qpt',key.replace('-',' '),Object.entries(qpt).map(([sub,topics])=>`${sub}: ${topics.join(', ')}`).join(' · '),{qpt:key})});
  roadmapOrder.QFT.forEach(key=>add('qft',key.replace('-',' '),'Full-test checklist and post-test workflow',{qft:key}));
@@ -2635,7 +2777,7 @@ function chooseGlobalSearch(index){const item=globalSearchItems[index];if(!item)
  if(item.type==='page'){page(item.page);return;}
  if(item.type==='task'){state.selectedDate=item.date;save();page('today');renderToday();setTimeout(()=>document.querySelector(`[data-edit-task="${CSS.escape(item.taskId)}"]`)?.scrollIntoView({behavior:'smooth',block:'center'}),100);return;}
  if(item.type==='chapter'){page('syllabus');const input=document.getElementById('chapterSearch');input.value=item.chapter;renderSyllabus();setTimeout(()=>{const el=[...document.querySelectorAll('.syllabus-chapter-name')].find(n=>n.textContent.includes(item.chapter));el?.scrollIntoView({behavior:'smooth',block:'center'})},80);return;}
- if(item.type==='physics-chapter'){page('challenge');renderChallenge();const target=[...document.querySelectorAll('.physics-progress-item')].find(el=>el.querySelector('strong')?.textContent===item.chapterName);target?.scrollIntoView({behavior:'smooth',block:'center'});if(item.rowKey){const row=allMatrixRows.find(x=>x.key===item.rowKey),pack=questionBank.packs[challengeUI.pack],found=row&&pack?matrixChapter(pack,row):null;if(found){challengeUI.chapter=pack.chapters.findIndex(ch=>ch.id===found.id);challengeUI.questionId=found.questions[0]?.id||null;renderChallenge();document.getElementById('challengeWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'})}}return;}
+ if(item.type==='physics-chapter'){page('challenge');const pack=questionBank.packs[challengeUI.pack];let foundIndex=-1;if(item.rowKey){const row=allMatrixRows.find(x=>x.key===item.rowKey),found=row&&pack?matrixChapter(pack,row):null;if(found)foundIndex=pack.chapters.findIndex(ch=>ch.id===found.id)}if(foundIndex<0&&item.chapterName){const target=matrixNorm(item.chapterName);foundIndex=pack.chapters.findIndex(ch=>matrixNorm(ch.name)===target||matrixNorm(ch.name).includes(target)||target.includes(matrixNorm(ch.name)))}if(foundIndex>=0){challengeUI.chapter=foundIndex;challengeUI.filter='all';challengeUI.questionId=null;challengeUI.chapterSearch='';renderChallenge();document.getElementById('challengeWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'})}else renderChallenge();return;}
  if(item.type==='question-note'){challengeUI.pack=item.year;challengeUI.chapter=item.chapterIndex;challengeUI.questionId=item.questionId;challengeUI.filter='all';challengeUI.chapterSearch='';challengeUI.revealed={};page('challenge');renderChallenge();setTimeout(()=>document.getElementById('challengeWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'}),50);return;}
  if(item.type==='qpt'||item.type==='qft'){page('roadmap');const key=item.qpt||item.qft;const el=document.querySelector(`[data-roadmap-key="${key}"]`);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'})}return;}
  if(item.type==='roadmap-item'){page('roadmap');const el=document.querySelector(`[data-roadmap-key="${item.roadmapKey}"]`);if(el){el.open=true;setTimeout(()=>{const target=[...el.querySelectorAll('.roadmap-item')].find(row=>row.textContent.includes(item.title));target?.scrollIntoView({behavior:'smooth',block:'center'})},50)}return;}
@@ -2653,9 +2795,11 @@ applyPreferences();
 renderAll();
 renderSettings();
 updateSaveIndicator();
+initCloudSync();
+cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),180000);
 // Persist again when the page is backgrounded or closed; edits are also saved immediately in save().
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState()}else{if(state.activeSession?.status==='running')checkFlowSleepGap();accountabilityTick();if(state.activeSession?.status==='running')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge)renderFlow()}});
-window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})}else{if(state.activeSession?.status==='running')checkFlowSleepGap();accountabilityTick();if(state.activeSession?.status==='running')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge)renderFlow()}});
+window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})});
 window.addEventListener('pageshow',()=>{if(state.activeSession?.status==='running')checkFlowSleepGap()});
 })();
 </script>
