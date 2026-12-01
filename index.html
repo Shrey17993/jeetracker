@@ -2693,6 +2693,11 @@ async function maybeShowGoogleGuide(){
   }
  }
  if(cloudUser){if(isGoogleAccount(cloudUser))completeGoogleGuide();return}
+ // A saved cloud timestamp proves this browser has completed setup before.
+ // Do not show first-time onboarding again just because this page has not yet
+ // restored its auth session; the Settings sign-in button remains available.
+ const savedCloud=cloudMeta();
+ if(savedCloud?.userId&&savedCloud?.updatedAt){completeGoogleGuide();return}
  try{if(localStorage.getItem(GOOGLE_GUIDE_COMPLETE_KEY)==='1'||sessionStorage.getItem(GOOGLE_GUIDE_DISMISSED_KEY)==='1')return}catch(e){}
  if(typeof dialog.showModal==='function'&&!dialog.open)dialog.showModal();
 }
