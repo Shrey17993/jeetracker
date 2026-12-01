@@ -2758,8 +2758,26 @@ async function initCloudSync(force=false){
  try{
   const createClient=await loadSupabaseSdk();
   if(!cloudClient||force){
-   cloudClient=createClient(cloudConfig.url,cloudConfig.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+   cloudClient=createClient(cloudConfig.url,cloudConfig.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}});
    cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT'){cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved and your local tracker data is unchanged.')}else if(event==='SIGNED_IN'||event==='INITIAL_SESSION'){handleCloudSession(session).catch(err=>{console.error(err);setCloudStatus(err.message,'error')})}else if(event==='TOKEN_REFRESHED'){cloudUser=session?.user||cloudUser;updateCloudSyncUi()}},0)});
+  }
+  // Handle the PKCE callback explicitly. This keeps the Google return flow
+  // deterministic on the canonical production hostname and surfaces failures
+  // instead of silently leaving Settings at NOT CONNECTED.
+  const callbackUrl=new URL(window.location.href);
+  const oauthError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');
+  if(oauthError){
+   ['error','error_code','error_description','state'].forEach(key=>callbackUrl.searchParams.delete(key));
+   window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
+   throw new Error('Google sign-in was not completed: '+oauthError);
+  }
+  const oauthCode=callbackUrl.searchParams.get('code');
+  if(oauthCode){
+   updateCloudSyncUi('Finishing Google sign-in…');
+   const {error:exchangeError}=await cloudClient.auth.exchangeCodeForSession(oauthCode);
+   if(exchangeError)throw new Error('Google returned successfully, but the session could not be completed: '+exchangeError.message);
+   ['code','state','iss'].forEach(key=>callbackUrl.searchParams.delete(key));
+   window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
   }
   const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
   await handleCloudSession(data?.session||null);if(isGoogleAccount(data?.session?.user))completeGoogleGuide();else maybeShowGoogleGuide();
