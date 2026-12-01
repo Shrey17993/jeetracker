@@ -2831,8 +2831,9 @@ async function applyRemoteCloudRow(row,message='Latest cloud changes synced to t
   const latest=await fetchCloudBackupRow();
   if(!latest?.payload||latest.updated_at!==row.updated_at){cloudBaseUpdatedAt=latest?.updated_at||null;cloudReady=false;cloudNeedsChoice=!!latest;cloudConflict=!!latest;throw new Error('The cloud changed again while syncing. No cloud data was overwritten; review the latest version.')}
   cloudBaseUpdatedAt=latest.updated_at;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;clearCloudDirty();setCloudMeta(latest.updated_at);
+  window.dispatchEvent(new Event('jee-tracker-cloud-applied'));
   updateCloudSyncUi(`${message} Last cloud update: ${cloudTimestamp(latest.updated_at)}.`,'connected');return true;
- }finally{cloudSuppressAutosave=false;cloudBusy=false;cloudApplyingRemote=false}
+ }finally{cloudSuppressAutosave=false;cloudBusy=false;cloudApplyingRemote=false;updateCloudSyncUi()}
 }
 async function handleRemoteCloudChange(){
  if(!cloudClient||!cloudUser||cloudApplyingRemote)return;
@@ -2952,7 +2953,7 @@ document.getElementById('cloudRestoreBackup').addEventListener('click',restoreCl
 document.getElementById('cloudUploadLocal').addEventListener('click',uploadThisDeviceToCloud);
 document.getElementById('cloudSignOut').addEventListener('click',signOutCloud);
 window.addEventListener('online',()=>{if(cloudUser&&cloudReady){handleRemoteCloudChange().catch(()=>{});scheduleCloudSync()}});
-window.addEventListener('jee-tracker-localdata-change',()=>scheduleCloudSync());
+window.addEventListener('jee-tracker-localdata-change',()=>{markCloudDirty();scheduleCloudSync()});
 
 
 // Global search / command palette (Ctrl+K or ⌘K).
@@ -3063,7 +3064,7 @@ window.addEventListener('pageshow',()=>{if(state.activeSession?.status==='runnin
   Object.entries(legacyAliases).forEach(([newId,oldIds])=>{
     if(!watched[newId] && oldIds.some(id=>!!watched[id])){watched[newId]=true;migrated=true;}
   });
-  function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(watched));}catch(e){}}
+  function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(watched));window.dispatchEvent(new Event('jee-tracker-localdata-change'));}catch(e){}}
   function renderProgress(){
     let done=0;
     buttons.forEach(btn=>{
@@ -3074,6 +3075,10 @@ window.addEventListener('pageshow',()=>{if(state.activeSession?.status==='runnin
     });
     count.textContent=done+' / '+buttons.length;
   }
+  window.addEventListener('jee-tracker-cloud-applied',()=>{
+    try{watched=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')||{}}catch(e){watched={}}
+    renderProgress();
+  });
   function applyFilters(){
     const term=(search.value||'').trim().toLowerCase();
     const selected=filter.value;
