@@ -1352,6 +1352,14 @@ footer{color:#858b95}
 .google-guide-status[hidden]{display:none}
 @media(max-width:480px){.google-guide-actions{grid-template-columns:1fr}.google-guide-actions .ghost{width:100%}}
 </style>
+<style id="responsive-finishing-pass">
+.nav{min-width:0;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+.nav button{flex:0 0 auto;scroll-snap-align:start}
+.header-tools{flex:0 0 auto}
+@media(max-width:900px){.nav{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:0 0 auto}}
+@media(max-width:760px){.syllabus-command{grid-template-columns:minmax(0,1fr)}.syllabus-overall{min-width:0;gap:13px;padding:14px}.syllabus-overall-copy{flex:1;min-width:0}.syllabus-overall-copy>strong{font-size:clamp(13px,3.7vw,15px);overflow-wrap:anywhere}.syllabus-overall-copy>small{line-height:1.45}.subject-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.shell{padding-left:12px;padding-right:12px}.syllabus-overall{gap:10px;padding:12px}.syllabus-ring-large{width:58px;height:58px}.syllabus-ring-large>div{width:45px;height:45px}.syllabus-overall-copy>.tiny{font-size:10px;letter-spacing:.8px}.subject-overview{grid-template-columns:1fr}.nav button{padding-left:8px;padding-right:8px;font-size:11.5px}}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -1866,7 +1874,9 @@ footer{color:#858b95}
 (() => {
 'use strict';
 const STORE_KEY='jee2027-tracker-v1';
-let cloudClient=null,cloudSdkPromise=null,cloudUser=null,cloudBaseUpdatedAt=null,cloudReady=false,cloudNeedsChoice=false,cloudConflict=false,cloudBusy=false,cloudSuppressAutosave=false,cloudSaveTimeout=null,cloudSyncInterval=null,cloudSessionHandling=false,cloudPendingSession=null;
+const HAD_LOCAL_STATE_AT_START=(()=>{try{return !!localStorage.getItem(STORE_KEY)}catch(e){return false}})();
+const CLOUD_DIRTY_KEY='jee2027-cloud-dirty-v1';
+let cloudClient=null,cloudSdkPromise=null,cloudUser=null,cloudBaseUpdatedAt=null,cloudReady=false,cloudNeedsChoice=false,cloudConflict=false,cloudBusy=false,cloudSuppressAutosave=false,cloudSaveTimeout=null,cloudSyncInterval=null,cloudSessionHandling=false,cloudPendingSession=null,cloudRealtimeChannel=null,cloudRealtimeUserId=null,cloudLocalDirty=false,cloudApplyingRemote=false;
 const questionBank=window.JEE_QUESTION_BANK;
 const challengeUI={pack:'2019',chapter:0,questionId:null,filter:'all',chapterSearch:'',revealed:{}};
 const SUBJECTS=['Physics','Chemistry','Maths','Exam'];
@@ -2189,7 +2199,7 @@ function validateBackupState(incoming){
  if(incoming.activeSession!==null&&incoming.activeSession!==undefined&&(typeof incoming.activeSession!=='object'||Array.isArray(incoming.activeSession)))throw new Error('The active Flow session has an invalid structure.');
  return true;
 }
-async function importBackupFile(file,options={}){if(!file)return false;try{if(file.size>25*1024*1024)throw new Error('Backup is larger than 25 MB.');const parsed=JSON.parse(await file.text()),incoming=parsed?.state||parsed;validateBackupState(incoming);const taskCount=incoming.tasks.length,logCount=incoming.logs.length;if(!options.skipConfirm&&!confirm(`Restore backup from ${parsed.exportedAt||'an imported file'}?\n\n${taskCount} tasks · ${logCount} Flow logs\n\nYour current browser data will first be downloaded as a safety copy.`))return false;downloadJsonBackup(state,`jee-tracker-before-restore-${todayKey()}.json`,{lectureProgress:readLectureProgress(),searchHistory:(()=>{try{return JSON.parse(localStorage.getItem('jee2027-search-history-v1')||'[]')}catch(e){return []}})()});const next={...defaultState(),...incoming};next.tasks=incoming.tasks;next.logs=incoming.logs;next.revisionPlans=Array.isArray(incoming.revisionPlans)?incoming.revisionPlans:[];next.tests=Array.isArray(incoming.tests)?incoming.tests:[];delete next.challengeChapterProgress;next.breakTimer=incoming.breakTimer&&Number(incoming.breakTimer.endsAt)>Date.now()?incoming.breakTimer:null;next.preferences={...defaultState().preferences,...(incoming.preferences||{})};if(!Array.isArray(next.preferences.revisionIntervals)||next.preferences.revisionIntervals.length!==4||next.preferences.revisionIntervals.some(v=>!Number.isInteger(Number(v))||Number(v)<1||Number(v)>120)||next.preferences.revisionIntervals.some((v,i,a)=>i>0&&Number(v)<=Number(a[i-1])))next.preferences.revisionIntervals=[1,3,7,14];next.preferences.autoPauseMinutes=Math.max(1,Math.min(30,Number(next.preferences.autoPauseMinutes)||2));if(!['classic','buzzer','facility'].includes(next.preferences.alarmSound))next.preferences.alarmSound='classic';next.preferences.backupReminderDays=[0,7,14,30].includes(Number(next.preferences.backupReminderDays))?Number(next.preferences.backupReminderDays):7;next.accountability={...defaultState().accountability,...(incoming.accountability||{})};if(!Number.isFinite(Number(next.accountability.intervalMinutes))||Number(next.accountability.intervalMinutes)<5||Number(next.accountability.intervalMinutes)>180)next.accountability.intervalMinutes=30;sanitizeLocalData(next);state=next;if(Object.prototype.hasOwnProperty.call(parsed,'lectureProgress'))localStorage.setItem('jee2027-vinay-lecture-progress-v1',JSON.stringify(parsed.lectureProgress||{}));if(Array.isArray(parsed.searchHistory))localStorage.setItem('jee2027-search-history-v1',JSON.stringify(parsed.searchHistory.slice(0,8)));normalizeQuestionProgressRecords();state.goalHours=Math.max(1,Math.min(16,Number(state.goalHours)||7.5));applyPreferences();save();renderAll();renderSettings();if(state.activeSession?.status==='running'&&state.activeSession.runtimeId!==FLOW_RUNTIME_ID)recoverAbandonedSession();ensureTimerInterval();toast('Backup restored. Your previous data was downloaded as a safety copy.');return true}catch(error){console.error(error);toast('Could not restore: '+error.message);return false}}
+async function importBackupFile(file,options={}){if(!file)return false;try{if(file.size>25*1024*1024)throw new Error('Backup is larger than 25 MB.');const parsed=JSON.parse(await file.text()),incoming=parsed?.state||parsed;validateBackupState(incoming);const taskCount=incoming.tasks.length,logCount=incoming.logs.length;if(!options.skipConfirm&&!confirm(`Restore backup from ${parsed.exportedAt||'an imported file'}?\n\n${taskCount} tasks · ${logCount} Flow logs\n\nYour current browser data will first be downloaded as a safety copy.`))return false;if(!options.skipSafetyBackup)downloadJsonBackup(state,`jee-tracker-before-restore-${todayKey()}.json`,{lectureProgress:readLectureProgress(),searchHistory:(()=>{try{return JSON.parse(localStorage.getItem('jee2027-search-history-v1')||'[]')}catch(e){return []}})()});const next={...defaultState(),...incoming};next.tasks=incoming.tasks;next.logs=incoming.logs;next.revisionPlans=Array.isArray(incoming.revisionPlans)?incoming.revisionPlans:[];next.tests=Array.isArray(incoming.tests)?incoming.tests:[];delete next.challengeChapterProgress;next.breakTimer=incoming.breakTimer&&Number(incoming.breakTimer.endsAt)>Date.now()?incoming.breakTimer:null;next.preferences={...defaultState().preferences,...(incoming.preferences||{})};if(!Array.isArray(next.preferences.revisionIntervals)||next.preferences.revisionIntervals.length!==4||next.preferences.revisionIntervals.some(v=>!Number.isInteger(Number(v))||Number(v)<1||Number(v)>120)||next.preferences.revisionIntervals.some((v,i,a)=>i>0&&Number(v)<=Number(a[i-1])))next.preferences.revisionIntervals=[1,3,7,14];next.preferences.autoPauseMinutes=Math.max(1,Math.min(30,Number(next.preferences.autoPauseMinutes)||2));if(!['classic','buzzer','facility'].includes(next.preferences.alarmSound))next.preferences.alarmSound='classic';next.preferences.backupReminderDays=[0,7,14,30].includes(Number(next.preferences.backupReminderDays))?Number(next.preferences.backupReminderDays):7;next.accountability={...defaultState().accountability,...(incoming.accountability||{})};if(!Number.isFinite(Number(next.accountability.intervalMinutes))||Number(next.accountability.intervalMinutes)<5||Number(next.accountability.intervalMinutes)>180)next.accountability.intervalMinutes=30;sanitizeLocalData(next);state=next;if(Object.prototype.hasOwnProperty.call(parsed,'lectureProgress'))localStorage.setItem('jee2027-vinay-lecture-progress-v1',JSON.stringify(parsed.lectureProgress||{}));if(Array.isArray(parsed.searchHistory))localStorage.setItem('jee2027-search-history-v1',JSON.stringify(parsed.searchHistory.slice(0,8)));normalizeQuestionProgressRecords();state.goalHours=Math.max(1,Math.min(16,Number(state.goalHours)||7.5));applyPreferences();save();renderAll();renderSettings();if(state.activeSession?.status==='running'){if(options.preserveActiveSession)setFlowClockSnapshot(state.activeSession);else if(state.activeSession.runtimeId!==FLOW_RUNTIME_ID)recoverAbandonedSession()}ensureTimerInterval();if(!options.silent)toast(options.skipSafetyBackup?'Cloud data synced to this device.':'Backup restored. Your previous data was downloaded as a safety copy.');return true}catch(error){console.error(error);if(!options.silent)toast('Could not restore: '+error.message);return false}}
 function renderWeekBars(){const days=[];for(let i=6;i>=0;i--){const k=addDays(todayKey(),-i);days.push({k,m:mins(daySeconds(k))})}const max=Math.max(60,...days.map(x=>x.m));document.getElementById('weekBars').innerHTML=days.map(x=>`<div class="day-bar"><div class="bar" style="height:${Math.max(3,x.m/max*100)}%" title="${x.m} minutes"></div><small>${dateObj(x.k).toLocaleDateString('en-IN',{weekday:'short'})[0]}</small></div>`).join('');document.getElementById('weekAverage').textContent=Math.round(days.reduce((a,x)=>a+x.m,0)/7/60*10)/10+'H / DAY'}
 function renderCalendar(){const {year,month}=state.monthCursor;const first=new Date(year,month,1),last=new Date(year,month+1,0);document.getElementById('calMonth').textContent=first.toLocaleDateString('en-IN',{month:'long',year:'numeric'});let html=['S','M','T','W','T','F','S'].map(x=>`<div class="cal-dow">${x}</div>`).join('');const start=first.getDay();const prevDays=new Date(year,month,0).getDate();for(let i=0;i<42;i++){let d,other=false;if(i<start){d=new Date(year,month-1,prevDays-start+i+1);other=true}else if(i>=start+last.getDate()){d=new Date(year,month+1,i-start-last.getDate()+1);other=true}else d=new Date(year,month,i-start+1);const k=keyOf(d),ts=state.tasks.filter(t=>t.date===k),subjectSet=[...new Set(ts.map(t=>t.subject))],sum=ts.reduce((a,t)=>a+t.minutes,0);html+=`<button class="cal-day ${other?'other':''} ${k===todayKey()?'today':''} ${k===state.selectedDate?'selected':''}" data-cal-date="${k}"><strong>${d.getDate()}</strong><small>${sum?hhmm(sum):'—'}</small><div class="cal-strips">${subjectSet.map(s=>`<span style="background:${COLORS[s]}"></span>`).join('')}</div></button>`}document.getElementById('calendarGrid').innerHTML=html;document.getElementById('selectedDateTitle').textContent=fmtDate(state.selectedDate,{weekday:'long',month:'short',day:'numeric'});const ts=state.tasks.filter(t=>t.date===state.selectedDate);const actual=mins(daySeconds(state.selectedDate));const planned=ts.reduce((sum,t)=>sum+(Number(t.minutes)||0),0);document.getElementById('selectedDateTasks').innerHTML=`<div class="calendar-day-summary"><span>PLANNED <b>${hhmm(planned)}</b></span><span>ACTUAL STUDY <b>${hhmm(actual)}</b></span><button class="ghost" type="button" data-calendar-flow-date="${state.selectedDate}">VIEW LOGS</button></div>`+(ts.length?ts.map(t=>`<div class="date-task"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>${escapeHtml(t.title)}</b><span style="display:flex;gap:5px"><button class="icon-btn" data-edit-task="${escapeHtml(t.id)}" title="Edit task">EDIT</button><button class="icon-btn danger" data-delete-task="${escapeHtml(t.id)}" title="Delete task">×</button></span></div><small><span style="color:${COLORS[t.subject]||'var(--muted)'}">●</span> ${escapeHtml(t.subject||'Other')} · ${hhmm(t.minutes||0)} · ${t.done?'DONE':'OPEN'}</small>${t.notes?`<small>${escapeHtml(t.notes)}</small>`:''}</div>`).join(''):'<div class="empty">No tasks scheduled.</div>');}
 let timerInterval=null,accountabilityInterval=null,alarmAudioContext=null;
@@ -2731,6 +2741,11 @@ async function loadSharedCloudConfig(){
 }
 function cloudMeta(){try{return JSON.parse(localStorage.getItem(CLOUD_META_KEY)||'null')}catch(e){return null}}
 function setCloudMeta(updatedAt){try{localStorage.setItem(CLOUD_META_KEY,JSON.stringify({userId:cloudUser?.id||null,updatedAt:updatedAt||null,savedAt:new Date().toISOString()}))}catch(e){}}
+function markCloudDirty(){cloudLocalDirty=true;try{localStorage.setItem(CLOUD_DIRTY_KEY,new Date().toISOString())}catch(e){}}
+function clearCloudDirty(){cloudLocalDirty=false;try{localStorage.removeItem(CLOUD_DIRTY_KEY)}catch(e){}}
+function hasLocalChangesSinceCloudMeta(meta=cloudMeta()){
+ try{if(localStorage.getItem(CLOUD_DIRTY_KEY))return true;if(!meta?.savedAt)return true;const local=JSON.parse(localStorage.getItem(STORE_KEY)||'null');const localSaved=Date.parse(local?.preferences?.lastSavedAt||'');const baseline=Date.parse(meta.savedAt);return Number.isFinite(localSaved)&&Number.isFinite(baseline)&&localSaved>baseline+1500}catch(e){return true}
+}
 function cloudTimestamp(value){const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString():'not available'}
 function setCloudStatus(message,stateName='neutral'){
  const status=document.getElementById('cloudSyncStatus'),indicator=document.getElementById('cloudSyncIndicator');
@@ -2794,19 +2809,54 @@ async function fetchCloudBackupRow(){
  const {data,error}=await cloudClient.from('jee_tracker_backups').select('payload,updated_at,revision').eq('user_id',cloudUser.id).maybeSingle();
  if(error)throw error;return data||null;
 }
+async function ensureCloudRealtimeSubscription(){
+ if(!cloudClient||!cloudUser)return;
+ if(cloudRealtimeChannel&&cloudRealtimeUserId===cloudUser.id)return;
+ if(cloudRealtimeChannel){try{await cloudClient.removeChannel(cloudRealtimeChannel)}catch(e){}cloudRealtimeChannel=null;cloudRealtimeUserId=null}
+ const uid=cloudUser.id;
+ cloudRealtimeChannel=cloudClient.channel(`jee-tracker-backup-${uid}`)
+  .on('postgres_changes',{event:'*',schema:'public',table:'jee_tracker_backups',filter:`user_id=eq.${uid}`},()=>{handleRemoteCloudChange().catch(error=>{console.error(error);updateCloudSyncUi(`Live sync paused: ${error.message}`,'error')})})
+  .subscribe();
+ cloudRealtimeUserId=uid;
+}
+async function applyRemoteCloudRow(row,message='Latest cloud changes synced to this device.'){
+ if(!row?.payload||!cloudUser)throw new Error('The cloud backup is empty or unavailable.');
+ if(cloudApplyingRemote)return false;
+ cloudApplyingRemote=true;cloudBusy=true;cloudSuppressAutosave=true;clearTimeout(cloudSaveTimeout);cloudSaveTimeout=null;
+ updateCloudSyncUi('Applying the latest cloud changes…');
+ try{
+  const file=new File([JSON.stringify(row.payload)],'jee-tracker-cloud-backup.json',{type:'application/json'});
+  const restored=await importBackupFile(file,{skipConfirm:true,skipSafetyBackup:true,preserveActiveSession:true,silent:true});
+  if(!restored)throw new Error('The cloud snapshot could not be applied.');
+  const latest=await fetchCloudBackupRow();
+  if(!latest?.payload||latest.updated_at!==row.updated_at){cloudBaseUpdatedAt=latest?.updated_at||null;cloudReady=false;cloudNeedsChoice=!!latest;cloudConflict=!!latest;throw new Error('The cloud changed again while syncing. No cloud data was overwritten; review the latest version.')}
+  cloudBaseUpdatedAt=latest.updated_at;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;clearCloudDirty();setCloudMeta(latest.updated_at);
+  updateCloudSyncUi(`${message} Last cloud update: ${cloudTimestamp(latest.updated_at)}.`,'connected');return true;
+ }finally{cloudSuppressAutosave=false;cloudBusy=false;cloudApplyingRemote=false}
+}
+async function handleRemoteCloudChange(){
+ if(!cloudClient||!cloudUser||cloudApplyingRemote)return;
+ const row=await fetchCloudBackupRow();if(!row?.updated_at||row.updated_at===cloudBaseUpdatedAt)return;if(cloudBusy)return;
+ const meta=cloudMeta();
+ if(cloudLocalDirty||cloudSaveTimeout||hasLocalChangesSinceCloudMeta(meta)){cloudReady=false;cloudNeedsChoice=true;cloudConflict=meta?.userId===cloudUser.id;updateCloudSyncUi('This device has local changes while another device updated the cloud copy. Nothing was overwritten. Choose RESTORE or UPLOAD after reviewing both copies.','warning');return}
+ await applyRemoteCloudRow(row,'Changes from your other device synced automatically.');
+}
 async function handleCloudSession(session){
  if(cloudSessionHandling){cloudPendingSession=session;return}
  cloudSessionHandling=true;
  try{
   cloudUser=session?.user||null;if(isGoogleAccount(cloudUser))completeGoogleGuide();cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;
-  if(!cloudUser){updateCloudSyncUi();return}
-  updateCloudSyncUi(`Signed in as ${cloudUser.email||'Google account'}. Checking cloud backup…`);
+  if(!cloudUser){if(cloudRealtimeChannel){try{await cloudClient?.removeChannel(cloudRealtimeChannel)}catch(e){}cloudRealtimeChannel=null;cloudRealtimeUserId=null}updateCloudSyncUi();return}
+  await ensureCloudRealtimeSubscription();updateCloudSyncUi(`Signed in as ${cloudUser.email||'Google account'}. Checking cloud backup…`);
   const row=await fetchCloudBackupRow();
-  if(!row){cloudBaseUpdatedAt=null;cloudReady=true;await writeCloudBackup(null);return}
-  cloudBaseUpdatedAt=row.updated_at||null;
-  const meta=cloudMeta();
-  if(meta?.userId===cloudUser.id&&meta?.updatedAt===cloudBaseUpdatedAt){cloudReady=true;cloudNeedsChoice=false;updateCloudSyncUi(`Connected as ${cloudUser.email||'Google account'}. This browser is up to date with the cloud copy from ${cloudTimestamp(cloudBaseUpdatedAt)}.`,'connected');scheduleCloudSync();}
-  else{cloudReady=false;cloudNeedsChoice=true;cloudConflict=meta?.userId===cloudUser.id;updateCloudSyncUi(`A cloud backup from ${cloudTimestamp(cloudBaseUpdatedAt)} was found for ${cloudUser.email||'this Google account'}. Choose RESTORE CLOUD BACKUP to bring it to this device, or UPLOAD THIS DEVICE to replace the cloud copy. Nothing has been overwritten.`,'warning')}
+  if(!row){cloudBaseUpdatedAt=null;cloudReady=true;clearCloudDirty();await writeCloudBackup(null);return}
+  cloudBaseUpdatedAt=row.updated_at||null;const meta=cloudMeta(),sameUser=meta?.userId===cloudUser.id;
+  const sameRevision=sameUser&&meta?.updatedAt===cloudBaseUpdatedAt,localDirty=sameUser&&hasLocalChangesSinceCloudMeta(meta);
+  if(sameRevision&&!localDirty){cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;updateCloudSyncUi(`Connected as ${cloudUser.email||'Google account'}. This browser is up to date with the cloud copy from ${cloudTimestamp(cloudBaseUpdatedAt)}.`,'connected');return}
+  const firstUseOnThisDevice=!HAD_LOCAL_STATE_AT_START&&!meta;
+  const safeToFastForward=firstUseOnThisDevice||(sameUser&&!localDirty);
+  if(safeToFastForward){await applyRemoteCloudRow(row,firstUseOnThisDevice?'Your Google backup was restored automatically on this new device.':'Your other device’s latest changes were restored automatically.')}
+  else{cloudReady=false;cloudNeedsChoice=true;cloudConflict=sameUser;updateCloudSyncUi(`A cloud backup from ${cloudTimestamp(cloudBaseUpdatedAt)} was found for ${cloudUser.email||'this Google account'}. This device also has local data that may be newer, so nothing was overwritten. Choose RESTORE CLOUD BACKUP or UPLOAD THIS DEVICE after reviewing the copies.`,'warning')}
  }finally{cloudSessionHandling=false;if(cloudPendingSession!==null){const pending=cloudPendingSession;cloudPendingSession=null;setTimeout(()=>handleCloudSession(pending).catch(err=>updateCloudSyncUi(err.message,'error')),0)}}
 }
 async function writeCloudBackup(expectedUpdatedAt){
@@ -2814,22 +2864,27 @@ async function writeCloudBackup(expectedUpdatedAt){
  const payload=makeCloudBackupPayload();
  const {data,error}=await cloudClient.rpc('save_jee_tracker_backup',{p_payload:payload,p_expected_updated_at:expectedUpdatedAt||null});
  if(error){if(String(error.message||'').includes('CLOUD_VERSION_CONFLICT')){cloudConflict=true;cloudNeedsChoice=true;cloudReady=false;updateCloudSyncUi('The cloud copy changed on another device. Restore the latest cloud backup or explicitly upload this device. Your local data is safe.','warning');return false}throw error}
- const row=Array.isArray(data)?data[0]:data;const stamp=row?.updated_at||new Date().toISOString();cloudBaseUpdatedAt=stamp;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;setCloudMeta(stamp);updateCloudSyncUi(`Cloud backup saved for ${cloudUser.email||'your Google account'} · ${cloudTimestamp(stamp)}.`,'connected');return true;
+ const row=Array.isArray(data)?data[0]:data;const stamp=row?.updated_at||new Date().toISOString();cloudBaseUpdatedAt=stamp;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;clearCloudDirty();setCloudMeta(stamp);updateCloudSyncUi(`Cloud backup saved for ${cloudUser.email||'your Google account'} · ${cloudTimestamp(stamp)}.`,'connected');return true;
 }
 async function syncCloudNow(options={}){
  if(!cloudUser||!cloudClient||cloudBusy||cloudSuppressAutosave)return false;
  if(!cloudReady||cloudNeedsChoice||cloudConflict){if(!options.automatic)toast('Resolve the cloud backup choice before syncing.');return false}
  if(!navigator.onLine){if(!options.automatic)toast('You are offline. Your local copy is still saved; cloud sync will retry when online.');return false}
- cloudBusy=true;updateCloudSyncUi('Syncing your latest study progress…');let failureMessage=null;
+ cloudBusy=true;updateCloudSyncUi('Checking for changes across your devices…');let failureMessage=null;
  try{
   const row=await fetchCloudBackupRow(),current=row?.updated_at||null;
-  if(current!==cloudBaseUpdatedAt){cloudBaseUpdatedAt=current;cloudNeedsChoice=!!row;cloudConflict=!!row;cloudReady=!row;updateCloudSyncUi(row?'Cloud data changed on another device. Restore or explicitly replace it.':'Cloud backup record was removed. Upload this device to recreate it.','warning');return false}
+  if(current!==cloudBaseUpdatedAt){
+   if(!cloudLocalDirty&&!cloudSaveTimeout&&row?.payload)return await applyRemoteCloudRow(row,'A newer cloud backup was synced automatically.');
+   cloudBaseUpdatedAt=current;cloudNeedsChoice=!!row;cloudConflict=!!row;cloudReady=!row;updateCloudSyncUi(row?'Another device changed the cloud copy while this device also has local edits. Nothing was overwritten.':'Cloud backup record was removed. Upload this device to recreate it.','warning');return false;
+  }
+  if(!cloudLocalDirty){updateCloudSyncUi(`All changes are synced. Last cloud update: ${cloudTimestamp(current)}.`,'connected');return true}
   return await writeCloudBackup(current);
  }catch(error){console.error(error);failureMessage=`Cloud sync failed: ${error.message}. Your local copy is safe; retry with SYNC NOW.`;return false}
  finally{cloudBusy=false;if(failureMessage)updateCloudSyncUi(failureMessage,'error');else updateCloudSyncUi()}
 }
 function scheduleCloudSync(){
- if(cloudSuppressAutosave||!cloudUser||!cloudReady||cloudNeedsChoice||cloudConflict)return;
+ if(cloudSuppressAutosave)return;if(cloudUser)markCloudDirty();
+ if(!cloudUser||!cloudReady||cloudNeedsChoice||cloudConflict)return;
  clearTimeout(cloudSaveTimeout);cloudSaveTimeout=setTimeout(()=>syncCloudNow({automatic:true}),12000);
 }
 async function uploadThisDeviceToCloud(){
@@ -2885,7 +2940,7 @@ async function connectGoogleCloud(){
  try{await loadSharedCloudConfig();if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured for this website yet. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel once. Students do not need to enter either value.');if(!cloudClient)await initCloudSync(true);if(!cloudClient)throw new Error('Supabase is not configured.');const redirectTo='https://jeetracker-fawn.vercel.app/';const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});if(error)throw error}
  catch(error){console.error(error);updateCloudSyncUi(`Google sign-in could not start: ${error.message}`,'error');const guideStatus=document.getElementById('googleGuideStatus');if(guideStatus&&document.getElementById('googleGuideDialog')?.open){guideStatus.textContent=error.message;guideStatus.hidden=false}}
 }
-async function signOutCloud(){if(!cloudClient)return;try{const {error}=await cloudClient.auth.signOut();if(error)throw error;cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved; local tracker data is unchanged.')}catch(error){updateCloudSyncUi(`Sign-out failed: ${error.message}`,'error')}}
+async function signOutCloud(){if(!cloudClient)return;try{const {error}=await cloudClient.auth.signOut();if(error)throw error;if(cloudRealtimeChannel){try{await cloudClient.removeChannel(cloudRealtimeChannel)}catch(e){}cloudRealtimeChannel=null;cloudRealtimeUserId=null}cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved; local tracker data is unchanged.')}catch(error){updateCloudSyncUi(`Sign-out failed: ${error.message}`,'error')}}
 function queueCloudSync(){if(!cloudSuppressAutosave)scheduleCloudSync()}
 document.getElementById('connectGoogleCloud').addEventListener('click',connectGoogleCloud);
 document.getElementById('googleGuideConnect').addEventListener('click',connectGoogleCloud);
@@ -2896,7 +2951,8 @@ document.getElementById('cloudSyncNow').addEventListener('click',()=>syncCloudNo
 document.getElementById('cloudRestoreBackup').addEventListener('click',restoreCloudToThisDevice);
 document.getElementById('cloudUploadLocal').addEventListener('click',uploadThisDeviceToCloud);
 document.getElementById('cloudSignOut').addEventListener('click',signOutCloud);
-window.addEventListener('online',()=>{if(cloudUser&&cloudReady)scheduleCloudSync()});
+window.addEventListener('online',()=>{if(cloudUser&&cloudReady){handleRemoteCloudChange().catch(()=>{});scheduleCloudSync()}});
+window.addEventListener('jee-tracker-localdata-change',()=>scheduleCloudSync());
 
 
 // Global search / command palette (Ctrl+K or ⌘K).
@@ -2953,7 +3009,7 @@ renderAll();
 renderSettings();
 updateSaveIndicator();
 initCloudSync();
-cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),180000);
+cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),30000);
 // Persist again when the page is backgrounded or closed; edits are also saved immediately in save().
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})}else{if(state.activeSession?.status==='running')checkFlowSleepGap();accountabilityTick();if(state.activeSession?.status==='running')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge)renderFlow()}});
 window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})});
