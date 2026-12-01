@@ -21,5 +21,15 @@ module.exports = function handler(req, res) {
   }
 
   // Publishable keys are intentionally public. Database isolation is enforced by RLS.
-  return res.status(200).json({ configured: true, url: url, key: key });
+  const vapidPublicKey = String(process.env.VAPID_PUBLIC_KEY || '').trim();
+  const validVapidPublicKey = /^[A-Za-z0-9_-]{80,100}$/.test(vapidPublicKey);
+
+  // The VAPID public key is intended for browser PushManager subscriptions.
+  // The corresponding private key is never returned by this endpoint.
+  return res.status(200).json({
+    configured: true,
+    url: url,
+    key: key,
+    vapidPublicKey: validVapidPublicKey ? vapidPublicKey : null
+  });
 };
