@@ -2869,14 +2869,21 @@ async function enableBackgroundPush(){
  try{
   const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
   if(permission!=='granted')throw new Error(permission==='denied'?'Notifications were blocked. Allow them in this site’s browser settings.':'Notification permission was not granted.');
-  if(!cloudConfig.vapidPublicKey){
-   await loadSharedCloudConfig();
-   if(!cloudConfig.vapidPublicKey)throw new Error('The website VAPID public key is not configured.');
-  }
+  // Always fetch the current public key immediately before subscribing.
+  // This avoids using a stale VAPID key in a tab that was left open across a deploy.
+  const configResponse=await fetch('/api/cloud-config',{cache:'no-store',credentials:'same-origin'});
+  if(!configResponse.ok)throw new Error(`Could not refresh notification configuration (HTTP ${configResponse.status}).`);
+  const freshConfig=await configResponse.json();
+  const freshVapidPublicKey=String(freshConfig?.vapidPublicKey||'').trim();
+  if(freshConfig?.configured!==true||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(String(freshConfig?.url||''))||!/^[A-Za-z0-9_-]{80,100}$/.test(freshVapidPublicKey))throw new Error('The website VAPID public key is missing or invalid.');
+  if(cloudConfig.url&&freshConfig.url!==cloudConfig.url)throw new Error('The notification configuration points to a different cloud project. Reload the canonical fawn website.');
+  cloudConfig={url:freshConfig.url.replace(/\/$/,''),key:freshConfig.key,vapidPublicKey:freshVapidPublicKey};
+  const applicationServerKey=base64UrlToUint8Array(freshVapidPublicKey);
+  if(applicationServerKey.byteLength!==65)throw new Error('The VAPID public key must decode to 65 bytes. The website configuration is invalid.');
   const registration=await navigator.serviceWorker.register('/push-sw.js',{scope:'/'});
   await navigator.serviceWorker.ready;
   let subscription=await registration.pushManager.getSubscription();
-  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(cloudConfig.vapidPublicKey)});
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
   const response=await pushAction('register',{subscription:subscription.toJSON()});
   cloudPushSubscriptionCount=Number(response.subscriptionCount)||0;
   backgroundPushThisDeviceEnabled=true;
@@ -2885,7 +2892,17 @@ async function enableBackgroundPush(){
   renderBackgroundPushStatus();
   toast('Background notifications enabled on this device. Use TEST NOTIFICATION to verify delivery.');
  }catch(error){
-  backgroundPushStatusText=error.message||'Could not enable background notifications.';
+  const errorName=String(error?.name||'Error'),errorMessage=String(error?.message||'Could not enable background notifications.');
+  if(errorName==='AbortError'&&/push service error/i.test(errorMessage)){
+   backgroundPushStatusText='Chrome’s built-in push service rejected the registration. The website key was refreshed and validated, and the service worker is available. This is a browser-to-Google push-service failure, not a Google-account or study-data error. Check Chrome at chrome://settings/content/notifications, temporarily disable VPN/DNS filtering or privacy extensions, then retry.';
+  }else if(errorName==='NotAllowedError'){
+   backgroundPushStatusText='Chrome denied notification permission. Allow notifications for jeetracker-fawn.vercel.app in site settings, then retry.';
+  }else if(errorName==='InvalidStateError'){
+   backgroundPushStatusText='The notification subscription is in an invalid state. Reload the fawn website and retry; your tracker data and Flow timer are unchanged.';
+  }else{
+   backgroundPushStatusText=`Background notification setup failed (${errorName}): ${errorMessage}`;
+  }
+  console.error('Background push setup failed',error);
   renderBackgroundPushStatus();toast(backgroundPushStatusText);
  }finally{if(button)button.disabled=false}
 }
