@@ -2667,9 +2667,32 @@ function completeGoogleGuide(){
  const dialog=document.getElementById('googleGuideDialog');
  if(dialog?.open)dialog.close('connected');
 }
-function maybeShowGoogleGuide(){
+async function maybeShowGoogleGuide(){
  const dialog=document.getElementById('googleGuideDialog');
- if(!dialog||!cloudConfig.url||!cloudConfig.key||cloudUser)return;
+ if(!dialog||!cloudConfig.url||!cloudConfig.key)return;
+ // Re-read the persisted Supabase session before deciding to show onboarding.
+ // The OAuth redirect and INITIAL_SESSION/SIGNED_IN callbacks can finish in
+ // different orders; never reopen the guide while a valid account session exists.
+ if(cloudClient){
+  try{
+   const {data,error}=await cloudClient.auth.getSession();
+   if(error)throw error;
+   const session=data?.session||null;
+   if(session?.user){
+    cloudUser=session.user;
+    try{
+     const {data:userData}=await cloudClient.auth.getUser();
+     if(userData?.user)cloudUser=userData.user;
+    }catch(e){}
+    if(isGoogleAccount(cloudUser))completeGoogleGuide();
+    return;
+   }
+  }catch(error){
+   console.warn('Could not confirm the account session before showing Google setup.',error);
+   return;
+  }
+ }
+ if(cloudUser){if(isGoogleAccount(cloudUser))completeGoogleGuide();return}
  try{if(localStorage.getItem(GOOGLE_GUIDE_COMPLETE_KEY)==='1'||sessionStorage.getItem(GOOGLE_GUIDE_DISMISSED_KEY)==='1')return}catch(e){}
  if(typeof dialog.showModal==='function'&&!dialog.open)dialog.showModal();
 }
