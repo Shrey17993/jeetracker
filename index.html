@@ -1365,6 +1365,16 @@ footer{color:#858b95}
 .resource-unavailable{opacity:.58;cursor:not-allowed;user-select:none}
 .resource-download.resource-unavailable{display:grid;place-items:center;font:700 13px ui-monospace,monospace}
 </style>
+<style id="background-push-styles">
+.background-push-panel{margin-top:15px;padding:14px;border:1px solid rgba(243,179,62,.24);border-radius:12px;background:linear-gradient(140deg,rgba(243,179,62,.055),transparent 75%),rgba(255,255,255,.012)}
+.background-push-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+.background-push-badge{padding:4px 7px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font:800 10px ui-monospace,monospace;letter-spacing:.8px;white-space:nowrap}
+.background-push-panel p,.background-push-status{font-size:12.5px;line-height:1.5;color:var(--muted)}
+.background-push-status{margin:9px 0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.12);overflow-wrap:anywhere}
+.background-push-actions{display:flex;flex-wrap:wrap;gap:8px}
+.background-push-actions button{min-height:38px}
+@media(max-width:480px){.background-push-heading{align-items:flex-start;flex-direction:column}.background-push-actions{display:grid;grid-template-columns:1fr}.background-push-actions button{width:100%}}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -1769,6 +1779,17 @@ footer{color:#858b95}
    <div class="settings-help">Keep the tracker open in one tab. Switching to YouTube, PDFs or another tab does not pause Flow; elapsed time catches up when you return even if background updates are throttled. Navigating away in the same tab, closing or reloading the tracker pauses the session on the next load. Sleep detection is best-effort: Chrome on Windows may not expose PC sleep reliably, so pause Flow before sleep, hibernate or closing your laptop lid.</div>
    <button class="ghost" id="settingsTestSound" type="button">TEST SELECTED SOUND</button>
    <div class="settings-help">The selected sound is used for accountability nudges, task time-limit alerts and Flow break-finished alerts. Use TEST SELECTED SOUND to preview it before saving. Most browsers require a click before allowing audio.</div>
+   <div class="background-push-panel" id="backgroundPushPanel">
+    <div class="background-push-heading"><strong>Background notifications</strong><span class="background-push-badge" id="backgroundPushBadge">NOT SET UP</span></div>
+    <p>Receive accountability reminders even when this tracker tab is closed. Enable notifications separately on each browser or device.</p>
+    <div class="background-push-status" id="backgroundPushStatus" aria-live="polite">Connect your Google account, then enable notifications on this device.</div>
+    <div class="background-push-actions">
+     <button class="primary" id="enableBackgroundPush" type="button">ENABLE ON THIS DEVICE</button>
+     <button class="ghost" id="testBackgroundPush" type="button" hidden>TEST NOTIFICATION</button>
+     <button class="ghost" id="disableBackgroundPush" type="button" hidden>DISABLE ON THIS DEVICE</button>
+    </div>
+    <div class="settings-help">Notifications are delivered by your browser's push service. Your browser must support Web Push, have notification permission, and be allowed to run background processes. A powered-off device cannot receive notifications; some mobile browsers require the site to be installed.</div>
+   </div>
   </section>
   <section class="settings-card"><h2>Your data</h2><p>Protect your plans before changing devices, clearing browser data or installing future updates.</p>
    <div class="settings-actions"><button class="primary" id="exportBackup" type="button">DOWNLOAD BACKUP</button><button class="secondary" id="importBackupButton" type="button">RESTORE BACKUP</button><input id="importBackupFile" type="file" accept=".json,application/json" hidden/></div>
@@ -1881,7 +1902,9 @@ footer{color:#858b95}
 const STORE_KEY='jee2027-tracker-v1';
 const HAD_LOCAL_STATE_AT_START=(()=>{try{return !!localStorage.getItem(STORE_KEY)}catch(e){return false}})();
 const CLOUD_DIRTY_KEY='jee2027-cloud-dirty-v1';
+const PUSH_DEVICE_KEY='jee2027-background-push-enabled-v1';
 let cloudClient=null,cloudSdkPromise=null,cloudUser=null,cloudBaseUpdatedAt=null,cloudReady=false,cloudNeedsChoice=false,cloudConflict=false,cloudBusy=false,cloudSuppressAutosave=false,cloudSaveTimeout=null,cloudSyncInterval=null,cloudSessionHandling=false,cloudPendingSession=null,cloudRealtimeChannel=null,cloudRealtimeUserId=null,cloudLocalDirty=false,cloudApplyingRemote=false;
+let cloudPushSubscriptionCount=0,backgroundPushThisDeviceEnabled=false,backgroundPushStatusText='',backgroundPushScheduleTimeout=null,backgroundPushStatusInterval=null;
 const questionBank=window.JEE_QUESTION_BANK;
 const challengeUI={pack:'2019',chapter:0,questionId:null,filter:'all',chapterSearch:'',revealed:{}};
 const SUBJECTS=['Physics','Chemistry','Maths','Exam'];
@@ -1946,7 +1969,7 @@ function sanitizeLocalData(value){
 function storeLocalState(){try{if(state.preferences)state.preferences.lastSavedAt=new Date().toISOString();localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true}catch(e){storageAvailable=false}}
 
 function updateSaveIndicator(){const el=document.getElementById('saveStatus');if(!el)return;el.textContent=storageAvailable?'AUTO-SAVED':'STORAGE UNAVAILABLE';const savedAt=state.preferences?.lastSavedAt?new Date(state.preferences.lastSavedAt):null;el.title=storageAvailable?`Saved on this device${savedAt&&!Number.isNaN(savedAt.getTime())?' · '+savedAt.toLocaleString():''}. Use Settings → Your data to download a portable backup.`:'This browser is blocking local storage. Progress may not survive closing this tab.'}
-function save(){if(state.preferences)state.preferences.lastSavedAt=new Date().toISOString();storeLocalState();updateSaveIndicator();queueCloudSync()}
+function save(){if(state.preferences)state.preferences.lastSavedAt=new Date().toISOString();storeLocalState();updateSaveIndicator();queueCloudSync();scheduleBackgroundAlarmSync()}
 const ACCENTS={amber:['#f3b33e','#d99722'],blue:['#83b9ef','#4e8bc6'],mint:['#98cbb0','#5d9e7e'],violet:['#b1a1ed','#806cc2']};
 function applyPreferences(){const p=state.preferences||{};const colors=ACCENTS[p.accent]||ACCENTS.amber;document.documentElement.style.setProperty('--amber',colors[0]);document.documentElement.style.setProperty('--amber2',colors[1]);document.body.classList.toggle('compact-mode',!!p.compactMode);}
 function getRevisionIntervals(){return state.preferences?.revisionIntervals||[1,3,7,14]}
@@ -2175,7 +2198,7 @@ function openLogEditor(id){const log=state.logs.find(l=>String(l.id)===String(id
 function deleteLogWithUndo(id){const index=state.logs.findIndex(l=>String(l.id)===String(id));if(index<0)return;const [removed]=state.logs.splice(index,1);adjustLinkedTaskTime(removed,-(Number(removed.seconds)||0));save();renderFlow();renderToday();closeDialog('flowLogEditorDialog');toast('Study log deleted.','UNDO',()=>{state.logs.splice(Math.min(index,state.logs.length),0,removed);adjustLinkedTaskTime(removed,Number(removed.seconds)||0);save();renderFlow();renderToday();toast('Study log restored.')})}
 function openRoadmapEditor(key,id){const item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));if(!item)return;editingRoadmapKey=key;editingRoadmapId=id;document.getElementById('editRoadmapText').value=item.text||'';document.getElementById('roadmapEditorDialog').showModal()}
 function deleteRoadmapWithUndo(key,id){const items=state.roadmap[key]||[],index=items.findIndex(x=>String(x.id)===String(id));if(index<0)return;const [removed]=items.splice(index,1);save();renderRoadmap();closeDialog('roadmapEditorDialog');toast('Checklist item deleted.','UNDO',()=>{state.roadmap[key].splice(Math.min(index,state.roadmap[key].length),0,removed);save();renderRoadmap();toast('Checklist item restored.')})}
-function renderSettings(){const p=state.preferences||{};document.getElementById('settingDailyGoal').value=state.goalHours||p.dailyGoalHours||7.5;document.getElementById('settingDefaultMinutes').value=p.defaultTaskMinutes||60;document.getElementById('settingTaskSort').value=p.taskSort||'manual';document.getElementById('settingAccent').value=p.accent||'amber';document.getElementById('settingCompact').checked=!!p.compactMode;document.getElementById('settingHideCompleted').checked=!!p.hideCompletedTasks;getRevisionIntervals().forEach((v,i)=>document.getElementById(`revisionInterval${i+1}`).value=v);document.getElementById('settingAlarmEnabled').checked=!!state.accountability.enabled;document.getElementById('settingAlarmInterval').value=state.accountability.intervalMinutes||30;document.getElementById('settingAlarmVolume').value=p.alarmVolume||70;document.getElementById('settingAlarmSound').value=['classic','buzzer','facility'].includes(p.alarmSound)?p.alarmSound:'classic';document.getElementById('settingTaskAlarm').checked=p.taskAlarm!==false;document.getElementById('settingAutoPauseMinutes').value=p.autoPauseMinutes||2;document.getElementById('settingBackupReminder').value=String(p.backupReminderDays??7);renderDataHealth();updateCloudSyncUi()} 
+function renderSettings(){const p=state.preferences||{};document.getElementById('settingDailyGoal').value=state.goalHours||p.dailyGoalHours||7.5;document.getElementById('settingDefaultMinutes').value=p.defaultTaskMinutes||60;document.getElementById('settingTaskSort').value=p.taskSort||'manual';document.getElementById('settingAccent').value=p.accent||'amber';document.getElementById('settingCompact').checked=!!p.compactMode;document.getElementById('settingHideCompleted').checked=!!p.hideCompletedTasks;getRevisionIntervals().forEach((v,i)=>document.getElementById(`revisionInterval${i+1}`).value=v);document.getElementById('settingAlarmEnabled').checked=!!state.accountability.enabled;document.getElementById('settingAlarmInterval').value=state.accountability.intervalMinutes||30;document.getElementById('settingAlarmVolume').value=p.alarmVolume||70;document.getElementById('settingAlarmSound').value=['classic','buzzer','facility'].includes(p.alarmSound)?p.alarmSound:'classic';document.getElementById('settingTaskAlarm').checked=p.taskAlarm!==false;document.getElementById('settingAutoPauseMinutes').value=p.autoPauseMinutes||2;document.getElementById('settingBackupReminder').value=String(p.backupReminderDays??7);renderDataHealth();updateCloudSyncUi();renderBackgroundPushStatus()} 
 function renderDataHealth(){const host=document.getElementById('dataHealth');if(!host)return;const p=state.preferences||{},lastSaved=p.lastSavedAt?new Date(p.lastSavedAt):null,lastBackup=p.lastBackupAt?new Date(p.lastBackupAt):null,days=Number(p.backupReminderDays??7);const valid=d=>d&&!Number.isNaN(d.getTime());let backupText='No backup downloaded yet.';if(valid(lastBackup))backupText=`Last backup downloaded ${lastBackup.toLocaleString()}.`;let dueText=days===0?'Automatic backup reminders are off.':!valid(lastBackup)?'Download your first backup now.':(Date.now()-lastBackup.getTime())>days*86400000?'A backup is due. Download one before your next large update.':`Next reminder in about ${Math.max(0,days-Math.floor((Date.now()-lastBackup.getTime())/86400000))} day(s).`;host.innerHTML=`<div><strong>Storage</strong> · ${storageAvailable?'Saved locally in this browser':'Browser storage unavailable'}</div><div><strong>Last save</strong> · ${valid(lastSaved)?lastSaved.toLocaleString():'Not recorded yet'}</div><div><strong>Backup</strong> · ${escapeHtml(backupText)}</div><div><strong>Reminder</strong> · ${escapeHtml(dueText)}</div>`;const note=document.getElementById('backupReminderStatus');if(note)note.textContent='Backups include tasks, dates, completion, revision cycles, Flow logs, question notes and statuses, QPT/QFT progress, preferences and watched Physics lectures. Restore validates the file and downloads a safety copy before replacing anything.'} 
 function saveSettingsFromForm(){
  const goal=Number(document.getElementById('settingDailyGoal').value),defaultMinutes=Number(document.getElementById('settingDefaultMinutes').value),intervals=[1,2,3,4].map(i=>Number(document.getElementById(`revisionInterval${i}`).value)),alarmInterval=Number(document.getElementById('settingAlarmInterval').value),autoPause=Number(document.getElementById('settingAutoPauseMinutes').value),backupDays=Number(document.getElementById('settingBackupReminder').value);
@@ -2304,7 +2327,10 @@ function accountabilityTick(){
  if(!pending.length){if(cfg.nextAt){cfg.nextAt=null;save();renderAccountability()}return}
  if(state.activeSession){if(cfg.nextAt&&cfg.nextAt<=now){cfg.nextAt=now+delay;save();renderAccountability()}return}
  if(!cfg.nextAt){cfg.nextAt=now+delay;save();renderAccountability();return}
- if(now>=cfg.nextAt){cfg.lastAlertAt=now;cfg.nextAt=now+delay;save();playAlarmSound();toast(`ACCOUNTABILITY CHECK · ${pending.length} task${pending.length===1?'':'s'} still unfinished. Pick one and start.`);renderAccountability()}
+ if(now>=cfg.nextAt){
+  if(cloudPushSubscriptionCount>0){renderAccountability();return}
+  cfg.lastAlertAt=now;cfg.nextAt=now+delay;save();playAlarmSound();toast(`ACCOUNTABILITY CHECK · ${pending.length} task${pending.length===1?'':'s'} still unfinished. Pick one and start.`);renderAccountability()
+ }
 }
 function checkTaskTimeBudget(){
  const session=state.activeSession;if(!session||session.status!=='running'||!session.taskId||!session.budgetSeconds||session.taskBudgetAlerted||state.preferences?.taskAlarm===false)return;
@@ -2665,6 +2691,9 @@ document.getElementById('exportBackup').addEventListener('click',exportBackup);
 document.getElementById('importBackupButton').addEventListener('click',()=>document.getElementById('importBackupFile').click());
 document.getElementById('importBackupFile').addEventListener('change',async e=>{const file=e.target.files?.[0];await importBackupFile(file);e.target.value=''});
 document.getElementById('settingsTestSound').addEventListener('click',()=>playAlarmSound(document.getElementById('settingAlarmSound')?.value||state.preferences?.alarmSound||'classic'));
+document.getElementById('enableBackgroundPush').addEventListener('click',enableBackgroundPush);
+document.getElementById('disableBackgroundPush').addEventListener('click',disableBackgroundPush);
+document.getElementById('testBackgroundPush').addEventListener('click',testBackgroundPush);
 
 
 // Google-account cloud backup (Supabase Auth + per-user RLS-protected snapshot).
@@ -2722,7 +2751,7 @@ function deferGoogleGuide(){
  if(dialog?.open)dialog.close('later');
 }
 const legacyLocalCloudConfig=(()=>{try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{}')}catch(e){return {}}})();
-let cloudConfig={url:String(legacyLocalCloudConfig.url||'').trim().replace(/\/$/,''),key:String(legacyLocalCloudConfig.key||'').trim()};
+let cloudConfig={url:String(legacyLocalCloudConfig.url||'').trim().replace(/\/$/,''),key:String(legacyLocalCloudConfig.key||'').trim(),vapidPublicKey:''};
 let cloudConfigSource=(cloudConfig.url&&cloudConfig.key)?'legacy-local':'missing';
 let cloudConfigPromise=null;
 let cloudConfigLoadError='';
@@ -2735,14 +2764,161 @@ async function loadSharedCloudConfig(){
    const config=await response.json();
    const url=String(config?.url||'').trim().replace(/\/$/,'');
    const key=String(config?.key||'').trim();
+   const vapidPublicKey=String(config?.vapidPublicKey||'').trim();
    const validKey=/^(sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.test(key);
-   if(config?.configured===true&&/^https:\/\//i.test(url)&&validKey){cloudConfig={url,key};cloudConfigSource='site-wide';cloudConfigLoadError='';}
+   const validVapidPublicKey=/^[A-Za-z0-9_-]{80,100}$/.test(vapidPublicKey);
+   if(config?.configured===true&&/^https:\/\//i.test(url)&&validKey){cloudConfig={url,key,vapidPublicKey:validVapidPublicKey?vapidPublicKey:''};cloudConfigSource='site-wide';cloudConfigLoadError='';}
    else if(cloudConfigSource!=='legacy-local'){cloudConfig={url:'',key:''};cloudConfigSource='missing';}
   }catch(error){cloudConfigLoadError=error.message||'Could not load the website cloud configuration.';if(cloudConfigSource!=='legacy-local'){cloudConfig={url:'',key:''};cloudConfigSource='missing';}}
   updateCloudSyncUi();
   return cloudConfig;
  })();
  return cloudConfigPromise;
+}
+function base64UrlToUint8Array(value){
+ const normalized=value.replace(/-/g,'+').replace(/_/g,'/');
+ const raw=atob(normalized+'='.repeat((4-normalized.length%4)%4));
+ return Uint8Array.from(raw,ch=>ch.charCodeAt(0));
+}
+function isBackgroundPushSupported(){
+ return !!(window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);
+}
+async function pushAction(action,payload={}){
+ if(!cloudClient||!cloudUser)throw new Error('Connect your Google account first.');
+ const {data,error}=await cloudClient.functions.invoke('jee-tracker-push',{body:{action,...payload}});
+ if(error)throw new Error(error.message||'The push service could not be reached.');
+ if(data?.error)throw new Error(data.error);
+ return data||{};
+}
+function renderBackgroundPushStatus(){
+ const status=document.getElementById('backgroundPushStatus'),badge=document.getElementById('backgroundPushBadge');
+ const enable=document.getElementById('enableBackgroundPush'),test=document.getElementById('testBackgroundPush'),disable=document.getElementById('disableBackgroundPush');
+ if(!status||!badge||!enable||!test||!disable)return;
+ const permission=typeof Notification!=='undefined'?Notification.permission:'unsupported';
+ if(!cloudUser){
+  status.textContent='Connect your Google account in Cross-device Protection before enabling background notifications.';
+  badge.textContent='SIGN IN REQUIRED';enable.disabled=true;test.hidden=true;disable.hidden=true;return;
+ }
+ enable.disabled=false;
+ if(!isBackgroundPushSupported()){
+  status.textContent='This browser does not support Web Push notifications, or the page is not running in a secure context.';
+  badge.textContent='UNSUPPORTED';enable.disabled=true;test.hidden=true;disable.hidden=true;return;
+ }
+ if(permission==='denied'&&!backgroundPushThisDeviceEnabled){
+  status.textContent='Notifications are blocked for this site. Allow notifications in your browser site settings, then reload this page.';
+  badge.textContent='BLOCKED';test.hidden=true;disable.hidden=true;return;
+ }
+ if(backgroundPushThisDeviceEnabled){
+  status.textContent=backgroundPushStatusText||'Background notifications are enabled on this browser. The server will send reminders while the tracker tab is closed.';
+  badge.textContent='ENABLED';enable.hidden=true;test.hidden=false;disable.hidden=false;
+ }else{
+  status.textContent=backgroundPushStatusText||(permission==='granted'?'Notification permission is already granted. Enable this browser to register its push subscription.':'Enable browser notifications to receive reminders when the tracker tab is closed.');
+  badge.textContent='NOT SET UP';enable.hidden=false;test.hidden=true;disable.hidden=true;
+ }
+}
+async function refreshBackgroundPushStatus(){
+ if(!cloudUser||!cloudClient){renderBackgroundPushStatus();return}
+ if(!isBackgroundPushSupported()){backgroundPushThisDeviceEnabled=false;renderBackgroundPushStatus();return}
+ try{
+  const reg=await navigator.serviceWorker.getRegistration('/');
+  const sub=await reg?.pushManager?.getSubscription();
+  const remote=await pushAction('get_status');
+  cloudPushSubscriptionCount=Number(remote.subscriptionCount)||0;
+  backgroundPushThisDeviceEnabled=!!sub&&Notification.permission==='granted';
+  if(sub){
+   const synced=await pushAction('register',{subscription:sub.toJSON()});
+   cloudPushSubscriptionCount=Number(synced.subscriptionCount)||cloudPushSubscriptionCount;
+  }
+  const serverSchedule=remote.schedule;
+  if(serverSchedule?.last_sent_at&&state.accountability){
+   const serverSent=Date.parse(serverSchedule.last_sent_at),localSent=Date.parse(state.accountability.lastAlertAt||'');
+   if(Number.isFinite(serverSent)&&(!Number.isFinite(localSent)||serverSent>localSent)){
+    state.accountability.lastAlertAt=serverSchedule.last_sent_at;
+    if(serverSchedule.next_at)state.accountability.nextAt=Date.parse(serverSchedule.next_at);
+    storeLocalState();renderAccountability();
+   }
+  }
+  if(backgroundPushThisDeviceEnabled)backgroundPushStatusText=`This browser is subscribed. Notifications are enabled on ${cloudPushSubscriptionCount} device(s) for this Google account.`;
+  else backgroundPushStatusText=permissionText();
+ }catch(error){
+  backgroundPushStatusText=`Could not check background notification status: ${error.message}`;
+ }
+ renderBackgroundPushStatus();
+}
+function permissionText(){
+ if(typeof Notification==='undefined')return 'Notifications are not supported by this browser.';
+ if(Notification.permission==='denied')return 'Notifications are blocked for this site. Allow them in browser site settings.';
+ return Notification.permission==='granted'?'Permission is granted. Click ENABLE ON THIS DEVICE to finish setup.':'Enable browser notifications to receive reminders when the tracker tab is closed.';
+}
+async function enableBackgroundPush(){
+ if(!cloudUser){toast('Connect your Google account first.');return}
+ if(!isBackgroundPushSupported()){toast('This browser does not support background push notifications.');return}
+ const button=document.getElementById('enableBackgroundPush');if(button)button.disabled=true;
+ try{
+  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+  if(permission!=='granted')throw new Error(permission==='denied'?'Notifications were blocked. Allow them in this site’s browser settings.':'Notification permission was not granted.');
+  if(!cloudConfig.vapidPublicKey){
+   await loadSharedCloudConfig();
+   if(!cloudConfig.vapidPublicKey)throw new Error('The website VAPID public key is not configured.');
+  }
+  const registration=await navigator.serviceWorker.register('/push-sw.js',{scope:'/'});
+  await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(cloudConfig.vapidPublicKey)});
+  const response=await pushAction('register',{subscription:subscription.toJSON()});
+  cloudPushSubscriptionCount=Number(response.subscriptionCount)||0;
+  backgroundPushThisDeviceEnabled=true;
+  backgroundPushStatusText=`Notifications are enabled on this browser. ${cloudPushSubscriptionCount} device(s) are registered for this Google account.`;
+  await syncBackgroundAlarmSchedule();
+  renderBackgroundPushStatus();
+  toast('Background notifications enabled on this device. Use TEST NOTIFICATION to verify delivery.');
+ }catch(error){
+  backgroundPushStatusText=error.message||'Could not enable background notifications.';
+  renderBackgroundPushStatus();toast(backgroundPushStatusText);
+ }finally{if(button)button.disabled=false}
+}
+async function disableBackgroundPush(){
+ if(!isBackgroundPushSupported()){renderBackgroundPushStatus();return}
+ const reg=await navigator.serviceWorker.getRegistration('/');
+ const sub=await reg?.pushManager?.getSubscription();
+ try{
+  if(sub&&cloudUser)await pushAction('unregister',{endpoint:sub.endpoint});
+  if(sub)await sub.unsubscribe();
+  backgroundPushThisDeviceEnabled=false;backgroundPushStatusText='Background notifications are disabled on this browser. Other registered devices are unaffected.';
+  if(cloudUser){const remote=await pushAction('get_status');cloudPushSubscriptionCount=Number(remote.subscriptionCount)||0;await syncBackgroundAlarmSchedule()}
+ }catch(error){backgroundPushStatusText=`Could not disable notifications: ${error.message}`}
+ renderBackgroundPushStatus();
+}
+async function testBackgroundPush(){
+ if(!cloudUser||!backgroundPushThisDeviceEnabled)return;
+ try{
+  const reg=await navigator.serviceWorker.getRegistration('/');
+  const sub=await reg?.pushManager?.getSubscription();
+  if(!sub)throw new Error('This browser has no active push subscription.');
+  await pushAction('test',{endpoint:sub.endpoint});
+  toast('Test notification sent. Check your browser or operating-system notification centre.');
+ }catch(error){toast(`Test notification failed: ${error.message}`)}
+}
+async function syncBackgroundAlarmSchedule(){
+ if(!cloudUser||!cloudClient||!cloudReady||cloudNeedsChoice||cloudConflict||cloudSuppressAutosave)return;
+ const cfg=state.accountability||{enabled:false,intervalMinutes:30,nextAt:null};
+ const interval=Math.max(5,Math.min(180,Number(cfg.intervalMinutes)||30));
+ const pending=cfg.enabled?pendingTodayTasks().length:0;
+ const suppressed=!!state.activeSession||!!(state.breakTimer?.endsAt>Date.now());
+ const nextAt=cfg.enabled&&pending>0?(Number(cfg.nextAt)>Date.now()?new Date(Number(cfg.nextAt)).toISOString():new Date(Date.now()+interval*60000).toISOString()):null;
+ try{
+  const result=await pushAction('schedule',{enabled:!!cfg.enabled,interval_minutes:interval,pending_count:pending,suppressed,next_at:nextAt});
+  cloudPushSubscriptionCount=Number(result.subscriptionCount)||0;
+ }catch(error){
+  console.warn('Background reminder schedule sync failed',error);
+  backgroundPushStatusText=`The background reminder schedule could not sync: ${error.message}`;
+  renderBackgroundPushStatus();
+ }
+}
+function scheduleBackgroundAlarmSync(){
+ if(cloudSuppressAutosave||cloudApplyingRemote)return;
+ clearTimeout(backgroundPushScheduleTimeout);
+ backgroundPushScheduleTimeout=setTimeout(()=>syncBackgroundAlarmSchedule(),1800);
 }
 function cloudMeta(){try{return JSON.parse(localStorage.getItem(CLOUD_META_KEY)||'null')}catch(e){return null}}
 function setCloudMeta(updatedAt){try{localStorage.setItem(CLOUD_META_KEY,JSON.stringify({userId:cloudUser?.id||null,updatedAt:updatedAt||null,savedAt:new Date().toISOString()}))}catch(e){}}
@@ -2854,6 +3030,7 @@ async function handleCloudSession(session){
   cloudUser=session?.user||null;if(isGoogleAccount(cloudUser))completeGoogleGuide();cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;
   if(!cloudUser){if(cloudRealtimeChannel){try{await cloudClient?.removeChannel(cloudRealtimeChannel)}catch(e){}cloudRealtimeChannel=null;cloudRealtimeUserId=null}updateCloudSyncUi();return}
   await ensureCloudRealtimeSubscription();updateCloudSyncUi(`Signed in as ${cloudUser.email||'Google account'}. Checking cloud backup…`);
+  setTimeout(()=>{refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(error=>console.warn('Push initialization failed',error))},500);
   const row=await fetchCloudBackupRow();
   if(!row){cloudBaseUpdatedAt=null;cloudReady=true;clearCloudDirty();await writeCloudBackup(null);return}
   cloudBaseUpdatedAt=row.updated_at||null;const meta=cloudMeta(),sameUser=meta?.userId===cloudUser.id;
@@ -3021,6 +3198,7 @@ renderSettings();
 updateSaveIndicator();
 initCloudSync();
 cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),30000);
+backgroundPushStatusInterval=setInterval(()=>{if(cloudUser&&cloudReady)refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(()=>{})},60000);
 // Persist again when the page is backgrounded or closed; edits are also saved immediately in save().
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady){markCloudDirty();syncCloudNow({automatic:true})}}else{if(state.activeSession?.status==='running')checkFlowSleepGap();accountabilityTick();if(state.activeSession?.status==='running')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge)renderFlow()}});
 window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})});
