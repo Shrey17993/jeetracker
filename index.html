@@ -2749,7 +2749,7 @@ function setCloudMeta(updatedAt){try{localStorage.setItem(CLOUD_META_KEY,JSON.st
 function markCloudDirty(){cloudLocalDirty=true;try{localStorage.setItem(CLOUD_DIRTY_KEY,new Date().toISOString())}catch(e){}}
 function clearCloudDirty(){cloudLocalDirty=false;try{localStorage.removeItem(CLOUD_DIRTY_KEY)}catch(e){}}
 function hasLocalChangesSinceCloudMeta(meta=cloudMeta()){
- try{if(localStorage.getItem(CLOUD_DIRTY_KEY))return true;if(!meta?.savedAt)return true;const local=JSON.parse(localStorage.getItem(STORE_KEY)||'null');const localSaved=Date.parse(local?.preferences?.lastSavedAt||'');const baseline=Date.parse(meta.savedAt);return Number.isFinite(localSaved)&&Number.isFinite(baseline)&&localSaved>baseline+1500}catch(e){return true}
+ try{return !meta?.savedAt||!!localStorage.getItem(CLOUD_DIRTY_KEY)}catch(e){return true}
 }
 function cloudTimestamp(value){const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString():'not available'}
 function setCloudStatus(message,stateName='neutral'){
@@ -2864,7 +2864,7 @@ async function handleCloudSession(session){
    else updateCloudSyncUi(`Connected as ${cloudUser.email||'Google account'}. This browser is up to date with the cloud copy from ${cloudTimestamp(cloudBaseUpdatedAt)}.`,'connected');
    return;
   }
-  const firstUseOnThisDevice=!HAD_LOCAL_STATE_AT_START&&!meta;
+  const firstUseOnThisDevice=!HAD_LOCAL_STATE_AT_START&&!meta&&!localStorage.getItem(CLOUD_DIRTY_KEY);
   const safeToFastForward=firstUseOnThisDevice||(sameUser&&!localDirty);
   if(safeToFastForward){await applyRemoteCloudRow(row,firstUseOnThisDevice?'Your Google backup was restored automatically on this new device.':'Your other device’s latest changes were restored automatically.')}
   else{cloudReady=false;cloudNeedsChoice=true;cloudConflict=sameUser;updateCloudSyncUi(`A cloud backup from ${cloudTimestamp(cloudBaseUpdatedAt)} was found for ${cloudUser.email||'this Google account'}. This device also has local data that may be newer, so nothing was overwritten. Choose RESTORE CLOUD BACKUP or UPLOAD THIS DEVICE after reviewing the copies.`,'warning')}
@@ -2894,7 +2894,7 @@ async function syncCloudNow(options={}){
  finally{cloudBusy=false;if(failureMessage)updateCloudSyncUi(failureMessage,'error');else updateCloudSyncUi()}
 }
 function scheduleCloudSync(){
- if(cloudSuppressAutosave)return;if(cloudUser)markCloudDirty();
+ if(cloudSuppressAutosave)return;markCloudDirty();
  if(!cloudUser||!cloudReady||cloudNeedsChoice||cloudConflict)return;
  clearTimeout(cloudSaveTimeout);cloudSaveTimeout=setTimeout(()=>syncCloudNow({automatic:true}),12000);
 }
@@ -3022,7 +3022,7 @@ updateSaveIndicator();
 initCloudSync();
 cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),30000);
 // Persist again when the page is backgrounded or closed; edits are also saved immediately in save().
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})}else{if(state.activeSession?.status==='running')checkFlowSleepGap();accountabilityTick();if(state.activeSession?.status==='running')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge)renderFlow()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady){markCloudDirty();syncCloudNow({automatic:true})}}else{if(state.activeSession?.status==='running')checkFlowSleepGap();accountabilityTick();if(state.activeSession?.status==='running')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge)renderFlow()}});
 window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})});
 window.addEventListener('pageshow',()=>{if(state.activeSession?.status==='running')checkFlowSleepGap()});
 })();
