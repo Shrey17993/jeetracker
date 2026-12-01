@@ -1,64 +1,36 @@
-JEE TRACKER 2027 — WARM FOCUS EDITION
-====================================
+JEE 2027 SOLO BLACK — ALARM SOUND OPTIONS UPDATE
+================================================
 
-A desktop-first, local-first JEE study workspace with a near-black foundation,
-warm ember/orange highlights, editorial type and a focused home screen.
+WEBSITE-ONLY PATCH + TWO SOUND ASSETS
+This package updates index.html and adds two alarm audio files under assets/sounds/.
+It does not include or replace:
+- question-bank.js or question images
+- existing PDFs under resources/library/
+- vercel.json or other project configuration
 
-This edition has no accounts, backend, cloud database, team rooms, shared
-workspace, chat or real-time collaboration. Each person's progress is saved
-automatically in that person's browser on that person's device.
+SOUND OPTIONS IN SETTINGS → REMINDERS
+- Classic tracker chime: the original generated electronic chime (default; preserves existing behaviour)
+- Digital warning buzzer: supplied short 2-second MP3
+- Facility alarm: supplied approximately 18-second WAV
 
-INCLUDED
---------
-- Today dashboard, task planning, study-time tracking and session log
-- One-click route from Today to a focus session
-- Roadmap checklists for QPT and QFT papers
-- Calendar and daily task review
-- Flow timer and manual study-time entries
-- Physics, Chemistry and Mathematics syllabus checklists
-- Physics PYQ challenge matrix and chapter-wise question workspace
-- 906 question records with their supplied question images
-- Supplied Eduniti PDF packs for 2019, 2020, 2021 and 2025
-- Mock-test history and score/potential tracking, with per-test delete controls
-- Automatic save and restore; no backup/import steps
+Use TEST SELECTED SOUND to preview the currently selected option. Preview works before saving. Press SAVE PREFERENCES to store the selection. Alarm volume applies to all three sounds. The chosen sound is used for accountability nudges, task time-limit alerts, and Flow break-finished alerts. The main Flow accountability TEST SOUND button uses the saved selection.
 
-RUN LOCALLY
------------
-1. Extract the ZIP while keeping the folder structure intact.
-2. Open index.html in Chrome, Edge or Firefox.
-3. Use the app normally. Changes are saved automatically and restored on
-   the next visit using the same browser profile.
+DATA COMPATIBILITY
+- Main local storage key remains: jee2027-tracker-v1
+- Physics lecture progress key remains: jee2027-vinay-lecture-progress-v1
+- Search history key remains: jee2027-search-history-v1
+- Existing users retain the classic tracker chime by default until they choose another option.
+- The selected sound is stored in preferences and included in JSON backups.
 
-DEPLOY TO VERCEL
----------------
-1. Upload the contents of this folder to the root of your GitHub repository.
-2. Import the repository in Vercel.
-3. Select Framework Preset: Other.
-4. Leave Build Command blank; set Output Directory to .
-5. Deploy. No environment variables or backend project are needed.
+INSTALLATION
+1) Extract this ZIP.
+2) Copy JEE_2027_Solo_Black/index.html over index.html in the existing project.
+3) Copy the two files in JEE_2027_Solo_Black/assets/sounds/ into the same relative assets/sounds/ folder in your project.
+4) Copy the updated index.html and assets/sounds/ files into your connected Git repository.
+5) Commit and push to main; Vercel should deploy automatically.
 
-AUTOMATIC LOCAL SAVING
-----------------------
-- Every tracker change is written to browser local storage automatically.
-- Reopening the same website in the same browser profile restores progress.
-- Each friend gets their own separate progress on their own browser/device.
-- Data does not sync between devices, browsers or different website URLs.
-- Keep using the same production URL. A different domain/preview URL has a
-  separate browser storage area.
-- Clearing site data, using private/incognito mode, or switching browsers may
-  remove or separate the saved progress. Browser storage is not cloud backup.
-- The tracker retains its existing storage key, so previously saved progress
-  in this same browser and site origin should remain available after updating.
-
-PYQ ASSETS
-----------
-Keep assets/, resources/, index.html and question-bank.js together. The
-question bank references the question-image files under assets/pyqs/.
+Keep using the same browser profile and production URL. Do not clear browser site data.
 
 
-STUDY LIBRARY
-- The Illustrations navigation/page has been removed.
-- Seven uploaded JEE Main PDFs are available from the Library page.
-- Open PDF opens the document in a new browser tab.
-- Download saves a local copy.
-- Existing tracker progress continues to save automatically in this browser.
+FLOW INTERFACE UPDATE
+Accountability reminder controls are managed exclusively in Settings > Reminders. The duplicate in-session alarm card has been removed from Flow. Alarm scheduling, selected sound, volume, and test playback remain available in Settings. Flow retains the timer, background study behaviour, pause/resume, break countdowns, session notes, manual time entry, and subject time breakdown.
