@@ -2792,6 +2792,10 @@ function base64UrlToUint8Array(value){
  const raw=atob(normalized+'='.repeat((4-normalized.length%4)%4));
  return Uint8Array.from(raw,ch=>ch.charCodeAt(0));
 }
+function uint8ArrayToBase64Url(value){
+ let binary='';for(const byte of value)binary+=String.fromCharCode(byte);
+ return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+}
 function isBackgroundPushSupported(){
  return !!(window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);
 }
@@ -2883,6 +2887,15 @@ async function enableBackgroundPush(){
   const registration=await navigator.serviceWorker.register('/push-sw.js',{scope:'/'});
   await navigator.serviceWorker.ready;
   let subscription=await registration.pushManager.getSubscription();
+  if(subscription){
+   const savedApplicationKey=subscription.options?.applicationServerKey;
+   const savedVapidKey=savedApplicationKey?uint8ArrayToBase64Url(new Uint8Array(savedApplicationKey)):'';
+   if(savedVapidKey!==freshVapidPublicKey){
+    try{await pushAction('unregister',{endpoint:subscription.endpoint})}catch(error){console.warn('Old push subscription was not present on the server',error)}
+    await subscription.unsubscribe();
+    subscription=null;
+   }
+  }
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
   const response=await pushAction('register',{subscription:subscription.toJSON()});
   cloudPushSubscriptionCount=Number(response.subscriptionCount)||0;
