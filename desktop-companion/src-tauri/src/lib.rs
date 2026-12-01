@@ -307,6 +307,7 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--minimized".into()])
         ))
+        .plugin(tauri_plugin_opener::init())
         .manage(CompanionState::new())
         .invoke_handler(tauri::generate_handler![
             claim_device, connection_status, sync_now, test_alarm, stop_alarm,
