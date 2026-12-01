@@ -1762,7 +1762,7 @@ footer{color:#858b95}
    <div class="settings-help">Default cycle: 1 → 3 → 7 → 14 days. Changing these values affects future dates for active revision plans after their next successful recall; it does not erase existing schedules.</div>
   </section>
   <section class="settings-card"><h2>Reminders</h2><p>Control the accountability nudge that sounds when today's tasks remain unfinished and no Flow session is running or paused.</p>
-   <label class="settings-check"><input id="settingAlarmEnabled" type="checkbox"/> Enable accountability sound</label>
+   <label class="settings-check"><input id="settingAlarmEnabled" type="checkbox"/> Enable accountability reminders</label>
    <div class="settings-fields">
     <div class="settings-field"><label for="settingAlarmInterval">Remind every (minutes)</label><input class="field" id="settingAlarmInterval" type="number" min="5" max="180" step="5"/></div>
     <div class="settings-field"><label for="settingAlarmVolume">Alarm volume</label><input class="field" id="settingAlarmVolume" type="range" min="10" max="100" step="5"/></div>
@@ -1902,7 +1902,6 @@ footer{color:#858b95}
 const STORE_KEY='jee2027-tracker-v1';
 const HAD_LOCAL_STATE_AT_START=(()=>{try{return !!localStorage.getItem(STORE_KEY)}catch(e){return false}})();
 const CLOUD_DIRTY_KEY='jee2027-cloud-dirty-v1';
-const PUSH_DEVICE_KEY='jee2027-background-push-enabled-v1';
 let cloudClient=null,cloudSdkPromise=null,cloudUser=null,cloudBaseUpdatedAt=null,cloudReady=false,cloudNeedsChoice=false,cloudConflict=false,cloudBusy=false,cloudSuppressAutosave=false,cloudSaveTimeout=null,cloudSyncInterval=null,cloudSessionHandling=false,cloudPendingSession=null,cloudRealtimeChannel=null,cloudRealtimeUserId=null,cloudLocalDirty=false,cloudApplyingRemote=false;
 let cloudPushSubscriptionCount=0,backgroundPushThisDeviceEnabled=false,backgroundPushStatusText='',backgroundPushScheduleTimeout=null,backgroundPushStatusInterval=null;
 const questionBank=window.JEE_QUESTION_BANK;
@@ -2831,9 +2830,9 @@ async function refreshBackgroundPushStatus(){
   }
   const serverSchedule=remote.schedule;
   if(serverSchedule?.last_sent_at&&state.accountability){
-   const serverSent=Date.parse(serverSchedule.last_sent_at),localSent=Date.parse(state.accountability.lastAlertAt||'');
+   const serverSent=Date.parse(serverSchedule.last_sent_at),localRaw=state.accountability.lastAlertAt,localSent=typeof localRaw==='number'?localRaw:Date.parse(localRaw||'');
    if(Number.isFinite(serverSent)&&(!Number.isFinite(localSent)||serverSent>localSent)){
-    state.accountability.lastAlertAt=serverSchedule.last_sent_at;
+    state.accountability.lastAlertAt=serverSent;
     if(serverSchedule.next_at)state.accountability.nextAt=Date.parse(serverSchedule.next_at);
     save();renderAccountability();
    }
@@ -3014,7 +3013,7 @@ async function applyRemoteCloudRow(row,message='Latest cloud changes synced to t
   cloudBaseUpdatedAt=latest.updated_at;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;clearCloudDirty();setCloudMeta(latest.updated_at);
   window.dispatchEvent(new Event('jee-tracker-cloud-applied'));
   updateCloudSyncUi(`${message} Last cloud update: ${cloudTimestamp(latest.updated_at)}.`,'connected');return true;
- }finally{cloudSuppressAutosave=false;cloudBusy=false;cloudApplyingRemote=false;updateCloudSyncUi()}
+ }finally{cloudSuppressAutosave=false;cloudBusy=false;cloudApplyingRemote=false;updateCloudSyncUi();if(cloudReady)scheduleBackgroundAlarmSync()}
 }
 async function handleRemoteCloudChange(){
  if(!cloudClient||!cloudUser||cloudApplyingRemote)return;
@@ -3123,7 +3122,7 @@ async function restoreCloudToThisDevice(){
   // write here: the restored local snapshot already matches the current row.
   clearTimeout(cloudSaveTimeout);cloudSaveTimeout=null;
   if(failureMessage)updateCloudSyncUi(failureMessage, 'error');
-  else if(restoredAt){updateCloudSyncUi(`Restored the cloud backup from ${cloudTimestamp(restoredAt)}. This browser is now up to date; automatic backups are active.`,'connected');toast('Cloud backup restored. This device is now up to date.')}
+  else if(restoredAt){updateCloudSyncUi(`Restored the cloud backup from ${cloudTimestamp(restoredAt)}. This browser is now up to date; automatic backups are active.`,'connected');scheduleBackgroundAlarmSync();toast('Cloud backup restored. This device is now up to date.')}
   else updateCloudSyncUi();
  }
 }
