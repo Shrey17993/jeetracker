@@ -1315,12 +1315,13 @@ footer{color:#858b95}
 .cloud-sync-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:16px}
 .cloud-sync-heading h2{margin:5px 0 7px;font-size:21px}
 .cloud-sync-heading p{max-width:760px;margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.cloud-site-config-note{padding:12px 14px;margin:12px 0;border:1px solid rgba(243,180,119,.18);border-radius:12px;background:rgba(243,180,119,.045)}
+.cloud-site-config-label{display:block;margin-bottom:4px;color:var(--amber);font:800 10px ui-monospace,monospace;letter-spacing:.13em}
+.cloud-site-config-note p{margin:0;color:var(--soft);font-size:13px;line-height:1.55}
 .cloud-sync-indicator{flex:none;padding:7px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.12em;white-space:nowrap}
 .cloud-sync-indicator.connected{border-color:rgba(126,198,157,.36);background:rgba(126,198,157,.08);color:#9bd8af}
 .cloud-sync-indicator.warning{border-color:rgba(235,183,91,.35);background:rgba(235,183,91,.08);color:#e8bd72}
 .cloud-sync-indicator.error{border-color:rgba(229,123,123,.35);background:rgba(229,123,123,.08);color:#ef9b9b}
-.cloud-sync-credentials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
-.cloud-sync-credentials .settings-field{min-width:0}
 .cloud-sync-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .cloud-sync-actions button{min-height:40px}
 .cloud-sync-actions button:disabled{opacity:.42;cursor:not-allowed;transform:none}
@@ -1329,7 +1330,7 @@ footer{color:#858b95}
 .cloud-sync-status[data-state="warning"]{border-color:rgba(235,183,91,.26);background:rgba(235,183,91,.055)}
 .cloud-sync-status[data-state="error"]{border-color:rgba(229,123,123,.28);background:rgba(229,123,123,.055)}
 .cloud-security-note{padding-top:10px;border-top:1px solid var(--line)}
-@media(max-width:760px){.cloud-sync-credentials{grid-template-columns:1fr}.cloud-sync-heading{flex-direction:column;align-items:flex-start}.cloud-sync-actions button{flex:1 1 145px}}
+@media(max-width:760px){.cloud-sync-heading{flex-direction:column;align-items:flex-start}.cloud-sync-actions button{flex:1 1 145px}}
 </style>
 </head>
 <body>
@@ -1745,21 +1746,20 @@ footer{color:#858b95}
   </section>
   <section class="settings-card cloud-sync-card" aria-labelledby="cloudSyncTitle">
    <div class="cloud-sync-heading"><div><span class="eyebrow">CROSS-DEVICE PROTECTION</span><h2 id="cloudSyncTitle">Google account backup</h2><p>Sign in with Google to back up your tracker data to your private Supabase account. Local saving continues even when the internet is unavailable.</p></div><span class="cloud-sync-indicator" id="cloudSyncIndicator">NOT CONNECTED</span></div>
-   <div class="cloud-sync-credentials">
-    <div class="settings-field"><label for="cloudProjectUrl">Supabase Project URL</label><input class="field" id="cloudProjectUrl" type="url" autocomplete="url" spellcheck="false" placeholder="https://your-project.supabase.co"/></div>
-    <div class="settings-field"><label for="cloudPublishableKey">Supabase publishable / anon key</label><input class="field" id="cloudPublishableKey" type="text" autocomplete="off" spellcheck="false" placeholder="sb_publishable_… or legacy anon key"/></div>
+   <div class="cloud-site-config-note" id="cloudSiteConfigNote">
+    <span class="cloud-site-config-label">ONE-TIME SITE SETUP</span>
+    <p>The website owner configures the cloud project once. Everyone else only needs to sign in with Google — no project URL or API key to copy or paste.</p>
    </div>
    <div class="cloud-sync-actions">
-    <button class="secondary" id="saveCloudConfig" type="button">SAVE CLOUD SETUP</button>
     <button class="primary" id="connectGoogleCloud" type="button" disabled>CONTINUE WITH GOOGLE</button>
     <button class="secondary" id="cloudSyncNow" type="button" disabled>SYNC NOW</button>
     <button class="secondary" id="cloudRestoreBackup" type="button" disabled>RESTORE CLOUD BACKUP</button>
     <button class="ghost" id="cloudUploadLocal" type="button" disabled>UPLOAD THIS DEVICE</button>
     <button class="ghost" id="cloudSignOut" type="button" disabled>SIGN OUT</button>
    </div>
-   <div class="cloud-sync-status" id="cloudSyncStatus" role="status" aria-live="polite">Not configured. Add your Supabase project URL and publishable/anon key, then connect Google.</div>
+   <div class="cloud-sync-status" id="cloudSyncStatus" role="status" aria-live="polite">Checking the website cloud configuration…</div>
    <div class="settings-help">Automatic backup runs after changes and at least every 3 minutes while signed in. It includes tasks, revisions, Flow logs, Challenge question progress, QPT/QFT checklists, watched lecture progress, sound preferences and recent searches. Restoring first downloads a safety copy of this device.</div>
-   <div class="settings-help cloud-security-note">SECURITY · Only the signed-in account can read or change its own backup. Use the public publishable/anon key only; never paste a Supabase service-role or secret key here. One-time Supabase SQL and Google OAuth setup are in the included SUPABASE_SETUP.sql and INSTALL.txt files.</div>
+   <div class="settings-help cloud-security-note">SECURITY · The site uses a public Supabase publishable key delivered through a same-origin Vercel Function. Publishable keys are designed to be public; Row Level Security isolates each account’s backup. Never place a Supabase secret or service-role key in browser code or the function response. One-time setup is documented in INSTALL.txt.</div>
   </section>
  </div>
  <div class="settings-actions" style="margin-top:16px"><button class="primary" id="saveSettings" type="button">SAVE PREFERENCES</button><button class="ghost" id="resetPreferences" type="button">RESET PREFERENCES ONLY</button></div>
@@ -2610,7 +2610,29 @@ document.getElementById('settingsTestSound').addEventListener('click',()=>playAl
 // Google-account cloud backup (Supabase Auth + per-user RLS-protected snapshot).
 const CLOUD_CONFIG_KEY='jee2027-supabase-config-v1';
 const CLOUD_META_KEY='jee2027-cloud-sync-meta-v1';
-let cloudConfig=(()=>{try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{}')}catch(e){return {}}})();
+const legacyLocalCloudConfig=(()=>{try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{}')}catch(e){return {}}})();
+let cloudConfig={url:String(legacyLocalCloudConfig.url||'').trim().replace(/\/$/,''),key:String(legacyLocalCloudConfig.key||'').trim()};
+let cloudConfigSource=(cloudConfig.url&&cloudConfig.key)?'legacy-local':'missing';
+let cloudConfigPromise=null;
+let cloudConfigLoadError='';
+async function loadSharedCloudConfig(){
+ if(cloudConfigPromise)return cloudConfigPromise;
+ cloudConfigPromise=(async()=>{
+  try{
+   const response=await fetch('/api/cloud-config',{cache:'no-store',credentials:'same-origin'});
+   if(!response.ok)throw new Error(`Cloud configuration endpoint returned ${response.status}.`);
+   const config=await response.json();
+   const url=String(config?.url||'').trim().replace(/\/$/,'');
+   const key=String(config?.key||'').trim();
+   const validKey=/^(sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.test(key);
+   if(config?.configured===true&&/^https:\/\//i.test(url)&&validKey){cloudConfig={url,key};cloudConfigSource='site-wide';cloudConfigLoadError='';}
+   else if(cloudConfigSource!=='legacy-local'){cloudConfig={url:'',key:''};cloudConfigSource='missing';}
+  }catch(error){cloudConfigLoadError=error.message||'Could not load the website cloud configuration.';if(cloudConfigSource!=='legacy-local'){cloudConfig={url:'',key:''};cloudConfigSource='missing';}}
+  updateCloudSyncUi();
+  return cloudConfig;
+ })();
+ return cloudConfigPromise;
+}
 function cloudMeta(){try{return JSON.parse(localStorage.getItem(CLOUD_META_KEY)||'null')}catch(e){return null}}
 function setCloudMeta(updatedAt){try{localStorage.setItem(CLOUD_META_KEY,JSON.stringify({userId:cloudUser?.id||null,updatedAt:updatedAt||null,savedAt:new Date().toISOString()}))}catch(e){}}
 function cloudTimestamp(value){const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString():'not available'}
@@ -2620,19 +2642,15 @@ function setCloudStatus(message,stateName='neutral'){
  if(indicator){indicator.textContent=stateName==='connected'?'CLOUD CONNECTED':stateName==='warning'?'ACTION NEEDED':stateName==='error'?'SYNC ERROR':cloudUser?'SIGNED IN':'NOT CONNECTED';indicator.className='cloud-sync-indicator '+(stateName==='connected'?'connected':stateName==='warning'?'warning':stateName==='error'?'error':'')}
 }
 function updateCloudSyncUi(message=null,stateName=null){
- const url=document.getElementById('cloudProjectUrl'),key=document.getElementById('cloudPublishableKey');
  const connected=!!cloudUser,configured=!!(cloudConfig.url&&cloudConfig.key);
- const connect=document.getElementById('connectGoogleCloud'),sync=document.getElementById('cloudSyncNow'),restore=document.getElementById('cloudRestoreBackup'),upload=document.getElementById('cloudUploadLocal'),signout=document.getElementById('cloudSignOut'),saveConfig=document.getElementById('saveCloudConfig');
- if(url&&document.activeElement!==url)url.value=cloudConfig.url||'';
- if(key&&document.activeElement!==key)key.value=cloudConfig.key||'';
+ const connect=document.getElementById('connectGoogleCloud'),sync=document.getElementById('cloudSyncNow'),restore=document.getElementById('cloudRestoreBackup'),upload=document.getElementById('cloudUploadLocal'),signout=document.getElementById('cloudSignOut');
  if(connect)connect.disabled=!configured||connected;
  if(sync)sync.disabled=!connected||!cloudReady||cloudNeedsChoice||cloudConflict||cloudBusy;
  if(restore)restore.disabled=!connected||!cloudNeedsChoice&&!cloudConflict;
  if(upload)upload.disabled=!connected||!cloudNeedsChoice&&!cloudConflict;
  if(signout)signout.disabled=!connected;
- if(saveConfig)saveConfig.disabled=cloudBusy;
  if(message){setCloudStatus(message,stateName||'neutral');return}
- if(!configured){setCloudStatus('Not configured. Add your Supabase project URL and public publishable/anon key, then save the setup.');return}
+ if(!configured){setCloudStatus(cloudConfigLoadError?'The website cloud setup could not be loaded. The site owner needs to configure the shared Vercel settings. Your local study data is still saving normally.':'The site owner has not finished the one-time cloud setup yet. Once configured, everyone can sign in with Google — no keys or project URL need to be entered here.');return}
  if(!connected){setCloudStatus('Cloud project configured. Connect with Google to enable automatic backups.');return}
  if(cloudNeedsChoice||cloudConflict){setCloudStatus('A cloud backup already exists or changed on another device. Restore it to this browser, or explicitly upload this device to replace the cloud copy. Automatic sync is paused to prevent overwriting newer progress.','warning');return}
  if(cloudReady){const meta=cloudMeta();setCloudStatus(`Connected as ${cloudUser.email||'Google account'}. Automatic backup is active every 3 minutes and after changes. Last cloud save: ${cloudTimestamp(meta?.updatedAt)}.`,'connected');return}
@@ -2644,9 +2662,7 @@ async function loadSupabaseSdk(){
  return await cloudSdkPromise;
 }
 async function initCloudSync(force=false){
- const url=document.getElementById('cloudProjectUrl'),key=document.getElementById('cloudPublishableKey');
- if(url&&document.activeElement!==url)url.value=cloudConfig.url||'';
- if(key&&document.activeElement!==key)key.value=cloudConfig.key||'';
+ await loadSharedCloudConfig();
  if(!cloudConfig.url||!cloudConfig.key){updateCloudSyncUi();return}
  try{
   const createClient=await loadSupabaseSdk();
@@ -2721,19 +2737,12 @@ async function restoreCloudToThisDevice(){
   cloudBaseUpdatedAt=row.updated_at;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;setCloudMeta(row.updated_at);updateCloudSyncUi(`Restored the cloud backup from ${cloudTimestamp(row.updated_at)}. Automatic sync is active.`,'connected');toast('Cloud backup restored.');
  }catch(error){cloudSuppressAutosave=false;console.error(error);updateCloudSyncUi(`Restore failed: ${error.message}. Your current local data remains available.`,'error')}
 }
-async function saveCloudConfigFromForm(){
- const url=String(document.getElementById('cloudProjectUrl')?.value||'').trim().replace(/\/$/,''),key=String(document.getElementById('cloudPublishableKey')?.value||'').trim();
- try{const parsed=new URL(url);if(parsed.protocol!=='https:'&&parsed.hostname!=='localhost')throw new Error('Use the HTTPS Supabase Project URL.');if(!/^(sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.)/.test(key))throw new Error('This does not look like a Supabase publishable/anon key. Do not use a service-role or secret key.');
-  cloudConfig={url,key};localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(cloudConfig));cloudClient=null;cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;await initCloudSync(true);toast('Cloud project settings saved on this device.');
- }catch(error){setCloudStatus(error.message,'error')}
-}
 async function connectGoogleCloud(){
- try{if(!cloudConfig.url||!cloudConfig.key)throw new Error('Save your Supabase project URL and public key first.');if(!cloudClient)await initCloudSync(true);if(!cloudClient)throw new Error('Supabase is not configured.');const redirectTo=window.location.origin+window.location.pathname;const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});if(error)throw error}
+ try{await loadSharedCloudConfig();if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured for this website yet. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel once. Students do not need to enter either value.');if(!cloudClient)await initCloudSync(true);if(!cloudClient)throw new Error('Supabase is not configured.');const redirectTo=window.location.origin+window.location.pathname;const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});if(error)throw error}
  catch(error){console.error(error);updateCloudSyncUi(`Google sign-in could not start: ${error.message}`,'error')}
 }
 async function signOutCloud(){if(!cloudClient)return;try{const {error}=await cloudClient.auth.signOut();if(error)throw error;cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved; local tracker data is unchanged.')}catch(error){updateCloudSyncUi(`Sign-out failed: ${error.message}`,'error')}}
 function queueCloudSync(){if(!cloudSuppressAutosave)scheduleCloudSync()}
-document.getElementById('saveCloudConfig').addEventListener('click',saveCloudConfigFromForm);
 document.getElementById('connectGoogleCloud').addEventListener('click',connectGoogleCloud);
 document.getElementById('cloudSyncNow').addEventListener('click',()=>syncCloudNow());
 document.getElementById('cloudRestoreBackup').addEventListener('click',restoreCloudToThisDevice);
