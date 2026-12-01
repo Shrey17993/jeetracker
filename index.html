@@ -1790,6 +1790,19 @@ footer{color:#858b95}
     </div>
     <div class="settings-help">Notifications are delivered by your browser's push service. Your browser must support Web Push, have notification permission, and be allowed to run background processes. A powered-off device cannot receive notifications; some mobile browsers require the site to be installed.</div>
    </div>
+   <div class="background-push-panel" id="desktopCompanionPanel">
+    <div class="background-push-heading"><strong>Windows desktop accountability alarm</strong><span class="background-push-badge">DESKTOP APP</span></div>
+    <p>Connect the Windows companion to run a repeating alarm outside Chrome and Brave. It can open an alarm window, play a persistent sound, and let you start, snooze or skip a reminder. It does not edit tasks or start Flow automatically.</p>
+    <div class="background-push-actions">
+     <button class="primary" id="desktopPairButton" type="button">GENERATE DESKTOP PAIRING CODE</button>
+    </div>
+    <div class="background-push-status" id="desktopPairStatus" aria-live="polite">Generate a one-time code, then enter it in the Windows companion. Codes expire after 10 minutes.</div>
+    <div id="desktopPairCodeBox" hidden style="margin:10px 0;padding:12px;border:1px dashed rgba(243,179,62,.5);border-radius:10px;text-align:center">
+     <div style="font:800 23px ui-monospace,monospace;letter-spacing:3px;color:var(--amber)" id="desktopPairCode">----------</div>
+     <div class="settings-help" id="desktopPairExpiry">Single use · expires in 10 minutes</div>
+    </div>
+    <div id="desktopDeviceList" class="settings-help" aria-live="polite"></div>
+   </div>
   </section>
   <section class="settings-card"><h2>Your data</h2><p>Protect your plans before changing devices, clearing browser data or installing future updates.</p>
    <div class="settings-actions"><button class="primary" id="exportBackup" type="button">DOWNLOAD BACKUP</button><button class="secondary" id="importBackupButton" type="button">RESTORE BACKUP</button><input id="importBackupFile" type="file" accept=".json,application/json" hidden/></div>
@@ -2706,6 +2719,7 @@ document.getElementById('settingsTestSound').addEventListener('click',()=>playAl
 document.getElementById('enableBackgroundPush').addEventListener('click',enableBackgroundPush);
 document.getElementById('disableBackgroundPush').addEventListener('click',disableBackgroundPush);
 document.getElementById('testBackgroundPush').addEventListener('click',testBackgroundPush);
+document.getElementById('desktopPairButton').addEventListener('click',createDesktopPairCode);
 
 
 // Google-account cloud backup (Supabase Auth + per-user RLS-protected snapshot).
@@ -2860,6 +2874,7 @@ async function refreshBackgroundPushStatus(){
   backgroundPushStatusText=`Could not check background notification status: ${error.message}`;
  }
  renderBackgroundPushStatus();
+ loadDesktopCompanionDevices().catch(error=>console.warn('Could not load desktop companion status',error));
 }
 function permissionText(){
  if(typeof Notification==='undefined')return 'Notifications are not supported by this browser.';
@@ -2941,6 +2956,44 @@ async function testBackgroundPush(){
   toast('Test notification sent. Check your browser or operating-system notification centre.');
  }catch(error){toast(`Test notification failed: ${error.message}`)}
 }
+
+async function createDesktopPairCode(){
+ const button=document.getElementById('desktopPairButton'),status=document.getElementById('desktopPairStatus'),box=document.getElementById('desktopPairCodeBox'),codeEl=document.getElementById('desktopPairCode'),expiry=document.getElementById('desktopPairExpiry');
+ if(!cloudUser||!cloudClient){if(status)status.textContent='Connect your Google account first.';return}
+ if(button)button.disabled=true;
+ if(status)status.textContent='Creating a secure one-time pairing code…';
+ if(box)box.hidden=true;
+ try{
+  const result=await pushAction('desktop_pair_create');
+  if(!result.code)throw new Error('The server did not return a pairing code.');
+  if(codeEl)codeEl.textContent=result.code;
+  if(expiry)expiry.textContent='Single use · expires '+new Date(result.expires_at).toLocaleTimeString();
+  if(box)box.hidden=false;
+  if(status)status.textContent='Enter this code in JEE Tracker Companion on Windows. Keep this code private; it can connect one desktop to your account.';
+ }catch(error){if(status)status.textContent='Could not create pairing code: '+error.message}
+ finally{if(button)button.disabled=false}
+}
+async function loadDesktopCompanionDevices(){
+ const list=document.getElementById('desktopDeviceList');
+ if(!list||!cloudUser||!cloudClient)return;
+ try{
+  const result=await pushAction('desktop_devices'),devices=Array.isArray(result.devices)?result.devices:[];
+  list.replaceChildren();
+  const heading=document.createElement('div');heading.style.cssText='font-weight:800;letter-spacing:1px;margin:12px 0 6px;color:var(--soft)';heading.textContent='CONNECTED DESKTOPS';list.appendChild(heading);
+  if(!devices.length){const empty=document.createElement('div');empty.textContent='No Windows companions are connected yet.';list.appendChild(empty);return}
+  devices.forEach(device=>{
+   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)';
+   const label=document.createElement('span');label.textContent=device.device_name+' · last seen '+(device.last_seen_at?new Date(device.last_seen_at).toLocaleString():'not yet connected');
+   const revoke=document.createElement('button');revoke.className='ghost';revoke.type='button';revoke.textContent='DISCONNECT';revoke.addEventListener('click',async()=>{
+    revoke.disabled=true;
+    try{await pushAction('desktop_revoke',{device_id:device.id});await loadDesktopCompanionDevices()}
+    catch(error){revoke.disabled=false;toast('Could not disconnect desktop: '+error.message)}
+   });
+   row.append(label,revoke);list.appendChild(row);
+  });
+ }catch(error){list.textContent='Could not load connected desktops: '+error.message}
+}
+
 async function syncBackgroundAlarmSchedule(){
  if(!cloudUser||!cloudClient||!cloudReady||cloudNeedsChoice||cloudConflict||cloudSuppressAutosave)return;
  const cfg=state.accountability||{enabled:false,intervalMinutes:30,nextAt:null};
