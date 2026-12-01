@@ -1,0 +1,1 @@
+{"identifier":"default","description":"Default permissions for the JEE Tracker Companion window","windows":["main"],"permissions":["core:default","autostart:default","opener:default"]}
