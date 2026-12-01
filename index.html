@@ -2858,7 +2858,12 @@ async function handleCloudSession(session){
   if(!row){cloudBaseUpdatedAt=null;cloudReady=true;clearCloudDirty();await writeCloudBackup(null);return}
   cloudBaseUpdatedAt=row.updated_at||null;const meta=cloudMeta(),sameUser=meta?.userId===cloudUser.id;
   const sameRevision=sameUser&&meta?.updatedAt===cloudBaseUpdatedAt,localDirty=sameUser&&hasLocalChangesSinceCloudMeta(meta);
-  if(sameRevision&&!localDirty){cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;updateCloudSyncUi(`Connected as ${cloudUser.email||'Google account'}. This browser is up to date with the cloud copy from ${cloudTimestamp(cloudBaseUpdatedAt)}.`,'connected');return}
+  if(sameRevision){
+   cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;
+   if(localDirty){markCloudDirty();updateCloudSyncUi('Local changes are waiting to sync. The cloud copy has not changed, so these edits can be backed up safely.');scheduleCloudSync()}
+   else updateCloudSyncUi(`Connected as ${cloudUser.email||'Google account'}. This browser is up to date with the cloud copy from ${cloudTimestamp(cloudBaseUpdatedAt)}.`,'connected');
+   return;
+  }
   const firstUseOnThisDevice=!HAD_LOCAL_STATE_AT_START&&!meta;
   const safeToFastForward=firstUseOnThisDevice||(sameUser&&!localDirty);
   if(safeToFastForward){await applyRemoteCloudRow(row,firstUseOnThisDevice?'Your Google backup was restored automatically on this new device.':'Your other device’s latest changes were restored automatically.')}
