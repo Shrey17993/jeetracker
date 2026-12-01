@@ -2841,15 +2841,45 @@ async function uploadThisDeviceToCloud(){
  finally{cloudBusy=false;updateCloudSyncUi()}
 }
 async function restoreCloudToThisDevice(){
- if(!cloudUser)return;
+ if(!cloudUser||!cloudClient)return;
+ if(cloudBusy){toast('A cloud operation is already running. Try restoring again when it finishes.');return}
+ // Cancel any delayed autosave queued before the user chose RESTORE. Without
+ // this, that old timer can run after the restore, rewrite the same snapshot
+ // with a new updated_at, and make the next page load look like a new conflict.
+ clearTimeout(cloudSaveTimeout);cloudSaveTimeout=null;
+ cloudBusy=true;updateCloudSyncUi('Preparing to restore the cloud backup…');
+ let restoredAt=null,failureMessage=null;
  try{
   const row=await fetchCloudBackupRow();if(!row?.payload)throw new Error('No cloud backup was found for this account.');
   if(!confirm(`Restore the cloud backup from ${cloudTimestamp(row.updated_at)} to this browser?\n\nYour current local tracker data will first be downloaded as a safety copy. This replaces the current browser copy.`))return;
+  // Hold the cloud-operation lock and suppress autosave for the entire import.
+  // Local saving still runs inside importBackupFile; only cloud writes are paused.
+  cloudSuppressAutosave=true;
   const file=new File([JSON.stringify(row.payload)],'jee-tracker-cloud-backup.json',{type:'application/json'});
-  cloudSuppressAutosave=true;const restored=await importBackupFile(file,{skipConfirm:true});cloudSuppressAutosave=false;
+  const restored=await importBackupFile(file,{skipConfirm:true});
   if(!restored)throw new Error('The cloud backup could not be restored. Your local data was not replaced.');
-  cloudBaseUpdatedAt=row.updated_at;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;setCloudMeta(row.updated_at);updateCloudSyncUi(`Restored the cloud backup from ${cloudTimestamp(row.updated_at)}. Automatic sync is active.`,'connected');toast('Cloud backup restored.');
- }catch(error){cloudSuppressAutosave=false;console.error(error);updateCloudSyncUi(`Restore failed: ${error.message}. Your current local data remains available.`,'error')}
+  // Confirm the cloud row did not change while it was being restored. If a
+  // different device wrote meanwhile, leave the choice unresolved rather than
+  // silently marking that newer version as restored.
+  const latest=await fetchCloudBackupRow();
+  if(!latest?.payload||latest.updated_at!==row.updated_at){
+   cloudBaseUpdatedAt=latest?.updated_at||null;cloudReady=false;cloudNeedsChoice=!!latest;cloudConflict=!!latest;
+   throw new Error('The cloud backup changed during restore. Your local copy is restored from the earlier snapshot; review the newer cloud copy before syncing.');
+  }
+  cloudBaseUpdatedAt=latest.updated_at;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;
+  setCloudMeta(latest.updated_at);restoredAt=latest.updated_at;
+ }catch(error){
+  failureMessage=`Restore failed: ${error.message}. Your local data is still available.`;
+  console.error(error);
+ }finally{
+  cloudSuppressAutosave=false;cloudBusy=false;
+  // Any save triggered during import was local-only. Do not reschedule a cloud
+  // write here: the restored local snapshot already matches the current row.
+  clearTimeout(cloudSaveTimeout);cloudSaveTimeout=null;
+  if(failureMessage)updateCloudSyncUi(failureMessage, 'error');
+  else if(restoredAt){updateCloudSyncUi(`Restored the cloud backup from ${cloudTimestamp(restoredAt)}. This browser is now up to date; automatic backups are active.`,'connected');toast('Cloud backup restored. This device is now up to date.')}
+  else updateCloudSyncUi();
+ }
 }
 async function connectGoogleCloud(){
  try{await loadSharedCloudConfig();if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured for this website yet. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel once. Students do not need to enter either value.');if(!cloudClient)await initCloudSync(true);if(!cloudClient)throw new Error('Supabase is not configured.');const redirectTo='https://jeetracker-fawn.vercel.app/';const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});if(error)throw error}
