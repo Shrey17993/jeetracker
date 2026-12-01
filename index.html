@@ -5,7 +5,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#090a0c" name="theme-color"/>
-<title>JEE Tracker 2027 — Warm Focus Edition</title>
+<meta name="description" content="A personal JEE 2027 study workspace for daily planning, QPT roadmaps, Chemistry and Maths syllabus tracking, Physics PYQs, revision and focused study sessions."/>
+<title>JEE Tracker 2027 — Study Workspace</title>
 <style id="tracker-consolidated-styles">
 /* Consolidated stylesheet segment 1 */
 
@@ -994,14 +995,291 @@ main {
 .nav-potential small,.pack-tag,.pack-bottom,.chapter-nav-copy small,.rail-foot,.chapter-progress small,.map-count,.question-filters button,.source-page,.question-state,.question-instruction,.key-check,.matrix-year-head button small,.matrix-open-count small,.syllabus-ring-large small,.subject-overview-foot,.syllabus-group-kicker,.syllabus-grid-head,.relevant-kicker,.subject-main-total span,.library-total small,.library-feature-side span,.resource-format,.vu-done,.qpt-checklist-label,.question-notes label small,.vu-lesson-link,.vu-kicker,.vu-source-link,.vu-progress,.vu-qpt-count,.revision-actions button,.resource-open,.resource-download,.saved,.syllabus-source-note a,.library-tab span,.scope-badge,.global-result-type,.global-search-foot,.flow-log-date label,.global-search-input-wrap kbd{font-size:12px!important;line-height:1.45}
 @media(max-width:760px){.nav-potential small,.pack-tag,.pack-bottom,.chapter-nav-copy small,.rail-foot,.question-filters button,.source-page,.question-state,.question-instruction,.scope-badge,.global-result-type{font-size:12px!important}}
 </style>
+
+<style id="experience-polish-v3">
+/* JEE Tracker — cohesive visual system and responsive interaction polish */
+:root{
+  color-scheme:dark;
+  --bg:#0b0d10;
+  --bg2:#101318;
+  --panel:#12161c;
+  --panel2:#171d24;
+  --line:rgba(225,231,239,.11);
+  --line-strong:rgba(225,231,239,.17);
+  --text:#f5f2ec;
+  --soft:#c9cbd0;
+  --muted:#a0a5ae;
+  --amber:#f3b477;
+  --amber2:#e98e50;
+  --blue:#8ebdf0;
+  --mint:#93cfad;
+  --violet:#b7a7ec;
+  --red:#e28b83;
+  --radius:18px;
+  --shadow:0 18px 48px rgba(0,0,0,.24);
+  --shadow-soft:0 8px 26px rgba(0,0,0,.18);
+}
+html{scroll-behavior:smooth;scroll-padding-top:112px;background:var(--bg)}
+body{min-width:320px;background:radial-gradient(1100px 620px at 7% -20%,rgba(243,180,119,.075),transparent 66%),radial-gradient(850px 520px at 96% 5%,rgba(91,128,167,.055),transparent 70%),var(--bg);color:var(--text);font-size:15.5px;line-height:1.58;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:rgba(243,180,119,.28);color:#fff}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0d1014}
+::-webkit-scrollbar-thumb{background:#343a43;border:2px solid #0d1014;border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:#4b535f}
+.shell{width:100%;max-width:1840px;margin:0 auto;padding:0 clamp(16px,3vw,54px) 72px}
+.skip-link{position:fixed;top:10px;left:12px;z-index:2000;padding:10px 14px;border-radius:10px;background:var(--amber);color:#18120c;font-weight:800;transform:translateY(-160%);transition:transform .18s ease}
+.skip-link:focus{transform:translateY(0)}
+.topbar{position:sticky;top:0;z-index:100;height:auto;min-height:78px;display:block;margin:0;border-bottom:1px solid var(--line);padding:0;background:rgba(11,13,16,.84);backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);box-shadow:0 10px 30px rgba(0,0,0,.10)}
+.topbar-top{min-height:78px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(14px,2vw,32px);padding:10px 0}
+.brand{min-width:0;gap:12px;font-size:19px;letter-spacing:-.55px;color:var(--text)}
+.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#ffd09a 0%,#f3a15e 52%,#d97839 100%);color:#24150d;font-size:18px;box-shadow:0 5px 18px rgba(230,138,71,.22),inset 0 1px rgba(255,255,255,.48)}
+.brand small{display:block;margin-top:3px;color:#a9aeb8;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;line-height:1.2;letter-spacing:.19em;font-weight:600}
+.nav{justify-self:center;width:max-content;max-width:100%;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;flex:0 1 auto;overflow:visible;padding:5px;border:1px solid rgba(255,255,255,.075);border-radius:16px;background:rgba(255,255,255,.025);box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.nav button{min-height:42px;padding:0 15px;border:1px solid transparent;border-radius:11px;background:transparent;color:#aeb3bd;font-size:11.5px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;position:relative;transition:color .18s ease,background .18s ease,border-color .18s ease,transform .18s ease}
+.nav button:hover{color:var(--text);background:rgba(255,255,255,.055)}
+.nav button.active,.nav button[aria-current="page"]{color:#ffd5ad;border-color:rgba(243,180,119,.2);background:linear-gradient(145deg,rgba(243,180,119,.17),rgba(233,142,80,.075));box-shadow:inset 0 1px rgba(255,255,255,.055),0 4px 14px rgba(0,0,0,.12)}
+.nav button.active:after,.nav button[aria-current="page"]:after{content:"";position:absolute;left:50%;bottom:4px;width:14px;height:2px;border-radius:9px;background:var(--amber2);transform:translateX(-50%);opacity:.85}
+.header-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
+.global-search-trigger,.settings-icon{width:42px;height:42px;display:grid;place-items:center;flex:0 0 auto;border:1px solid var(--line-strong);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));color:#c7cbd2;transition:transform .18s ease,color .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.global-search-trigger{font-size:22px;line-height:1}
+.settings-icon svg{width:17px;height:17px}
+.global-search-trigger:hover,.settings-icon:hover,.settings-icon.active{color:#ffd5ad;border-color:rgba(243,180,119,.36);background:rgba(243,180,119,.09);box-shadow:0 5px 16px rgba(0,0,0,.16);transform:translateY(-1px)}
+.saved{display:flex;align-items:center;gap:8px;margin-left:2px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.022);color:#b7bbc3;font:600 10px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.11em;white-space:nowrap}
+.saved i{width:7px;height:7px;box-shadow:0 0 0 4px rgba(243,180,119,.08);background:var(--amber);border-radius:50%}
+main{min-width:0}
+.page{padding-top:clamp(25px,3vw,42px);animation:fade .22s ease both;scroll-margin-top:105px}
+.page h1,.section-head h1,.syllabus-hero h1,.challenge-hero-head h1{font-size:clamp(36px,3.3vw,52px);line-height:1.06;letter-spacing:-1.5px;text-wrap:balance}
+.page h2{letter-spacing:-.45px}
+p{line-height:1.62}
+.eyebrow,.tiny,.label,.library-kicker,.subject-main-kicker,.syllabus-group-kicker,.relevant-kicker{font-size:11px!important;line-height:1.45;letter-spacing:.16em;font-weight:750;color:#c28b5c}
+.page>section,.page>div{min-width:0}
+.hero{min-height:220px;align-items:center;padding:clamp(26px,3.6vw,52px);margin:5px 0 22px;border:1px solid rgba(243,180,119,.24);border-radius:24px;background:radial-gradient(600px 280px at 87% 5%,rgba(243,180,119,.14),transparent 70%),linear-gradient(120deg,rgba(243,180,119,.09),rgba(255,255,255,.018) 48%,rgba(255,255,255,.012));box-shadow:0 24px 65px rgba(0,0,0,.19),inset 0 1px rgba(255,255,255,.045);overflow:hidden}
+.hero-copy{max-width:760px}
+.hero-copy h1{font-size:clamp(42px,4vw,60px);letter-spacing:-2px;line-height:1.02;margin:10px 0 13px}
+.hero-copy p{max-width:650px;font-size:15.5px;color:#c2c0bc;line-height:1.7}
+.hero-actions{min-width:min(330px,100%);gap:10px}
+.hero-date{padding:9px 13px;border:1px solid var(--line);border-radius:11px;background:rgba(10,12,15,.48);font-size:11px;letter-spacing:.1em}
+.hero-cta{min-height:60px;padding:13px 17px;border-radius:14px;box-shadow:0 12px 28px rgba(224,130,66,.18);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+.hero-cta:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(224,130,66,.25);filter:saturate(1.06)}
+.stats{gap:13px;margin-bottom:15px}
+.stat{min-height:112px;padding:18px 20px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.028),rgba(255,255,255,.008) 62%),#111419;box-shadow:var(--shadow-soft);transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.stat:hover{transform:translateY(-2px);border-color:rgba(243,180,119,.2)}
+.stat .label{font-size:10.5px!important;color:#aab0bb}
+.stat .value{font-size:28px;letter-spacing:-.8px}
+.stat .sub{font-size:13px;color:var(--muted);margin-top:3px}
+.panel,.calendar-wrap,.matrix-panel,.question-card,.chapter-rail,.question-workspace,.settings-card,.syllabus-group-card,.most-relevant-panel,.resource-card,.library-feature,.roadmap-total-card,.roadmap-summary-card{border-color:var(--line);border-radius:18px;box-shadow:var(--shadow-soft)}
+.panel{padding:clamp(16px,1.8vw,23px);background:linear-gradient(145deg,rgba(255,255,255,.022),rgba(255,255,255,.006) 60%),#0f1216}
+.panel-head{margin-bottom:18px}
+.panel-head h2,.panel-head h3{font-size:21px;line-height:1.25}
+.panel-head p{font-size:14px;color:var(--muted);margin-top:4px}
+.mini-note{font-size:12.5px;color:var(--muted)}
+.subject-line{min-height:39px}
+.subject-name{font-size:13.5px;font-weight:650}
+.bar-track{height:7px;border-radius:999px;background:#272d35}
+.bar-fill{border-radius:999px;box-shadow:0 0 12px rgba(243,180,119,.10)}
+.tasks-panel{margin-top:15px}
+.task-row{min-height:70px;padding:13px 12px;gap:12px;border:1px solid transparent;border-bottom:1px solid rgba(255,255,255,.065);border-radius:12px;transition:background .16s ease,border-color .16s ease}
+.task-row:hover{background:rgba(255,255,255,.025);border-color:rgba(255,255,255,.07)}
+.task-title{font-size:14.5px;font-weight:680;line-height:1.4}
+.task-meta,.task-time{font-size:12px;color:var(--muted)}
+.task-actions{gap:6px}
+button,.primary,.secondary,.ghost,.icon-btn,.field,.select,textarea{transition:background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.primary,.secondary,.ghost,.icon-btn{min-height:40px;border-radius:11px;font-weight:700}
+.primary{box-shadow:0 6px 18px rgba(233,142,80,.12)}
+.primary:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.ghost:hover,.icon-btn:hover{background:rgba(243,180,119,.08);border-color:rgba(243,180,119,.25);color:#ffd5ad}
+.field,.select,textarea,.settings-field input,.settings-field select{min-height:44px;border:1px solid var(--line-strong);border-radius:11px;background:#101419;color:var(--text);font-size:14px}
+.field::placeholder,textarea::placeholder{color:#747c87}
+.field:focus,.select:focus,textarea:focus{border-color:rgba(243,180,119,.48);box-shadow:0 0 0 3px rgba(243,180,119,.09);outline:none}
+.add-row{gap:9px;margin-top:14px}
+.roadmap-hero,.section-head,.challenge-hero-head,.syllabus-hero{margin-bottom:22px}
+.roadmap-summary{gap:12px}
+.roadmap-summary-card{padding:17px 18px;background:linear-gradient(145deg,rgba(255,255,255,.03),rgba(255,255,255,.008)),#14181e}
+.roadmap-tracks{gap:16px}
+.roadmap-track{border-radius:18px;background:#101419;box-shadow:var(--shadow-soft)}
+.roadmap-track-head{padding:18px 18px 15px}
+.roadmap-details{border-bottom:1px solid rgba(255,255,255,.075)}
+.roadmap-details>summary{min-height:48px;padding:10px 14px;border-radius:10px;transition:background .16s ease,color .16s ease}
+.roadmap-details>summary:hover{background:rgba(255,255,255,.035)}
+.roadmap-test-name{font-size:14px;font-weight:750}
+.roadmap-items{padding:8px 14px 16px}
+.roadmap-item{min-height:42px;padding:6px 0;border-bottom-color:rgba(255,255,255,.055)}
+.roadmap-item-text{font-size:13.5px;line-height:1.45}
+.qpt-syllabus{padding:13px;border-radius:14px;background:rgba(255,255,255,.026);border:1px solid rgba(255,255,255,.075)}
+.qpt-syllabus-grid{gap:9px}
+.qpt-subject{padding:12px;border-radius:11px;background:rgba(0,0,0,.18)}
+.qpt-subject b{font-size:12px;letter-spacing:.12em}
+.qpt-subject p{font-size:13px;line-height:1.55;color:#c5c8ce}
+.calendar-wrap{gap:16px}
+.cal-day{min-height:82px;border-radius:12px;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.cal-day:hover{transform:translateY(-1px);border-color:rgba(243,180,119,.32);background:rgba(243,180,119,.055)}
+.calendar-day-summary{border-radius:18px}
+.timer-panel{border-radius:20px;background:radial-gradient(420px 260px at 50% 0%,rgba(243,180,119,.065),transparent 72%),#101419;box-shadow:var(--shadow-soft)}
+.timer-digits{letter-spacing:-2px}
+.timer-caption{font-size:12px;letter-spacing:.12em}
+.time-cell{padding:13px 9px;border-radius:12px;background:rgba(255,255,255,.025)}
+.challenge-hero-head{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.matrix-panel{overflow:hidden;background:#101419}
+.matrix-panel-head{padding:20px 20px 12px}
+.pyq-matrix{font-size:13px}
+.pyq-matrix thead th{background:#141a21}
+.pyq-matrix .matrix-chapter-row{min-height:48px}
+.pyq-matrix td,.pyq-matrix th{border-color:rgba(255,255,255,.065)}
+.matrix-chapter-name button{font-size:13.5px;font-weight:650}
+.matrix-open-count strong{font-size:14px}
+.challenge-workspace{gap:14px}
+.chapter-rail,.question-workspace{background:#101419}
+.chapter-nav-item{min-height:58px;padding:9px 10px;border-radius:11px}
+.chapter-nav-item:hover{background:rgba(255,255,255,.035)}
+.question-card{background:#141920}
+.question-art{border-radius:13px;overflow:hidden;background:#0c0e12}
+.question-actions{gap:8px}
+.syllabus-hero{align-items:flex-end}
+.syllabus-hero p{max-width:760px;font-size:15px}
+.syllabus-search-wrap{min-width:min(340px,100%)}
+.syllabus-search-wrap .chapter-search{width:100%;max-width:none;min-width:0;flex:1}
+.syllabus-source-note{padding:13px 15px;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.028),rgba(255,255,255,.008)),#101419;gap:10px 14px;font-size:13px;line-height:1.58}
+.syllabus-source-note>span:first-child{font-size:13.5px;color:#d5d6d9}
+.syllabus-source-note>span:nth-child(2){flex:1 1 100%;max-width:1080px}
+.syllabus-source-note a{min-height:34px;display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.02);font-size:11px!important}
+.syllabus-source-note a:hover{border-color:rgba(243,180,119,.3);background:rgba(243,180,119,.06)}
+.syllabus-command{align-items:stretch;gap:14px}
+.syllabus-overall{border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(243,180,119,.055),rgba(255,255,255,.008)),#12161c}
+.subject-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.subject-overview-card{min-height:118px;padding:17px 18px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.008)),#12161c;text-align:left;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.subject-overview-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--subject-accent) 40%,var(--line))}
+.subject-overview-name{font-size:12px;font-weight:800;letter-spacing:.13em}
+.subject-overview-card>strong{font-size:30px;line-height:1.15}
+.subject-overview-foot{font-size:11.5px!important;color:var(--muted)}
+.syllabus-subject-panels{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.subject-main-panel{padding:19px;border-radius:19px;background:linear-gradient(145deg,color-mix(in srgb,var(--subject-accent) 5%,transparent),transparent 55%),#12161c;box-shadow:var(--shadow-soft)}
+.subject-main-head h2{font-size:27px}
+.subject-main-head p{font-size:13.5px;color:var(--muted)}
+.syllabus-group-card{margin-top:12px;border-radius:14px;background:rgba(255,255,255,.018)}
+.syllabus-group-heading{padding:13px 14px 10px}
+.syllabus-group-heading h3{font-size:17px}
+.syllabus-grid{padding:0 12px 10px}
+.syllabus-grid-row{min-height:46px}
+.syllabus-grid-chapter{font-size:13px}
+.syllabus-chapter-name{gap:8px;line-height:1.4}
+.syllabus-chapter-name>span{font-size:13px;font-weight:620}
+.scope-badge{font-size:10.5px!important;letter-spacing:.055em}
+.syllabus-check-label{width:34px;height:34px;border-radius:10px}
+.syllabus-check-label span{width:17px;height:17px}
+.most-relevant-panel{border-radius:14px;background:rgba(243,180,119,.035)}
+.relevant-item{min-height:42px;font-size:13px;line-height:1.45}
+.syllabus-footnote{padding:12px 14px;margin-top:16px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.018);font-size:12.5px;line-height:1.55;color:var(--muted)}
+.library-feature{border-radius:20px;background:radial-gradient(500px 240px at 95% 0%,rgba(243,180,119,.085),transparent 72%),#101419}
+.library-tabs{position:sticky;top:88px;z-index:15;padding:5px;border:1px solid var(--line);border-radius:14px;background:rgba(15,18,22,.92);backdrop-filter:blur(14px)}
+.library-tab{min-height:42px;border-radius:10px}
+.resource-grid{gap:14px}
+.resource-card{padding:17px;border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.03),rgba(255,255,255,.008)),#12161c;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.resource-card:hover{transform:translateY(-3px);border-color:rgba(243,180,119,.25);box-shadow:0 16px 36px rgba(0,0,0,.22)}
+.resource-card h3{font-size:17px;line-height:1.35}
+.resource-card p{font-size:13.5px;line-height:1.55;color:#aeb3bc}
+.resource-open{min-height:38px;border-radius:10px}
+.settings-grid{gap:14px}
+.settings-card{padding:19px;border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.025),rgba(255,255,255,.008)),#12161c}
+.settings-card h2,.settings-card h3{font-size:18px}
+.settings-help{font-size:13px;line-height:1.55;color:var(--muted)}
+.global-search-dialog{border-radius:20px;background:linear-gradient(145deg,#171c23,#0e1116);box-shadow:0 35px 110px rgba(0,0,0,.72);border-color:rgba(243,180,119,.18)}
+.global-search-dialog::backdrop{background:rgba(4,6,9,.72);backdrop-filter:blur(7px)}
+.global-search-input-wrap input{min-height:52px;font-size:17px}
+.global-search-result{min-height:62px;border-radius:11px;transition:background .15s ease,border-color .15s ease}
+.global-search-result:hover,.global-search-result.active{background:rgba(243,180,119,.075);border-color:rgba(243,180,119,.18)}
+.toast{box-shadow:0 16px 42px rgba(0,0,0,.45);border:1px solid var(--line-strong);backdrop-filter:blur(16px)}
+.empty{padding:20px;border-radius:12px;background:rgba(255,255,255,.02);color:var(--muted);font-size:14px}
+footer{color:#858b95}
+/* Respect user motion settings. */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Compact two-row header below desktop width; every destination remains visible on phones. */
+@media(max-width:1180px){
+ .topbar-top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand tools" "nav nav";gap:10px 16px;padding:12px 0}
+ .brand{grid-area:brand}.nav{grid-area:nav;justify-self:stretch;width:100%;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.header-tools{grid-area:tools}
+ .nav button{padding-inline:clamp(10px,1.3vw,16px)}
+ .topbar{min-height:0}
+}
+@media(max-width:760px){
+ .shell{padding-inline:14px;padding-bottom:44px}
+ .topbar-top{grid-template-columns:minmax(0,1fr) auto;gap:9px 12px;padding:10px 0 11px}
+ .brand{font-size:17px;gap:9px}.brand-mark{width:35px;height:35px;border-radius:12px}.brand small{font-size:9px;letter-spacing:.14em}
+ .header-tools{gap:6px}.global-search-trigger,.settings-icon{width:38px;height:38px;border-radius:11px}
+ .saved{width:14px;height:14px;margin-left:2px;padding:0;border:0;background:transparent;justify-content:center;overflow:hidden}.saved i{width:8px;height:8px;box-shadow:0 0 0 3px rgba(243,180,119,.08)}.saved span{display:none}
+ .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow:visible;padding:8px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+ .nav button{width:100%;min-width:0;min-height:38px;padding:8px 4px;font-size:10.5px;letter-spacing:.07em;border-radius:10px}
+ .nav button.active:after{bottom:3px;width:11px}
+ .page{padding-top:24px}
+ .page h1,.section-head h1,.syllabus-hero h1,.challenge-hero-head h1{font-size:38px;letter-spacing:-1px}
+ .hero{min-height:0;display:flex;flex-direction:column;align-items:stretch;padding:24px 20px;border-radius:20px;gap:22px}
+ .hero-copy h1{font-size:clamp(38px,10vw,48px);line-height:1.04}
+ .hero-copy p{font-size:14.5px}
+ .hero-actions{width:100%;min-width:0;align-items:stretch}
+ .hero-date{align-self:flex-start}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .stat{min-height:98px;padding:14px}
+ .stat .value{font-size:24px}
+ .panel{padding:15px;border-radius:16px}
+ .panel-head{align-items:flex-start;flex-wrap:wrap}
+ .task-row{grid-template-columns:22px minmax(0,1fr);gap:9px;padding:12px 8px}
+ .task-actions{grid-column:2;justify-content:flex-start;flex-wrap:wrap}
+ .add-row{grid-template-columns:1fr 1fr}
+ .add-row input[name="title"]{grid-column:1/-1}
+ .add-row button{grid-column:1/-1}
+ .roadmap-summary{grid-template-columns:1fr}
+ .roadmap-tracks{grid-template-columns:1fr}
+ .calendar-wrap{grid-template-columns:1fr}
+ .cal-day{min-height:62px;padding:7px}
+ .timer-panel{padding:18px 12px}
+ .timer-digits{font-size:clamp(42px,13vw,72px)}
+ .flow-grid,.flow-layout{grid-template-columns:1fr}
+ .challenge-workspace{grid-template-columns:1fr}
+ .chapter-nav-list{max-height:300px}
+ .matrix-panel{border-radius:15px}
+ .matrix-panel-head{padding:15px}
+ .syllabus-hero{gap:14px;align-items:stretch}
+ .syllabus-search-wrap{width:100%;min-width:0}
+ .syllabus-search-wrap .chapter-search{width:100%;max-width:none;min-width:0;flex:1}
+ .syllabus-source-note{padding:12px;gap:8px}
+ .syllabus-source-note>span:nth-child(2){flex-basis:100%}
+ .syllabus-command{grid-template-columns:1fr;gap:10px}
+ .subject-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .subject-overview-card{min-height:110px;padding:12px}
+ .subject-overview-card>strong{font-size:25px}
+ .syllabus-subject-panels{grid-template-columns:1fr;gap:12px}
+ .subject-main-panel{padding:14px}
+ .syllabus-grid{padding-inline:7px;overflow-x:auto}
+ .syllabus-grid-row{min-width:440px}
+ .resource-grid{grid-template-columns:1fr}
+ .library-feature{padding:18px}
+ .library-tabs{top:8px}
+ .settings-grid{grid-template-columns:1fr}
+ .global-search-dialog{width:calc(100vw - 22px);max-height:84vh}
+}
+/* Search fields sit inside their own input shells; keep their surfaces visually unified. */
+.syllabus-search-wrap,.chapter-search-wrap{transition:border-color .16s ease,box-shadow .16s ease,background .16s ease}
+.syllabus-search-wrap:focus-within,.chapter-search-wrap:focus-within{border-color:rgba(243,180,119,.46);box-shadow:0 0 0 3px rgba(243,180,119,.085)}
+.syllabus-search-wrap input.chapter-search,.chapter-search-wrap input{background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;min-width:0}
+.syllabus-search-wrap input.chapter-search::placeholder,.chapter-search-wrap input::placeholder{color:#87909b}
+@media(max-width:420px){
+ .shell{padding-inline:11px}
+ .brand{font-size:16px}.brand-mark{width:33px;height:33px}
+ .nav button{font-size:9.5px;letter-spacing:.045em;padding-inline:2px}
+ .stats{gap:7px}.stat{padding:12px;min-height:92px}
+ .task-actions .icon-btn{min-width:38px}
+ .subject-overview-card{padding:10px}.subject-overview-foot{font-size:10px!important}
+}
+</style>
+
 </head>
 <body>
+<a class="skip-link" href="#mainContent">Skip to main content</a>
 <div class="shell">
 <header class="topbar">
 <div class="topbar-top">
 <div class="brand"><span class="brand-mark">✦</span><span>JEE Tracker <small>2027 · MAIN + ADVANCED</small></span></div>
 <nav aria-label="Main navigation" class="nav">
-<button class="active" data-nav="today">Today</button>
+<button class="active" data-nav="today" aria-current="page">Today</button>
 <button data-nav="roadmap">Roadmap</button>
 <button data-nav="calendar">Calendar</button>
 <button data-nav="flow">Flow</button>
@@ -1020,7 +1298,7 @@ main {
 </div>
 </div>
 </header>
-<main>
+<main id="mainContent" tabindex="-1">
 <section class="page active" id="page-today">
 <div class="hero">
 <div class="hero-copy"><div class="eyebrow" id="todayEyebrow">JEE MAIN + ADVANCED · 2027</div><h1>Make <span class="hero-accent">today count.</span></h1><p>You do not need a perfect day. You need one focused block. Start with the next 45 minutes.</p></div>
@@ -1103,8 +1381,8 @@ main {
 </section>
 <section class="page" id="page-syllabus">
 <div class="syllabus-hero">
-<div><div class="eyebrow">THEORY · MUST-DO PYQS · NCERT</div><h1>Syllabus</h1><p>A clean chapter-by-chapter view. Mark the work that is genuinely complete, not just watched.</p></div>
-<div class="syllabus-search-wrap"><span>⌕</span><input autocomplete="off" class="field chapter-search" id="chapterSearch" placeholder="Find a chapter…"/></div>
+<div><div class="eyebrow">CHEMISTRY · MATHEMATICS · COMPLETION MAP</div><h1>Syllabus</h1><p>Track theory, must-do PYQs and NCERT work for Chemistry and Mathematics.</p></div>
+<div class="syllabus-search-wrap"><span>⌕</span><input autocomplete="off" class="field chapter-search" id="chapterSearch" aria-label="Search Chemistry and Mathematics chapters" placeholder="Find a chapter…"/></div>
 </div>
 <div class="syllabus-source-note"><span><b>Coverage labels:</b> COMMON · MAIN 2027 ONLY · ADVANCED ONLY*.</span><span>*Advanced labels use the 2026 official syllabus baseline; JEE Advanced 2027 still says ‘Coming soon’. COMMON means both published reference syllabi include the chapter area; subtopic coverage can differ.</span><a href="https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/20261024683680768.pdf" target="_blank" rel="noopener">OFFICIAL MAIN 2027 SYLLABUS ↗</a><a href="https://jeeadv.ac.in/documents/jee-advanced-2026-syllabus.pdf" target="_blank" rel="noopener">ADVANCED 2026 BASELINE ↗</a><a href="https://jeeadv.ac.in/syllabus.html" target="_blank" rel="noopener">ADVANCED 2027 STATUS ↗</a></div>
 <section class="syllabus-command">
@@ -1115,7 +1393,7 @@ main {
 <div class="subject-overview" id="syllabusOverview"></div>
 </section>
 <div class="syllabus-subject-panels" id="syllabusSubjectPanels"></div>
-<div class="syllabus-footnote"><span class="footnote-dot"></span> Track Physics, Chemistry and Maths here. Challenge separately tracks individual Physics PYQs. Coverage badges compare the published Main 2027 syllabus with the Advanced 2026 baseline; verify topic-level detail in the linked official documents.</div>
+<div class="syllabus-footnote"><span class="footnote-dot"></span> Chemistry and Mathematics completion are tracked here. Coverage badges compare the published Main 2027 syllabus with the Advanced 2026 baseline; verify topic-level detail in the linked official documents.</div>
 </section>
 <section class="page" id="page-challenge">
 <div class="challenge-hero-head">
@@ -1500,7 +1778,7 @@ function toast(msg,actionLabel=null,action=null){const t=document.getElementById
 function subjectLogs(date){return state.logs.filter(x=>x.date===date)}
 function subjectSeconds(date,subject){return subjectLogs(date).filter(x=>x.subject===subject).reduce((a,x)=>a+x.seconds,0)}
 function daySeconds(date){return subjectLogs(date).reduce((a,x)=>a+x.seconds,0)}
-function page(name){if(name!=='flow'&&document.body.classList.contains('flow-focus-mode')){document.body.classList.remove('flow-focus-mode');const focus=document.getElementById('flowFocusMode');if(focus){focus.setAttribute('aria-pressed','false');focus.textContent='FOCUS VIEW'}}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===`page-${name}`));document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('active',x.dataset.nav===name));if(name==='roadmap')renderRoadmap();if(name==='calendar')renderCalendar();if(name==='flow')renderFlow();if(name==='syllabus')renderSyllabus();if(name==='challenge')renderChallenge();if(name==='settings')renderSettings();window.scrollTo({top:0,behavior:'smooth'})}
+function page(name){if(name!=='flow'&&document.body.classList.contains('flow-focus-mode')){document.body.classList.remove('flow-focus-mode');const focus=document.getElementById('flowFocusMode');if(focus){focus.setAttribute('aria-pressed','false');focus.textContent='FOCUS VIEW'}}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===`page-${name}`));document.querySelectorAll('[data-nav]').forEach(x=>{const active=x.dataset.nav===name;x.classList.toggle('active',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});if(name==='roadmap')renderRoadmap();if(name==='calendar')renderCalendar();if(name==='flow')renderFlow();if(name==='syllabus')renderSyllabus();if(name==='challenge')renderChallenge();if(name==='settings')renderSettings();window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.nav)));
 
 function setLibraryTab(which){const resources=which!=='lectures';document.querySelectorAll('[data-library-tab]').forEach(b=>{const active=b.dataset.libraryTab===(resources?'resources':'lectures');b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active))});document.getElementById('libraryResources').hidden=!resources;document.getElementById('libraryResources').classList.toggle('active',resources);document.getElementById('libraryLectures').hidden=resources;document.getElementById('libraryLectures').classList.toggle('active',!resources);}
@@ -1867,7 +2145,7 @@ function chapterCoverage(subject,name){
 
 function renderSyllabus(){
  const search=(document.getElementById('chapterSearch')?.value||'').trim().toLowerCase();
- const subjectNames=['Physics','Chemistry','Maths'];
+ const subjectNames=['Chemistry','Maths'];
  const all=subjectNames.flatMap(subject=>{
   const fields=syllabusFields(subject);
   return chapters[subject].flatMap((name,index)=>fields.map(f=>({key:syllabusKey(subject,index,f.key)})));
@@ -2121,7 +2399,8 @@ function renderGlobalSearch(query){
  const add=(type,title,detail,meta={})=>globalSearchItems.push({type,title,detail,...meta});
  const pages=[['today','Today','Daily plan, next task, revision queue'],['roadmap','Roadmap','QPT 1–10 and QFT checklists'],['calendar','Calendar','Planned tasks and actual study time'],['flow','Flow','Timer, sessions and manual time'],['syllabus','Syllabus','Chapter coverage and completion'],['challenge','Challenge','Physics PYQ practice'],['library','Library','PDF resources and Vinay Uppal lectures'],['settings','Settings','Personalisation and data backup']];pages.forEach(x=>add('page',x[1],x[2],{page:x[0]}));
  state.tasks.forEach(t=>add('task',t.title,`${t.subject} · ${fmtDate(t.date,{month:'short',day:'numeric'})} · ${t.done?'Done':'Open'}`,{taskId:t.id,date:t.date}));
- Object.entries(chapters).forEach(([subject,list])=>list.forEach(name=>add('chapter',name,`${subject} · Syllabus chapter`,{subject,chapter:name})));
+ Object.entries(chapters).filter(([subject])=>subject!=='Physics').forEach(([subject,list])=>list.forEach(name=>add('chapter',name,`${subject} · Syllabus chapter`,{subject,chapter:name})));
+ allMatrixRows.forEach(row=>add('physics-chapter',row.name,'Physics · Challenge chapter',{rowKey:row.key}));
  Object.keys(qptSyllabi).forEach(key=>{const qpt=qptSyllabi[key];add('qpt',key.replace('-',' '),Object.entries(qpt).map(([sub,topics])=>`${sub}: ${topics.join(', ')}`).join(' · '),{qpt:key})});roadmapOrder.QFT.forEach(key=>add('qft',key.replace('-',' '),'Full-test checklist and post-test workflow',{qft:key}));
  document.querySelectorAll('#libraryResources .resource-card').forEach((el,i)=>{const title=el.querySelector('h3')?.textContent||'PDF resource',subject=el.dataset.subject||'';const href=el.querySelector('.resource-open')?.getAttribute('href')||'';add('resource',title,`${subject.toUpperCase()} · PDF resource`,{href,resourceIndex:i})});
  document.querySelectorAll('#vinayUppalPhysicsHub [data-vu-row]').forEach(el=>{const title=el.querySelector('.vu-lesson-title')?.textContent||el.dataset.topic||'Physics lecture';add('lecture',title,'Vinay Uppal · Physics lecture',{topic:el.dataset.topic||title})});
@@ -2135,6 +2414,15 @@ function chooseGlobalSearch(index){const item=globalSearchItems[index];if(!item)
  if(item.type==='page'){page(item.page);return;}
  if(item.type==='task'){state.selectedDate=item.date;save();page('today');renderToday();setTimeout(()=>document.querySelector(`[data-edit-task="${CSS.escape(item.taskId)}"]`)?.scrollIntoView({behavior:'smooth',block:'center'}),100);return;}
  if(item.type==='chapter'){page('syllabus');const input=document.getElementById('chapterSearch');input.value=item.chapter;renderSyllabus();setTimeout(()=>{const el=[...document.querySelectorAll('.syllabus-chapter-name')].find(n=>n.textContent.includes(item.chapter));el?.scrollIntoView({behavior:'smooth',block:'center'})},80);return;}
+ if(item.type==='physics-chapter'){
+  const row=allMatrixRows.find(x=>x.key===item.rowKey);let chosenYear=null,found=null,chosenPack=null;
+  for(const year of [challengeUI.pack,...challengeYears.filter(y=>y!==challengeUI.pack)]){const candidate=questionBank.packs[year],match=row&&candidate?matrixChapter(candidate,row):null;if(match){chosenYear=year;chosenPack=candidate;found=match;break}}
+  if(chosenPack&&found){challengeUI.pack=chosenYear;challengeUI.chapter=chosenPack.chapters.findIndex(ch=>ch.id===found.id);challengeUI.questionId=found.questions[0]?.id||null;challengeUI.filter='all';challengeUI.chapterSearch='';challengeUI.revealed={};}
+  page('challenge');
+  if(found){renderChallenge();document.getElementById('challengeWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});}
+  else {document.getElementById('challengeMatrix')?.scrollIntoView({behavior:'smooth',block:'start'});}
+  return;
+ }
  if(item.type==='qpt'||item.type==='qft'){page('roadmap');const key=item.qpt||item.qft;const el=document.querySelector(`[data-roadmap-key="${key}"]`);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'})}return;}
  if(item.type==='resource'){page('library');setLibraryTab('resources');setTimeout(()=>document.querySelectorAll('#libraryResources .resource-card')[item.resourceIndex]?.scrollIntoView({behavior:'smooth',block:'center'}),80);return;}
  if(item.type==='lecture'){page('library');setLibraryTab('lectures');setTimeout(()=>{const el=[...document.querySelectorAll('#vinayUppalPhysicsHub [data-vu-row]')].find(n=>(n.dataset.topic||'')===item.topic);el?.closest('details')?.setAttribute('open','');el?.scrollIntoView({behavior:'smooth',block:'center'})},80);return;}
