@@ -2327,7 +2327,20 @@ function accountabilityTick(){
  if(state.activeSession){if(cfg.nextAt&&cfg.nextAt<=now){cfg.nextAt=now+delay;save();renderAccountability()}return}
  if(!cfg.nextAt){cfg.nextAt=now+delay;save();renderAccountability();return}
  if(now>=cfg.nextAt){
-  if(cloudPushSubscriptionCount>0){renderAccountability();return}
+  if(cloudPushSubscriptionCount>0){
+   // A subscribed browser receives the server push. A browser without its
+   // own subscription still gets its normal in-tab sound, but must not advance
+   // the account-wide next_at before the server has delivered to other devices.
+   if(!backgroundPushThisDeviceEnabled){
+    const dueMarker=String(cfg.nextAt),markerKey='jee2027-local-accountability-alert-v1';
+    let lastMarker='';try{lastMarker=localStorage.getItem(markerKey)||''}catch(e){}
+    if(lastMarker!==dueMarker){
+     try{localStorage.setItem(markerKey,dueMarker)}catch(e){}
+     playAlarmSound();toast(`ACCOUNTABILITY CHECK · ${pending.length} task${pending.length===1?'':'s'} still unfinished. Pick one and start.`);
+    }
+   }
+   renderAccountability();return;
+  }
   cfg.lastAlertAt=now;cfg.nextAt=now+delay;save();playAlarmSound();toast(`ACCOUNTABILITY CHECK · ${pending.length} task${pending.length===1?'':'s'} still unfinished. Pick one and start.`);renderAccountability()
  }
 }
