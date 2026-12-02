@@ -6,11 +6,13 @@ A Windows system-tray companion for the JEE Tracker website.
 
 - Pairs to the existing Google-linked tracker account with a single-use, ten-minute code.
 - Stores a revocable random device credential in Windows Credential Manager, not a Google password or Supabase session token.
-- Polls the existing reminder schedule every 10 seconds while the companion process is running.
-- Plays a looping native Windows audio alarm when the server records a new accountability reminder.
+- Enables launch at Windows sign-in on first launch by default; the startup checkbox can turn this off later.
+- Starts checking the account immediately, then polls the server every 10 seconds while Windows and the companion are running. The browser does not need to be open.
+- Reads the saved account backup for today's unfinished tasks and PYQ targets, and checks the server's active-Flow heartbeat.
+- Plays a looping native Windows audio alarm when a 30-minute accountability reminder becomes due, including a reminder that elapsed while the PC was shut down or offline.
+- Escalates unmet daily PYQ targets: every 15 minutes from 6 p.m., every 10 minutes from 8 p.m., and every 5 minutes from 10 p.m. local time, provided Flow is off.
 - Opens an alarm window with Start Study, Snooze 5 min, and Skip This Reminder actions.
-- Hides to the system tray when its window is closed.
-- Supports opt-in launch at Windows sign-in.
+- Hides to the system tray when its window is closed; the poller continues running until the user quits the companion.
 
 The companion does not edit tasks, mark tasks complete, create Flow sessions, or change Flow timer state. Start Study opens the website; the user starts Flow there.
 
