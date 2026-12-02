@@ -39,6 +39,8 @@ struct Task {
     pyq_target: u32,
     #[serde(default)]
     pyq_solved: u32,
+    #[serde(default)]
+    original_date: Option<String>,
 }
 
 #[derive(Clone, Deserialize)]
