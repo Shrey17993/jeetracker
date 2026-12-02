@@ -2765,6 +2765,10 @@ function ensureTimerInterval(){
   const el=document.getElementById('timerDigits');if(el)el.textContent=clock(elapsedSession());checkTaskTimeBudget();
   if(now-lastDailyReportRenderAt>15000){lastDailyReportRenderAt=now;renderDailyPerformanceReport()}
   if(now-Number(a.lastPersistAt||0)>15000){a.lastPersistAt=now;storeLocalState()}
+  // The desktop alarm service reads Flow state from the cloud backup. Local timer
+  // heartbeats alone are not enough: mark the backup dirty periodically so a
+  // long-running, still-live session never looks abandoned to the companion.
+  if(now-Number(a.lastCloudHeartbeatAt||0)>30000){a.lastCloudHeartbeatAt=now;queueCloudSync();scheduleBackgroundAlarmSync()}
  },1000);
 }
 function startFlowBreak(minutes){
@@ -2798,7 +2802,7 @@ function startTimer(subject,taskId=null,label=''){
  if(state.breakTimer?.endsAt>Date.now()){toast('Your break is still running. Finish or cancel it before starting another session.');return}
  if(state.activeSession){toast('Resume or stop the current session first.');return}
  const now=Date.now(),task=taskId?state.tasks.find(t=>t.id===taskId):null;
- state.activeSession={subject,taskId,label:label||'',startedAt:now,originalStartedAt:now,lastHeartbeatAt:now,lastClockWallAt:now,lastClockMonoAt:(window.performance&&typeof performance.now==='function')?performance.now():now,runtimeId:FLOW_RUNTIME_ID,lastPersistAt:now,baseSeconds:0,status:'running',date:todayKey(),daySegments:[],segmentStartedAt:now,budgetSeconds:task?Math.max(60,task.minutes*60-(task.actualSeconds||0)):null,taskBudgetAlerted:false};
+ state.activeSession={subject,taskId,label:label||'',startedAt:now,originalStartedAt:now,lastHeartbeatAt:now,lastClockWallAt:now,lastClockMonoAt:(window.performance&&typeof performance.now==='function')?performance.now():now,runtimeId:FLOW_RUNTIME_ID,lastPersistAt:now,lastCloudHeartbeatAt:now,baseSeconds:0,status:'running',date:todayKey(),daySegments:[],segmentStartedAt:now,budgetSeconds:task?Math.max(60,task.minutes*60-(task.actualSeconds||0)):null,taskBudgetAlerted:false};
  save();renderFlow();ensureTimerInterval();accountabilityTick();page('flow')
 }
 function pauseTimer(){
