@@ -2247,7 +2247,7 @@ function renderDailyPyqTracker(date){
 }
 function renderToday(){
  const date=state.selectedDate||todayKey();ensureDailyPyqTasks(date);
- const tasks=state.tasks.filter(t=>t.date===date),done=tasks.filter(t=>t.done).length,planned=tasks.reduce((a,t)=>a+t.minutes,0),tracked=daySeconds(date),earnedM=mins(tracked);
+ const tasks=state.tasks.filter(t=>t.date===date&&(!t.dailyPyq||Number(t.pyqTarget)>0)),done=tasks.filter(t=>t.done).length,planned=tasks.reduce((a,t)=>a+t.minutes,0),tracked=daySeconds(date),earnedM=mins(tracked);
  const today=todayKey(),dayName=fmtDate(date,{weekday:'long'}),relative=date===today?'today':date===addDays(today,1)?'tomorrow':date===addDays(today,-1)?'yesterday':dayName;
  document.getElementById('todayDate').textContent=fmtDate(date,{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase();
  document.getElementById('todayEyebrow').textContent=date===today?'JEE MAIN + ADVANCED · 2027':`PLANNING · ${fmtDate(date,{month:'short',day:'numeric'}).toUpperCase()}`;
@@ -2500,7 +2500,7 @@ function checkFlowSleepGap(){
  return false;
 }
 
-function pendingTodayTasks(){return state.tasks.filter(t=>t.date===todayKey()&&!t.done&&(!t.dailyPyq||Number(t.pyqTarget)>0))}
+function pendingTodayTasks(){return state.tasks.filter(t=>t.date===todayKey()&&(t.dailyPyq?Number(t.pyqTarget)>Math.max(0,Number(t.pyqSolved)||0):!t.done))}
 const ALARM_SOUND_FILES={
  buzzer:'assets/sounds/digital-warning-buzzer.mp3',
  facility:'assets/sounds/facility-alarm.wav'
@@ -2529,6 +2529,16 @@ function playAlarmSound(soundKey=state.preferences?.alarmSound||'classic'){
   if(ctx.state==='suspended')ctx.resume().then(play).catch(()=>toast('Click TEST SELECTED SOUND once to allow browser audio.'));else play();
  }catch(error){console.warn('Alarm audio unavailable',error)}
 }
+function accountabilityIntervalMinutes(dateKey=todayKey(),now=new Date()){
+ const configured=Math.max(5,Math.min(180,Number(state.accountability?.intervalMinutes)||30));
+ const remaining=state.tasks.filter(task=>task.date===dateKey&&task.dailyPyq&&Number(task.pyqTarget)>Number(task.pyqSolved||0)).reduce((sum,task)=>sum+Math.max(0,Number(task.pyqTarget)-Number(task.pyqSolved||0)),0);
+ if(!remaining)return configured;
+ const localClock=now.getHours()*60+now.getMinutes();
+ if(localClock>=22*60)return Math.min(configured,5);
+ if(localClock>=20*60)return Math.min(configured,10);
+ if(localClock>=18*60)return Math.min(configured,15);
+ return configured;
+}
 function renderAccountability(){
  const cfg=state.accountability||{enabled:false,intervalMinutes:30,nextAt:null},enabled=document.getElementById('accountabilityEnabled'),interval=document.getElementById('accountabilityInterval'),status=document.getElementById('accountabilityStatus');
  if(!enabled||!interval||!status)return;
@@ -2536,17 +2546,18 @@ function renderAccountability(){
  const pending=pendingTodayTasks();
  if(!cfg.enabled)status.textContent='Disabled. Turn it on to get nudged while today’s tasks remain unfinished.';
  else if(!pending.length)status.textContent='All of today’s tasks are marked complete. No alarm needed.';
- else if(state.activeSession)status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open. Reminders are suspended during your Flow session and breaks.`;
+ else if(state.activeSession?.status==='running'||state.breakTimer?.endsAt>Date.now())status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open. Reminders are suspended while Flow or a break is active.`;
  else if(!cfg.nextAt)status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open. First reminder in ${cfg.intervalMinutes} minutes.`;
  else {const remaining=Math.max(0,Math.ceil((cfg.nextAt-Date.now())/60000));status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open · next sound in ${remaining} min. Reminders stop when all today’s tasks are done.`}
 }
 function accountabilityTick(){
  ensureDayRollover();
  const cfg=state.accountability;if(!cfg||!cfg.enabled)return;
- const pending=pendingTodayTasks(),now=Date.now(),delay=(Number(cfg.intervalMinutes)||30)*60000;
+ const pending=pendingTodayTasks(),now=Date.now(),interval=accountabilityIntervalMinutes(todayKey(),new Date(now)),delay=interval*60000;
  if(!pending.length){if(cfg.nextAt){cfg.nextAt=null;save();renderAccountability()}return}
- if(state.activeSession){if(cfg.nextAt&&cfg.nextAt<=now){cfg.nextAt=now+delay;save();renderAccountability()}return}
+ if(state.activeSession?.status==='running'||state.breakTimer?.endsAt>Date.now()){if(cfg.nextAt&&cfg.nextAt<=now){cfg.nextAt=now+delay;save();renderAccountability()}return}
  if(!cfg.nextAt){cfg.nextAt=now+delay;save();renderAccountability();return}
+ if(cfg.nextAt>now+delay){cfg.nextAt=now+delay;save();renderAccountability()}
  if(now>=cfg.nextAt){
   if(cloudPushSubscriptionCount>0){
    // A subscribed browser receives the server push. A browser without its
@@ -2859,7 +2870,7 @@ document.getElementById('revisionForm').addEventListener('submit',e=>{e.preventD
 const taskForm=document.getElementById('addTaskForm');taskForm.elements.minutes.value=state.preferences.defaultTaskMinutes||60;taskForm.addEventListener('submit',e=>{e.preventDefault();const f=new FormData(taskForm),title=String(f.get('title')).trim();if(!title)return;state.tasks.push({id:uid(),date:state.selectedDate||todayKey(),title,subject:f.get('subject'),kind:f.get('kind'),minutes:Math.max(5,Number(f.get('minutes'))||state.preferences.defaultTaskMinutes||60),priority:String(f.get('priority')||'normal'),notes:'',done:false});taskForm.reset();taskForm.elements.minutes.value=state.preferences.defaultTaskMinutes||60;save();renderToday();renderCalendar();renderAccountability();accountabilityTick();toast('Task added.')});
 document.querySelectorAll('[data-date-shift]').forEach(b=>b.addEventListener('click',()=>{state.selectedDate=addDays(todayKey(),Number(b.dataset.dateShift));save();renderToday();renderFlow()}));
 document.getElementById('todayStartCta').addEventListener('click',()=>{const chosen=state.tasks.filter(t=>t.date===(state.selectedDate||todayKey())&&!t.done).sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority))[0];if(chosen)startTimer(chosen.subject,chosen.id,chosen.title);else page('flow')});
-document.getElementById('moveAllBtn').addEventListener('click',()=>{const date=state.selectedDate,next=addDays(date,1),changed=state.tasks.filter(t=>t.date===date&&!t.done).map(t=>({id:t.id,date:t.date}));changed.forEach(x=>{const t=state.tasks.find(y=>y.id===x.id);if(t)t.date=next});save();renderToday();renderCalendar();toast(changed.length+' unfinished task(s) moved.','UNDO',()=>{changed.forEach(x=>{const t=state.tasks.find(y=>y.id===x.id);if(t)t.date=x.date});save();renderToday();renderCalendar();toast('Task dates restored.')})});
+document.getElementById('moveAllBtn').addEventListener('click',()=>{const date=state.selectedDate,next=addDays(date,1),changed=state.tasks.filter(t=>t.date===date&&!t.dailyPyq&&!t.done).map(t=>({id:t.id,date:t.date}));changed.forEach(x=>{const t=state.tasks.find(y=>y.id===x.id);if(t)t.date=next});save();renderToday();renderCalendar();toast(changed.length+' unfinished task(s) moved.','UNDO',()=>{changed.forEach(x=>{const t=state.tasks.find(y=>y.id===x.id);if(t)t.date=x.date});save();renderToday();renderCalendar();toast('Task dates restored.')})});
 document.body.addEventListener('click',e=>{
  const b=e.target.closest('button,[data-answer],[data-cal-date]');if(!b)return;
  if(b.dataset.pyqStep!==undefined){const date=b.dataset.pyqDate,subject=b.dataset.pyqSubject,task=state.tasks.find(item=>item.date===date&&item.dailyPyq&&item.subject===subject);if(task){const step=Number(b.dataset.pyqStep)||0;task.pyqSolved=Math.max(0,Math.min(Number(task.pyqTarget)||0,(Number(task.pyqSolved)||0)+step));task.done=Number(task.pyqTarget)>0&&task.pyqSolved>=Number(task.pyqTarget);save();renderToday();renderCalendar();renderAccountability();accountabilityTick()}}
@@ -3212,10 +3223,11 @@ async function loadDesktopCompanionDevices(){
 async function syncBackgroundAlarmSchedule(){
  if(!cloudUser||!cloudClient||!cloudReady||cloudNeedsChoice||cloudConflict||cloudSuppressAutosave)return;
  const cfg=state.accountability||{enabled:false,intervalMinutes:30,nextAt:null};
- const interval=Math.max(5,Math.min(180,Number(cfg.intervalMinutes)||30));
+ const interval=accountabilityIntervalMinutes(todayKey(),new Date());
  const pending=cfg.enabled?pendingTodayTasks().length:0;
- const suppressed=!!state.activeSession||!!(state.breakTimer?.endsAt>Date.now());
- const nextAt=cfg.enabled&&pending>0?(Number(cfg.nextAt)>Date.now()?new Date(Number(cfg.nextAt)).toISOString():new Date(Date.now()+interval*60000).toISOString()):null;
+ const suppressed=state.activeSession?.status==='running'||!!(state.breakTimer?.endsAt>Date.now());
+ const dueIn=Date.now()+interval*60000;
+ const nextAt=cfg.enabled&&pending>0?(Number(cfg.nextAt)>Date.now()?new Date(Math.min(Number(cfg.nextAt),dueIn)).toISOString():new Date(dueIn).toISOString()):null;
  try{
   const result=await pushAction('schedule',{enabled:!!cfg.enabled,interval_minutes:interval,pending_count:pending,suppressed,next_at:nextAt});
   cloudPushSubscriptionCount=Number(result.subscriptionCount)||0;
