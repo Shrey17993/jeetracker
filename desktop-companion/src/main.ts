@@ -103,7 +103,7 @@ listen<SyncEvent>('companion-sync', event => {
   if (sync.connected) {
     setConnected(true);
     el<HTMLElement>('pendingCount').textContent = String(sync.pending_count);
-    el<HTMLElement>('nextReminder').textContent = sync.next_at ? new Date(sync.next_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not scheduled';
+    el<HTMLElement>('nextReminder').textContent = sync.active_flow ? 'Paused during Flow' : sync.next_at ? new Date(sync.next_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not scheduled';
     el<HTMLElement>('lastSync').textContent = new Date(sync.synced_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     el<HTMLElement>('syncStatus').textContent = sync.active_flow ? 'Flow is active — background reminders are suppressed.' : sync.late_day_pyq && (sync.remaining_pyq_questions || 0) > 0 ? `Late-day PYQ catch-up is active · ${sync.remaining_pyq_questions} question(s) still outstanding. Reminders are escalating.` : 'Connected. Watching your account for unfinished tasks and overdue reminders.';
   } else {
