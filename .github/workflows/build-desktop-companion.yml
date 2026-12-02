@@ -2,7 +2,7 @@ name: Build JEE Tracker Companion (Windows)
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/independent-companion-catchup]
+    branches: [main]
     paths:
       - "desktop-companion/**"
       - ".github/workflows/build-desktop-companion.yml"
