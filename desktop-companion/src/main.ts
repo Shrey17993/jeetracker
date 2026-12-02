@@ -44,7 +44,8 @@ function hideAlarm() { alarmCard.hidden = true; }
 async function refreshConnection() {
   const connected = await invoke<boolean>('connection_status');
   setConnected(connected);
-  if (connected) { try { await invoke('sync_now'); } catch { /* background worker retries */ } }
+  // The native poller owns desktop_state requests so startup cannot consume
+  // a missed-alarm signal before the audio/event handler receives it.
   return connected;
 }
 pairButton.addEventListener('click', async () => {
