@@ -1879,8 +1879,9 @@ footer{color:#858b95}
    </div>
    <div class="background-push-panel" id="desktopCompanionPanel">
     <div class="background-push-heading"><strong>Windows desktop accountability alarm</strong><span class="background-push-badge">DESKTOP APP</span></div>
-    <p>Connect the Windows companion to run a repeating alarm outside Chrome and Brave. It can open an alarm window, play a persistent sound, and let you start, snooze or skip a reminder. It does not edit tasks or start Flow automatically.</p>
-    <p><a href="https://github.com/Shrey17993/jeetracker/actions/workflows/build-desktop-companion.yml" target="_blank" rel="noopener noreferrer">OPEN WINDOWS INSTALLER BUILDS ↗</a> <span class="subtle">Download the .exe from the latest successful workflow run.</span></p>
+    <p>Connect the Windows companion to run a repeating alarm outside Chrome and Brave. It checks your account when Windows starts and every 10 seconds, catches up alarms missed while the PC was off, and plays a persistent sound when tasks remain unfinished and Flow is not running. After 6:00 PM, unfinished daily PYQs trigger 15-minute catch-up alarms. It does not edit tasks or start Flow automatically.</p>
+    <p><a href="https://github.com/Shrey17993/jeetracker/actions/workflows/build-desktop-companion.yml" target="_blank" rel="noopener noreferrer">OPEN WINDOWS INSTALLER BUILDS ↗</a> <span class="subtle">Install the latest 0.2.0 .exe and keep “Launch when Windows starts” enabled.</span></p>
+    <div class="settings-help">CLOUD REQUIREMENT · Connect Google account backup on this tracker and keep recent changes synced. The companion reads the latest cloud backup to detect unfinished tasks and live Flow. While Flow runs, its heartbeat syncs about once a minute. If the cloud backup is stale or unavailable, the companion cannot know about edits that exist only in a closed browser.</div>
     <div class="background-push-actions">
      <button class="primary" id="desktopPairButton" type="button">GENERATE DESKTOP PAIRING CODE</button>
     </div>
