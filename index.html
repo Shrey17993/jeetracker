@@ -2214,6 +2214,8 @@ function ensureDailyPyqTasks(date){
     task.dailyPyq=true;task.pyqTarget=Math.max(0,Math.min(1000,parsed||Number(state.dailyPyqDefaults[subject])||0));task.pyqSolved=0;
     if(task.pyqTarget>0&&date>=todayKey())state.dailyPyqDefaults[subject]=task.pyqTarget;
    }else{
+    // Do not fabricate a new target when someone is only reviewing a past day.
+    if(date<todayKey())return;
     task={id:uid(),date,subject,kind:'PYQs',title:subject+' PYQs',minutes:0,done:false,priority:'normal',notes:'',dailyPyq:true,pyqTarget:Math.max(0,Math.min(1000,Number(state.dailyPyqDefaults[subject])||0)),pyqSolved:0};
     state.tasks.push(task);
     changed=true;
