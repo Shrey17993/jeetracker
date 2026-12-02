@@ -3357,7 +3357,7 @@ async function syncBackgroundAlarmSchedule(){
  const dueIn=Date.now()+interval*60000;
  const nextAt=cfg.enabled&&pending>0?(Number(cfg.nextAt)>Date.now()?new Date(Math.min(Number(cfg.nextAt),dueIn)).toISOString():new Date(dueIn).toISOString()):null;
  try{
-  const result=await pushAction('schedule',{enabled:!!cfg.enabled,interval_minutes:interval,pending_count:pending,suppressed,next_at:nextAt});
+  const result=await pushAction('schedule',{enabled:!!cfg.enabled,interval_minutes:interval,pending_count:pending,suppressed,next_at:nextAt,date_key:todayKey()});
   cloudPushSubscriptionCount=Number(result.subscriptionCount)||0;
  }catch(error){
   console.warn('Background reminder schedule sync failed',error);
