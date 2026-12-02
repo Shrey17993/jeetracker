@@ -1995,7 +1995,7 @@ const defaultState=()=>({
   ],logs:[],activeSession:null,syllabus:{},challenge:{},mustDo:{},roadmap:{},tests:[],practice:{started:false,submitted:false,current:0,answers:{},marked:[],endAt:null,startedAt:null},monthCursor:{year:new Date().getFullYear(),month:new Date().getMonth()}
 });
 let state=defaultState(),storageAvailable=false;
-try{const saved=JSON.parse(localStorage.getItem(STORE_KEY));if(saved&&saved.version===1){state={...defaultState(),...saved};if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(saved.dayRolloverKey||''))){const legacyDates=[saved.selectedDate,saved.flowLogDate].filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x||''))).sort();state.dayRolloverKey=legacyDates[0]||todayKey()}}sanitizeLocalData(state);localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true}catch(e){storageAvailable=false}
+try{const saved=JSON.parse(localStorage.getItem(STORE_KEY));if(saved&&saved.version===1){state={...defaultState(),...saved};if(!/^\d{4}-\\d{2}-\\d{2}$/.test(String(saved.dayRolloverKey||''))){const legacyDates=[saved.selectedDate,saved.flowLogDate].filter(x=>/^\d{4}-\\d{2}-\\d{2}$/.test(String(x||''))).sort();state.dayRolloverKey=legacyDates[0]||todayKey()}}sanitizeLocalData(state);localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true}catch(e){storageAvailable=false}
 function normalizeQuestionProgressRecords(target=state){target.questionProgress=target.questionProgress&&typeof target.questionProgress==='object'?target.questionProgress:{};Object.entries(target.questionProgress).forEach(([id,record])=>{if(!record||typeof record!=='object'){delete target.questionProgress[id];return}if(record.status==='')delete record.status;if(record.note==='')delete record.note;if(!Object.keys(record).length)delete target.questionProgress[id]})}
 normalizeQuestionProgressRecords();
 if(Object.prototype.hasOwnProperty.call(state,'challengeChapterProgress'))delete state.challengeChapterProgress;
@@ -2360,11 +2360,11 @@ function ensureDayRollover(render=true){
  if(previous===today)return false;
  if(previous>today){state.dayRolloverKey=today;save();return false}
  if(state.activeSession&&state.activeSession.status==='running'){
-  checkFlowSleepGap();
+  if(state.activeSession.runtimeId!==FLOW_RUNTIME_ID)recoverAbandonedSession();else checkFlowSleepGap();
   if(state.activeSession&&state.activeSession.status==='running')settleActiveSessionDaySegments(Date.now(),state.activeSession);
  }
  let moved=0;
- (state.tasks||[]).forEach(task=>{const taskDate=String(task.date||'');if(!task.done&&/^\\d{4}-\\d{2}-\\d{2}$/.test(taskDate)&&taskDate<today){if(!task.originalDate)task.originalDate=taskDate;task.date=today;moved++}});
+ (state.tasks||[]).forEach(task=>{const taskDate=String(task.date||'');if(!task.done&&/^\d{4}-\\d{2}-\\d{2}$/.test(taskDate)&&taskDate<today){if(!task.originalDate)task.originalDate=taskDate;task.date=today;moved++}});
  state.selectedDate=today;state.flowLogDate=today;state.dayRolloverKey=today;state.monthCursor={year:new Date().getFullYear(),month:new Date().getMonth()};
  if(state.accountability){const pending=(state.tasks||[]).filter(task=>task.date===today&&!task.done).length;state.accountability.nextAt=state.accountability.enabled&&pending?Date.now()+(Number(state.accountability.intervalMinutes)||30)*60000:null;}
  save();
