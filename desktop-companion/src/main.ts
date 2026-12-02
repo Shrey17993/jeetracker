@@ -94,23 +94,28 @@ startupToggle.addEventListener('change', async () => {
     el<HTMLElement>('syncStatus').textContent = 'Could not change Windows startup setting: ' + String(error);
   }
 });
-listen<AlarmEvent>('alarm-fired', event => showAlarm(event.payload));
-listen<SyncEvent>('companion-sync', event => {
-  const sync = event.payload;
-  if (sync.connected) {
-    setConnected(true);
-    el<HTMLElement>('pendingCount').textContent = String(sync.pending_count);
-    el<HTMLElement>('nextReminder').textContent = sync.next_at ? new Date(sync.next_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not scheduled';
-    const backupTime = sync.backup_updated_at ? new Date(sync.backup_updated_at) : null;
-    const backupAge = backupTime && !Number.isNaN(backupTime.getTime()) ? Math.max(0, Date.now() - backupTime.getTime()) : null;
-    el<HTMLElement>('lastSync').textContent = backupAge === null ? 'NO BACKUP' : backupAge < 60000 ? 'DATA <1M' : 'DATA ' + Math.floor(backupAge / 60000) + 'M';
-    const staleBackup = backupAge !== null && backupAge > 10 * 60 * 1000;
-    el<HTMLElement>('syncStatus').textContent = sync.active_flow ? 'Flow is running — background reminders are paused.' : sync.late_day_pyq && (sync.remaining_pyq_questions || 0) > 0 ? `EVENING PYQ CATCH-UP · ${sync.remaining_pyq_questions} questions remain · checks every 15 min.` : staleBackup ? 'Connected, but the cloud task backup is over 10 minutes old. Open JEE Tracker once to sync your latest edits.' : 'Connected. Checking tasks online every 10 seconds; missed alarms are replayed when this PC reconnects.';
-  } else {
-    el<HTMLElement>('syncStatus').textContent = 'Offline or not connected. The companion will retry automatically.';
-  }
+const listenersReady = Promise.all([
+  listen<AlarmEvent>('alarm-fired', event => showAlarm(event.payload)),
+  listen<SyncEvent>('companion-sync', event => {
+    const sync = event.payload;
+    if (sync.connected) {
+      setConnected(true);
+      el<HTMLElement>('pendingCount').textContent = String(sync.pending_count);
+      el<HTMLElement>('nextReminder').textContent = sync.next_at ? new Date(sync.next_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not scheduled';
+      const backupTime = sync.backup_updated_at ? new Date(sync.backup_updated_at) : null;
+      const backupAge = backupTime && !Number.isNaN(backupTime.getTime()) ? Math.max(0, Date.now() - backupTime.getTime()) : null;
+      el<HTMLElement>('lastSync').textContent = backupAge === null ? 'NO BACKUP' : backupAge < 60000 ? 'DATA <1M' : 'DATA ' + Math.floor(backupAge / 60000) + 'M';
+      const staleBackup = backupAge !== null && backupAge > 10 * 60 * 1000;
+      el<HTMLElement>('syncStatus').textContent = sync.active_flow ? 'Flow is running — background reminders are paused.' : sync.late_day_pyq && (sync.remaining_pyq_questions || 0) > 0 ? `EVENING PYQ CATCH-UP · ${sync.remaining_pyq_questions} questions remain · checks every 15 min.` : staleBackup ? 'Connected, but the cloud task backup is over 10 minutes old. Open JEE Tracker once to sync your latest edits.' : 'Connected. Checking tasks online every 10 seconds; missed alarms are replayed when this PC reconnects.';
+    } else {
+      el<HTMLElement>('syncStatus').textContent = 'Offline or not connected. The companion will retry automatically.';
+    }
+  }),
+]).catch(error => {
+  el<HTMLElement>('syncStatus').textContent = 'Could not start desktop status listeners: ' + String(error);
 });
 window.addEventListener('DOMContentLoaded', async () => {
+  await listenersReady;
   await refreshConnection().catch(() => setConnected(false));
   startupToggle.checked = await isEnabled().catch(() => false);
 });
