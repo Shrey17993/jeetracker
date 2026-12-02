@@ -1102,6 +1102,64 @@ main {
 @media(max-width:900px){.daily-pyq-grid{grid-template-columns:1fr 1fr}.daily-pyq-card:last-child{grid-column:1/-1}}
 @media(max-width:600px){.daily-pyq-grid{grid-template-columns:1fr}.daily-pyq-card:last-child{grid-column:auto}.daily-pyq-foot{flex-direction:column}.daily-pyq-inputs{grid-template-columns:1fr 1.2fr}}
 
+/* PYQ preference, QCT and calendar planner additions */
+#settingDailyPyqEnabled{accent-color:var(--amber)}
+.roadmap-qct .roadmap-track-head{border-color:rgba(243,179,62,.18)}
+/* The regular calendar remains unchanged; these styles apply to its extra views. */
+.calendar-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
+.calendar-section-head>button{flex:0 0 auto;margin-bottom:5px}
+.calendar-entry-dialog{width:min(660px,calc(100vw - 28px))}
+.calendar-entry-dialog .dialog-fields{grid-template-columns:1fr 1fr}
+.calendar-entry-dialog .dialog-field.full{grid-column:1/-1}
+.calendar-test-fields{display:grid;gap:12px;padding:14px;border:1px solid rgba(152,203,176,.2);border-radius:12px;background:rgba(152,203,176,.035)}
+.calendar-test-fields[hidden]{display:none}
+.calendar-test-name-wrap{display:grid;gap:6px}
+.calendar-test-duration{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018)}
+.calendar-test-duration>span{color:var(--muted);font:800 10px ui-monospace,monospace;letter-spacing:1px}
+.calendar-test-duration strong{grid-row:span 2;color:var(--mint);font:600 25px Georgia,serif}
+.calendar-test-duration small{color:var(--muted);font-size:11px}
+.calendar-entry-dialog .dialog-actions{gap:12px}
+.expanded-calendar-dialog{width:min(1180px,calc(100vw - 28px));max-width:1180px;max-height:min(92vh,940px);padding:0;overflow:hidden}
+.expanded-calendar-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:22px 24px 16px;border-bottom:1px solid var(--line)}
+.expanded-calendar-top h2{margin:6px 0 5px;font:600 26px Georgia,serif}
+.expanded-calendar-top p{margin:0;color:var(--muted);font-size:13px}
+.expanded-calendar-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);min-height:0;max-height:calc(92vh - 112px)}
+.expanded-calendar-month{padding:18px 20px 20px;min-width:0;overflow:auto}
+.expanded-calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.expanded-calendar-toolbar h3{margin:0;font:600 19px Georgia,serif}
+.expanded-calendar-toolbar>div{display:flex;align-items:center;gap:6px}
+.expanded-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.expanded-calendar-dow{padding:5px 0;color:var(--muted);text-align:center;font:800 10px ui-monospace,monospace;letter-spacing:1px}
+.expanded-calendar-day{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0;min-height:94px;padding:8px;border:1px solid rgba(255,255,255,.065);border-radius:10px;background:rgba(255,255,255,.014);color:var(--text);text-align:left;transition:border-color .15s,background .15s}
+.expanded-calendar-day:hover{border-color:rgba(243,179,62,.45);background:rgba(243,179,62,.045)}
+.expanded-calendar-day.other-month{opacity:.36}
+.expanded-calendar-day.today{border-color:rgba(131,185,239,.5)}
+.expanded-calendar-day.selected{border-color:var(--amber);background:rgba(243,179,62,.07);box-shadow:inset 0 0 0 1px rgba(243,179,62,.12)}
+.expanded-calendar-day-number{display:flex;align-items:center;justify-content:space-between;gap:4px;font:700 12px ui-monospace,monospace}
+.expanded-calendar-day-number small{color:var(--muted);font:9px ui-monospace,monospace}
+.expanded-calendar-chip{display:block;max-width:100%;overflow:hidden;padding:3px 5px;border-radius:4px;background:rgba(131,185,239,.1);color:#a7ccef;white-space:nowrap;text-overflow:ellipsis;font-size:9px;line-height:1.35}
+.expanded-calendar-chip.test{background:rgba(152,203,176,.13);color:var(--mint);font-weight:800}
+.expanded-calendar-more{color:var(--muted);font:9px ui-monospace,monospace}
+.expanded-calendar-legend{display:flex;gap:18px;margin-top:13px;color:var(--muted);font-size:11px}
+.expanded-calendar-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:#83b9ef}
+.expanded-calendar-legend .legend-test{background:var(--mint)}
+.expanded-calendar-agenda{padding:20px;border-left:1px solid var(--line);overflow:auto;background:rgba(255,255,255,.012)}
+.expanded-agenda-head h3{margin:7px 0 4px;font:600 20px Georgia,serif}
+.expanded-agenda-head p{margin:0 0 17px;color:var(--muted);font-size:12px}
+.expanded-agenda-entry{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.expanded-agenda-entry:first-child{padding-top:0}
+.expanded-agenda-entry-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.expanded-agenda-entry strong{font-size:13px;font-weight:700}
+.expanded-agenda-entry small{display:block;color:var(--muted);font-size:11px;line-height:1.5}
+.expanded-agenda-type{flex:0 0 auto;padding:4px 6px;border:1px solid rgba(152,203,176,.22);border-radius:5px;color:var(--mint);font:800 9px ui-monospace,monospace;letter-spacing:.7px}
+.expanded-agenda-type.task{border-color:rgba(131,185,239,.2);color:#a7ccef}
+.expanded-upcoming{margin-top:20px;padding-top:15px;border-top:1px solid var(--line)}
+.expanded-upcoming-entry{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:11px}
+.expanded-upcoming-entry span{color:var(--muted);font-variant-numeric:tabular-nums}
+.expanded-agenda-empty{padding:15px 0;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:850px){.expanded-calendar-layout{grid-template-columns:1fr;overflow:auto}.expanded-calendar-agenda{border-left:0;border-top:1px solid var(--line)}.expanded-calendar-month{overflow:visible}.expanded-calendar-day{min-height:74px;padding:6px}.expanded-calendar-chip{font-size:8px}}
+@media(max-width:600px){.calendar-section-head{align-items:flex-start;flex-direction:column}.calendar-section-head>button{margin-top:-5px}.calendar-entry-dialog .dialog-fields{grid-template-columns:1fr}.calendar-entry-dialog .dialog-field.full{grid-column:auto}.calendar-entry-dialog .dialog-actions{align-items:stretch;flex-direction:column}.expanded-calendar-top{padding:16px}.expanded-calendar-layout{max-height:calc(92vh - 100px)}.expanded-calendar-month{padding:14px 10px}.expanded-calendar-grid{gap:3px}.expanded-calendar-day{min-height:63px;padding:4px;border-radius:7px}.expanded-calendar-chip{padding:2px 3px;font-size:7px}.expanded-calendar-toolbar h3{font-size:16px}.expanded-calendar-toolbar .ghost{padding:6px 8px;font-size:9px}.expanded-calendar-agenda{padding:16px}}
+
 </style>
 
 <style id="experience-polish-v3">
@@ -1558,6 +1616,10 @@ footer{color:#858b95}
 <div class="roadmap-track-head"><div><span class="track-kicker">PRACTICE TEST SERIES</span><h2>QPT</h2><p>One checklist for every paper in your QPT sequence.</p></div><span class="track-count" id="qptSummary">0 / 0</span></div>
 <div class="roadmap-list" id="qptRoadmap"></div>
 </section>
+<section class="roadmap-track roadmap-qct">
+<div class="roadmap-track-head"><div><span class="track-kicker">CHAPTER TEST SERIES</span><h2>QCT</h2><p>One consolidated chapter checklist for the selected Physics, Chemistry and Maths chapters.</p></div><span class="track-count" id="qctSummary">0 / 20</span></div>
+<div class="roadmap-list" id="qctRoadmap"></div>
+</section>
 <section class="roadmap-track roadmap-qft">
 <div class="roadmap-track-head"><div><span class="track-kicker">FULL TEST SERIES</span><h2>QFT</h2><p>Attempt, analyse, repair, and reattempt.</p></div><span class="track-count" id="qftSummary">0 / 0</span></div>
 <div class="roadmap-list" id="qftRoadmap"></div>
@@ -1566,7 +1628,7 @@ footer{color:#858b95}
 <div class="roadmap-note">Add your own items inside any test. Your checklist and completion status are saved with the rest of your tracker.</div>
 </section>
 <section class="page" id="page-calendar">
-<div class="section-head"><div><div class="eyebrow">CONSISTENCY, NOT PERFECTION</div><h1>Calendar</h1><p>Select a day to review its plan. The bars show the split of planned study time by subject.</p></div></div>
+<div class="section-head calendar-section-head"><div><div class="eyebrow">CONSISTENCY, NOT PERFECTION</div><h1>Calendar</h1><p>Select a day to review its plan. The bars show the split of planned study time by subject.</p></div><button class="ghost" id="calExpand" type="button">EXPAND CALENDAR ↗</button></div>
 <div class="calendar-wrap"><section class="panel"><div class="cal-head"><button aria-label="Previous month" class="icon-btn" id="calPrev">←</button><h2 id="calMonth"></h2><div class="calendar-head-actions"><button class="ghost" id="calToday" type="button">TODAY</button><button aria-label="Next month" class="icon-btn" id="calNext">→</button></div></div><div class="cal-grid" id="calendarGrid"></div></section><section class="panel"><div class="panel-head"><div><div class="tiny">SELECTED DAY</div><h2 id="selectedDateTitle" style="margin-top:6px">Today</h2></div><button class="ghost" id="calAddTask">ADD TASK</button></div><div id="selectedDateTasks"></div><div class="note">Day totals show planned task time and actual Flow time separately. Select VIEW LOGS to inspect sessions recorded on that date.</div></section></div>
 </section>
 <section class="page" id="page-flow">
@@ -1837,6 +1899,8 @@ footer{color:#858b95}
     <div class="settings-field"><label for="settingAccent">Accent colour</label><select class="select" id="settingAccent"><option value="amber">Warm amber</option><option value="blue">Ocean blue</option><option value="mint">Mint green</option><option value="violet">Violet</option></select></div>
    </div>
    <label class="settings-check"><input id="settingCompact" type="checkbox"/> Compact layout (fit more on screen)</label>
+   <label class="settings-check"><input id="settingDailyPyqEnabled" type="checkbox"/> Show the Daily PYQ tracker and include it in daily tasks and desktop accountability</label>
+   <div class="settings-help">Turn this off to hide the PYQ block and its three daily task rows, and to exclude PYQ targets from Windows companion alarms. Your saved targets and solved counts are retained and return when you turn it back on.</div>
    <label class="settings-check"><input id="settingHideCompleted" type="checkbox"/> Hide completed tasks in the daily list</label>
   </section>
   <section class="settings-card"><h2>Revision rhythm</h2><p>Choose how many days after each successful closed-book recall the next one should happen. Each interval must be larger than the previous one.</p>
@@ -1947,6 +2011,45 @@ footer{color:#858b95}
  </div>
 </dialog>
 
+<dialog class="dialog-scrim calendar-entry-dialog" id="calendarEntryDialog" aria-labelledby="calendarEntryTitle">
+ <div class="dialog-head"><div><span class="eyebrow">CALENDAR · NEW ENTRY</span><h2 id="calendarEntryTitle">Add to calendar</h2><p>Schedule a study task or a full-length three-hour test.</p></div><button class="dialog-close" type="button" data-close-dialog="calendarEntryDialog" aria-label="Close">×</button></div>
+ <form class="dialog-form" id="calendarEntryForm">
+  <div class="dialog-fields">
+   <div class="dialog-field"><label for="calendarEntryKind">Entry type</label><select class="select" id="calendarEntryKind" name="entryKind"><option value="task">Study task</option><option value="test">Test / exam</option></select></div>
+   <div class="dialog-field"><label for="calendarEntryDate">Scheduled date</label><input class="field" id="calendarEntryDate" name="date" type="date" required/></div>
+   <div class="dialog-field full" id="calendarTaskTitleField"><label for="calendarEntryTaskTitle">Task name</label><input class="field" id="calendarEntryTaskTitle" name="taskTitle" maxlength="100" placeholder="e.g. Chemical equilibrium PYQs"/></div>
+   <div class="dialog-field" id="calendarTaskSubjectField"><label for="calendarEntrySubject">Subject</label><select class="select" id="calendarEntrySubject" name="subject"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>Exam</option></select></div>
+   <div class="dialog-field" id="calendarTaskKindField"><label for="calendarEntryTaskKind">Task type</label><select class="select" id="calendarEntryTaskKind" name="kind"><option>Plain task</option><option>Revision</option><option>PYQs</option><option>Analysis</option></select></div>
+   <div class="dialog-field" id="calendarTaskMinutesField"><label for="calendarEntryMinutes">Planned minutes</label><input class="field" id="calendarEntryMinutes" name="minutes" type="number" min="5" max="600" step="5" value="60"/></div>
+   <div class="dialog-field" id="calendarTaskPriorityField"><label for="calendarEntryPriority">Priority</label><select class="select" id="calendarEntryPriority" name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select></div>
+   <div class="dialog-field full calendar-test-fields" id="calendarTestFields" hidden>
+    <label for="calendarEntryTestType">Test series</label>
+    <select class="select" id="calendarEntryTestType" name="testType"><option value="QPT">QPT · Practice test</option><option value="QFT">QFT · Full test</option><option value="AITS">AITS · All India test</option></select>
+    <div class="calendar-test-name-wrap"><label for="calendarEntryTestName">Test name / number <span class="subtle">optional</span></label><input class="field" id="calendarEntryTestName" name="testName" maxlength="80" placeholder="e.g. QPT 1 or AITS 3"/></div>
+    <div class="calendar-test-duration"><span>FIXED TEST DURATION</span><strong>03:00:00</strong><small>180 minutes · full-length exam block</small></div>
+   </div>
+  </div>
+  <div class="dialog-actions"><span class="subtle" id="calendarEntryHint">A study task will be added to the selected date.</span><div><button class="secondary" type="button" data-close-dialog="calendarEntryDialog">CANCEL</button><button class="primary" type="submit">ADD TO CALENDAR</button></div></div>
+ </form>
+</dialog>
+<dialog class="dialog-scrim expanded-calendar-dialog" id="expandedCalendarDialog" aria-labelledby="expandedCalendarTitle">
+ <div class="expanded-calendar-top">
+  <div><span class="eyebrow">PLANNER VIEW</span><h2 id="expandedCalendarTitle">Calendar overview</h2><p>See study tasks and scheduled tests across the month.</p></div>
+  <button class="dialog-close" type="button" data-close-dialog="expandedCalendarDialog" aria-label="Close">×</button>
+ </div>
+ <div class="expanded-calendar-layout">
+  <section class="expanded-calendar-month">
+   <div class="expanded-calendar-toolbar"><button class="icon-btn" id="expandedCalPrev" type="button" aria-label="Previous month">←</button><h3 id="expandedCalMonth"></h3><div><button class="ghost" id="expandedCalToday" type="button">TODAY</button><button class="icon-btn" id="expandedCalNext" type="button" aria-label="Next month">→</button></div></div>
+   <div class="expanded-calendar-grid" id="expandedCalendarGrid"></div>
+   <div class="expanded-calendar-legend"><span><i class="legend-task"></i> Study task</span><span><i class="legend-test"></i> Test / exam</span></div>
+  </section>
+  <aside class="expanded-calendar-agenda">
+   <div class="expanded-agenda-head"><span class="tiny">SELECTED DATE</span><h3 id="expandedDayTitle"></h3><p id="expandedDayMeta"></p></div>
+   <div id="expandedDayAgenda"></div>
+   <div class="expanded-upcoming"><div class="tiny">TESTS THIS MONTH</div><div id="expandedMonthTests"></div></div>
+  </aside>
+ </div>
+</dialog>
 <dialog class="dialog-scrim" id="taskEditorDialog" aria-labelledby="taskEditorTitle">
  <div class="dialog-head"><div><h2 id="taskEditorTitle">Edit task</h2><p>Change the plan without losing its tracked time or completion history.</p></div><button class="dialog-close" type="button" data-close-dialog="taskEditorDialog" aria-label="Close">×</button></div>
  <form class="dialog-form" id="taskEditorForm">
