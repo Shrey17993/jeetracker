@@ -3344,7 +3344,10 @@ async function syncBackgroundAlarmSchedule(){
  if(!cloudUser||!cloudClient||!cloudReady||cloudNeedsChoice||cloudConflict||cloudSuppressAutosave)return;
  const cfg=state.accountability||{enabled:false,intervalMinutes:30,nextAt:null};
  const interval=accountabilityIntervalMinutes(todayKey(),new Date());
- const pending=cfg.enabled?pendingTodayTasks().length:0;
+ // Match the desktop_state endpoint: include unfinished tasks dated today or earlier,
+ // and exclude generated Daily PYQ quota rows. Using today's-only tasks here caused
+ // the browser to send zero while the companion correctly counted overdue tasks.
+ const pending=cfg.enabled?state.tasks.filter(task=>!task.dailyPyq&&String(task.date||'')!==''&&String(task.date)<=todayKey()&&!task.done).length:0;
  const suppressed=state.activeSession?.status==='running'||!!(state.breakTimer?.endsAt>Date.now());
  const dueIn=Date.now()+interval*60000;
  const nextAt=cfg.enabled&&pending>0?(Number(cfg.nextAt)>Date.now()?new Date(Math.min(Number(cfg.nextAt),dueIn)).toISOString():new Date(dueIn).toISOString()):null;
