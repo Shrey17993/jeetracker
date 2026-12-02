@@ -2200,12 +2200,14 @@ Object.entries(oldMustDoToNew).forEach(([oldKey,newKey])=>{if(state.mustDo?.[old
 function mustDoById(id){return mustDo.find(x=>x.id===id)||null}
 
 function ensureDailyPyqTasks(date){
+ let changed=false;
  state.dailyPyqDefaults={Physics:0,Chemistry:0,Maths:0,...(state.dailyPyqDefaults||{})};
  ['Physics','Maths','Chemistry'].forEach(subject=>{
   let task=state.tasks.find(item=>item.date===date&&item.dailyPyq===true&&item.subject===subject);
   if(!task){
    task=state.tasks.find(item=>item.date===date&&!item.dailyPyq&&item.kind==='PYQs'&&item.subject===subject);
    if(task){
+    changed=true;
     const match=String(task.title||'').match(/\b(\d{1,4})\s*PYQs?\b/i);
     const parsed=match?Number(match[1]):0;
     task.dailyPyq=true;task.pyqTarget=Math.max(0,Math.min(1000,parsed||Number(state.dailyPyqDefaults[subject])||0));task.pyqSolved=0;
@@ -2213,15 +2215,17 @@ function ensureDailyPyqTasks(date){
    }else{
     task={id:uid(),date,subject,kind:'PYQs',title:subject+' PYQs',minutes:0,done:false,priority:'normal',notes:'',dailyPyq:true,pyqTarget:Math.max(0,Math.min(1000,Number(state.dailyPyqDefaults[subject])||0)),pyqSolved:0};
     state.tasks.push(task);
+    changed=true;
    }
   }
-  task.dailyPyq=true;
-  task.pyqTarget=Math.max(0,Math.min(1000,Math.floor(Number(task.pyqTarget)||0)));
-  task.pyqSolved=Math.max(0,Math.min(task.pyqTarget,Math.floor(Number(task.pyqSolved)||0)));
-  task.done=task.pyqTarget>0&&task.pyqSolved>=task.pyqTarget;
-  task.kind='PYQs';
+  const target=Math.max(0,Math.min(1000,Math.floor(Number(task.pyqTarget)||0)));
+  const solved=Math.max(0,Math.min(target,Math.floor(Number(task.pyqSolved)||0)));
+  const done=target>0&&solved>=target;
+  if(task.dailyPyq!==true||Number(task.pyqTarget)!==target||Number(task.pyqSolved)!==solved||task.done!==done||task.kind!=='PYQs'||!Number.isFinite(Number(task.minutes)))changed=true;
+  task.dailyPyq=true;task.pyqTarget=target;task.pyqSolved=solved;task.done=done;task.kind='PYQs';
   task.minutes=Number.isFinite(Number(task.minutes))?Number(task.minutes):0;
  });
+ return changed;
 }
 function renderDailyPyqTracker(date){
  ensureDailyPyqTasks(date);
@@ -2246,7 +2250,7 @@ function renderDailyPyqTracker(date){
  }).join('');
 }
 function renderToday(){
- const date=state.selectedDate||todayKey();ensureDailyPyqTasks(date);
+ const date=state.selectedDate||todayKey();if(ensureDailyPyqTasks(date))save();
  const tasks=state.tasks.filter(t=>t.date===date),done=tasks.filter(t=>t.done).length,planned=tasks.reduce((a,t)=>a+t.minutes,0),tracked=daySeconds(date),earnedM=mins(tracked);
  const today=todayKey(),dayName=fmtDate(date,{weekday:'long'}),relative=date===today?'today':date===addDays(today,1)?'tomorrow':date===addDays(today,-1)?'yesterday':dayName;
  document.getElementById('todayDate').textContent=fmtDate(date,{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase();
@@ -2595,6 +2599,9 @@ function ensureTimerInterval(){
   const el=document.getElementById('timerDigits');if(el)el.textContent=clock(elapsedSession());checkTaskTimeBudget();
   if(now-lastDailyReportRenderAt>15000){lastDailyReportRenderAt=now;renderDailyPerformanceReport()}
   if(now-Number(a.lastPersistAt||0)>15000){a.lastPersistAt=now;storeLocalState()}
+  // Publish a fresh Flow heartbeat to the account backup while a session is
+  // running. The Windows companion uses this to avoid sounding during live Flow.
+  if(now-Number(a.lastCloudHeartbeatSyncAt||0)>60000){a.lastCloudHeartbeatSyncAt=now;scheduleCloudSync()}
  },1000);
 }
 function startFlowBreak(minutes){
