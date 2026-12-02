@@ -2247,7 +2247,7 @@ function renderDailyPyqTracker(date){
 }
 function renderToday(){
  const date=state.selectedDate||todayKey();ensureDailyPyqTasks(date);
- const tasks=state.tasks.filter(t=>t.date===date),done=tasks.filter(t=>t.done).length,planned=tasks.reduce((a,t)=>a+t.minutes,0),tracked=daySeconds(date),earnedM=mins(tracked);
+ const tasks=state.tasks.filter(t=>t.date===date&&(!t.dailyPyq||Number(t.pyqTarget)>0)),done=tasks.filter(t=>t.done).length,planned=tasks.reduce((a,t)=>a+t.minutes,0),tracked=daySeconds(date),earnedM=mins(tracked);
  const today=todayKey(),dayName=fmtDate(date,{weekday:'long'}),relative=date===today?'today':date===addDays(today,1)?'tomorrow':date===addDays(today,-1)?'yesterday':dayName;
  document.getElementById('todayDate').textContent=fmtDate(date,{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase();
  document.getElementById('todayEyebrow').textContent=date===today?'JEE MAIN + ADVANCED · 2027':`PLANNING · ${fmtDate(date,{month:'short',day:'numeric'}).toUpperCase()}`;
@@ -2500,7 +2500,7 @@ function checkFlowSleepGap(){
  return false;
 }
 
-function pendingTodayTasks(){return state.tasks.filter(t=>t.date===todayKey()&&!t.done&&(!t.dailyPyq||Number(t.pyqTarget)>0))}
+function pendingTodayTasks(){return state.tasks.filter(t=>t.date===todayKey()&&(t.dailyPyq?Number(t.pyqTarget)>Math.max(0,Number(t.pyqSolved)||0):!t.done))}
 const ALARM_SOUND_FILES={
  buzzer:'assets/sounds/digital-warning-buzzer.mp3',
  facility:'assets/sounds/facility-alarm.wav'
@@ -2870,7 +2870,7 @@ document.getElementById('revisionForm').addEventListener('submit',e=>{e.preventD
 const taskForm=document.getElementById('addTaskForm');taskForm.elements.minutes.value=state.preferences.defaultTaskMinutes||60;taskForm.addEventListener('submit',e=>{e.preventDefault();const f=new FormData(taskForm),title=String(f.get('title')).trim();if(!title)return;state.tasks.push({id:uid(),date:state.selectedDate||todayKey(),title,subject:f.get('subject'),kind:f.get('kind'),minutes:Math.max(5,Number(f.get('minutes'))||state.preferences.defaultTaskMinutes||60),priority:String(f.get('priority')||'normal'),notes:'',done:false});taskForm.reset();taskForm.elements.minutes.value=state.preferences.defaultTaskMinutes||60;save();renderToday();renderCalendar();renderAccountability();accountabilityTick();toast('Task added.')});
 document.querySelectorAll('[data-date-shift]').forEach(b=>b.addEventListener('click',()=>{state.selectedDate=addDays(todayKey(),Number(b.dataset.dateShift));save();renderToday();renderFlow()}));
 document.getElementById('todayStartCta').addEventListener('click',()=>{const chosen=state.tasks.filter(t=>t.date===(state.selectedDate||todayKey())&&!t.done).sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority))[0];if(chosen)startTimer(chosen.subject,chosen.id,chosen.title);else page('flow')});
-document.getElementById('moveAllBtn').addEventListener('click',()=>{const date=state.selectedDate,next=addDays(date,1),changed=state.tasks.filter(t=>t.date===date&&!t.done).map(t=>({id:t.id,date:t.date}));changed.forEach(x=>{const t=state.tasks.find(y=>y.id===x.id);if(t)t.date=next});save();renderToday();renderCalendar();toast(changed.length+' unfinished task(s) moved.','UNDO',()=>{changed.forEach(x=>{const t=state.tasks.find(y=>y.id===x.id);if(t)t.date=x.date});save();renderToday();renderCalendar();toast('Task dates restored.')})});
+document.getElementById('moveAllBtn').addEventListener('click',()=>{const date=state.selectedDate,next=addDays(date,1),changed=state.tasks.filter(t=>t.date===date&&!t.dailyPyq&&!t.done).map(t=>({id:t.id,date:t.date}));changed.forEach(x=>{const t=state.tasks.find(y=>y.id===x.id);if(t)t.date=next});save();renderToday();renderCalendar();toast(changed.length+' unfinished task(s) moved.','UNDO',()=>{changed.forEach(x=>{const t=state.tasks.find(y=>y.id===x.id);if(t)t.date=x.date});save();renderToday();renderCalendar();toast('Task dates restored.')})});
 document.body.addEventListener('click',e=>{
  const b=e.target.closest('button,[data-answer],[data-cal-date]');if(!b)return;
  if(b.dataset.pyqStep!==undefined){const date=b.dataset.pyqDate,subject=b.dataset.pyqSubject,task=state.tasks.find(item=>item.date===date&&item.dailyPyq&&item.subject===subject);if(task){const step=Number(b.dataset.pyqStep)||0;task.pyqSolved=Math.max(0,Math.min(Number(task.pyqTarget)||0,(Number(task.pyqSolved)||0)+step));task.done=Number(task.pyqTarget)>0&&task.pyqSolved>=Number(task.pyqTarget);save();renderToday();renderCalendar();renderAccountability();accountabilityTick()}}
