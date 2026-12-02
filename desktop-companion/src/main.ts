@@ -4,7 +4,7 @@ import { listen } from '@tauri-apps/api/event';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart';
 
-type Task = { id: string; title: string; subject: string; minutes: number; kind: string; priority: string; daily_pyq?: boolean; pyq_target?: number; pyq_solved?: number };
+type Task = { id: string; title: string; subject: string; minutes: number; kind: string; priority: string; daily_pyq?: boolean; pyq_target?: number; pyq_solved?: number; original_date?: string | null };
 type AlarmEvent = { tasks: Task[]; pending_count: number; test?: boolean; late_day_pyq?: boolean; remaining_pyq_questions?: number };
 type SyncEvent = { connected: boolean; pending_count: number; next_at?: string | null; active_flow: boolean; late_day_pyq?: boolean; remaining_pyq_questions?: number; backup_updated_at?: string | null; synced_at: string };
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -26,7 +26,8 @@ function setConnected(connected: boolean) {
 function renderTask(task?: Task) {
   const title = task?.title || 'No unfinished task is scheduled for today.';
   const pyqMeta = task?.daily_pyq ? `${task.pyq_solved || 0}/${task.pyq_target || 0} PYQs solved` : '';
-  const meta = task ? [task.subject, pyqMeta, task.minutes ? task.minutes + ' min' : '', task.priority].filter(Boolean).join(' · ') : 'Your task list is synced from the tracker backup.';
+  const overdueMeta = task?.original_date ? 'Carried from ' + new Date(task.original_date + 'T00:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
+  const meta = task ? [task.subject, pyqMeta, overdueMeta, task.minutes ? task.minutes + ' min' : '', task.priority].filter(Boolean).join(' · ') : 'Your task list is synced from the tracker backup.';
   el<HTMLElement>('nextTaskTitle').textContent = title;
   el<HTMLElement>('nextTaskMeta').textContent = meta || 'Open JEE Tracker to choose a task.';
   el<HTMLElement>('alarmTaskTitle').textContent = title;
