@@ -4,9 +4,9 @@ import { listen } from '@tauri-apps/api/event';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart';
 
-type Task = { id: string; title: string; subject: string; minutes: number; kind: string; priority: string };
-type AlarmEvent = { tasks: Task[]; pending_count: number; test?: boolean };
-type SyncEvent = { connected: boolean; pending_count: number; next_at?: string | null; active_flow: boolean; synced_at: string };
+type Task = { id: string; title: string; subject: string; minutes: number; kind: string; priority: string; daily_pyq?: boolean; pyq_target?: number; pyq_solved?: number };
+type AlarmEvent = { tasks: Task[]; pending_count: number; test?: boolean; late_day_pyq?: boolean; remaining_pyq_questions?: number };
+type SyncEvent = { connected: boolean; pending_count: number; next_at?: string | null; active_flow: boolean; late_day_pyq?: boolean; remaining_pyq_questions?: number; backup_updated_at?: string | null; synced_at: string };
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pairButton = el<HTMLButtonElement>('pairButton');
 const pairInput = el<HTMLInputElement>('pairCode');
@@ -25,7 +25,8 @@ function setConnected(connected: boolean) {
 }
 function renderTask(task?: Task) {
   const title = task?.title || 'No unfinished task is scheduled for today.';
-  const meta = task ? [task.subject, task.minutes ? task.minutes + ' min' : '', task.priority].filter(Boolean).join(' · ') : 'Your task list is synced from the tracker backup.';
+  const pyqMeta = task?.daily_pyq ? `${task.pyq_solved || 0}/${task.pyq_target || 0} PYQs solved` : '';
+  const meta = task ? [task.subject, pyqMeta, task.minutes ? task.minutes + ' min' : '', task.priority].filter(Boolean).join(' · ') : 'Your task list is synced from the tracker backup.';
   el<HTMLElement>('nextTaskTitle').textContent = title;
   el<HTMLElement>('nextTaskMeta').textContent = meta || 'Open JEE Tracker to choose a task.';
   el<HTMLElement>('alarmTaskTitle').textContent = title;
@@ -34,9 +35,10 @@ function renderTask(task?: Task) {
 function showAlarm(payload: AlarmEvent) {
   isTestAlarm = !!payload.test;
   renderTask(payload.tasks?.[0]);
-  el<HTMLElement>('alarmTitle').textContent = isTestAlarm ? 'This is your desktop alarm test.' : 'Your next study block is waiting.';
-  el<HTMLElement>('alarmDescription').textContent = isTestAlarm ? 'The Windows companion can play sound while your browser is closed.' : (payload.pending_count || 0) + ' unfinished task(s). Choose what happens next.';
-  el<HTMLElement>('alarmTime').textContent = isTestAlarm ? 'TEST ALARM' : 'TIME TO GET BACK TO STUDY';
+  const latePyq = !!payload.late_day_pyq && Number(payload.remaining_pyq_questions) > 0;
+  el<HTMLElement>('alarmTitle').textContent = isTestAlarm ? 'This is your desktop alarm test.' : latePyq ? 'Your daily PYQ target is still unfinished.' : 'Your next study block is waiting.';
+  el<HTMLElement>('alarmDescription').textContent = isTestAlarm ? 'The Windows companion can play sound while your browser is closed.' : latePyq ? `${payload.remaining_pyq_questions} PYQs remain today. Evening catch-up reminders repeat every 15 minutes until you meet the target.` : (payload.pending_count || 0) + ' unfinished task(s). Choose what happens next.';
+  el<HTMLElement>('alarmTime').textContent = isTestAlarm ? 'TEST ALARM' : latePyq ? 'EVENING PYQ CATCH-UP' : 'TIME TO GET BACK TO STUDY';
   alarmCard.hidden = false;
 }
 function hideAlarm() { alarmCard.hidden = true; }
@@ -98,8 +100,11 @@ listen<SyncEvent>('companion-sync', event => {
     setConnected(true);
     el<HTMLElement>('pendingCount').textContent = String(sync.pending_count);
     el<HTMLElement>('nextReminder').textContent = sync.next_at ? new Date(sync.next_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not scheduled';
-    el<HTMLElement>('lastSync').textContent = new Date(sync.synced_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    el<HTMLElement>('syncStatus').textContent = sync.active_flow ? 'Flow is active — background reminders are suppressed.' : 'Connected. Watching for the next accountability reminder.';
+    const backupTime = sync.backup_updated_at ? new Date(sync.backup_updated_at) : null;
+    const backupAge = backupTime && !Number.isNaN(backupTime.getTime()) ? Math.max(0, Date.now() - backupTime.getTime()) : null;
+    el<HTMLElement>('lastSync').textContent = backupAge === null ? 'NO BACKUP' : backupAge < 60000 ? 'DATA <1M' : 'DATA ' + Math.floor(backupAge / 60000) + 'M';
+    const staleBackup = backupAge !== null && backupAge > 10 * 60 * 1000;
+    el<HTMLElement>('syncStatus').textContent = sync.active_flow ? 'Flow is running — background reminders are paused.' : sync.late_day_pyq && (sync.remaining_pyq_questions || 0) > 0 ? `EVENING PYQ CATCH-UP · ${sync.remaining_pyq_questions} questions remain · checks every 15 min.` : staleBackup ? 'Connected, but the cloud task backup is over 10 minutes old. Open JEE Tracker once to sync your latest edits.' : 'Connected. Checking tasks online every 10 seconds; missed alarms are replayed when this PC reconnects.';
   } else {
     el<HTMLElement>('syncStatus').textContent = 'Offline or not connected. The companion will retry automatically.';
   }
