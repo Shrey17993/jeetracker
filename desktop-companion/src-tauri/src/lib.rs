@@ -33,6 +33,14 @@ struct Task {
     minutes: u32,
     kind: String,
     priority: String,
+    #[serde(default)]
+    daily_pyq: bool,
+    #[serde(default)]
+    pyq_target: u32,
+    #[serde(default)]
+    pyq_solved: u32,
+    #[serde(default)]
+    original_date: Option<String>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -44,17 +52,31 @@ struct Schedule {
     last_sent_at: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct DesktopStateResponse {
     ok: bool,
     schedule: Option<Schedule>,
     tasks: Vec<Task>,
     active_flow: bool,
+    #[serde(default)]
+    missed_alarm: bool,
+    #[serde(default)]
+    late_day_pyq: bool,
+    #[serde(default)]
+    remaining_pyq_questions: u32,
+    #[serde(default)]
+    backup_updated_at: Option<String>,
     device_name: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
-struct AlarmEvent { tasks: Vec<Task>, pending_count: u32, test: bool }
+struct AlarmEvent {
+    tasks: Vec<Task>,
+    pending_count: u32,
+    test: bool,
+    late_day_pyq: bool,
+    remaining_pyq_questions: u32,
+}
 
 #[derive(Serialize, Clone)]
 struct SyncEvent {
@@ -62,6 +84,9 @@ struct SyncEvent {
     pending_count: u32,
     next_at: Option<String>,
     active_flow: bool,
+    late_day_pyq: bool,
+    remaining_pyq_questions: u32,
+    backup_updated_at: Option<String>,
     synced_at: String,
 }
 
@@ -239,7 +264,7 @@ fn stop_alarm_audio(state: &CompanionState) {
 
 fn emit_test_alarm(app: &AppHandle) {
     show_window(app, true);
-    let _ = app.emit("alarm-fired", AlarmEvent { tasks: Vec::new(), pending_count: 0, test: true });
+    let _ = app.emit("alarm-fired", AlarmEvent { tasks: Vec::new(), pending_count: 0, test: true, late_day_pyq: false, remaining_pyq_questions: 0 });
 }
 
 #[tauri::command]
@@ -268,11 +293,71 @@ async fn claim_device(code: String, device_name: String, state: State<'_, Compan
 #[tauri::command]
 fn connection_status() -> bool { read_device_token().is_some() }
 
+async fn fetch_desktop_snapshot(state: &CompanionState, token: &str) -> Result<DesktopStateResponse, String> {
+    let local_now = Local::now();
+    let date_key = local_now.format("%Y-%m-%d").to_string();
+    let local_time = local_now.format("%H:%M").to_string();
+    let value = post_action(state, token, json!({
+        "action":"desktop_state",
+        "date_key":date_key,
+        "local_time":local_time
+    })).await?;
+    serde_json::from_value::<DesktopStateResponse>(value)
+        .map_err(|error| format!("The tracker returned an invalid desktop status: {error}"))
+}
+
+fn handle_desktop_snapshot(app: &AppHandle, state: &CompanionState, snapshot: DesktopStateResponse) {
+    if !snapshot.ok { return; }
+    let schedule = snapshot.schedule.clone();
+    let pending_count = schedule.as_ref().map(|s| s.pending_count).unwrap_or(0);
+    let next_at = schedule.as_ref().and_then(|s| s.next_at.clone());
+    let active_flow = snapshot.active_flow || schedule.as_ref().map(|s| s.suppressed).unwrap_or(false);
+    let mut should_ring = snapshot.missed_alarm;
+
+    if let Some(sent_at) = schedule.as_ref().and_then(|s| s.last_sent_at.clone()) {
+        if let Ok(mut last_seen) = state.last_seen_sent_at.lock() {
+            match last_seen.as_ref() {
+                None => { *last_seen = Some(sent_at.clone()); }
+                Some(previous) if previous != &sent_at => {
+                    *last_seen = Some(sent_at);
+                    should_ring = true;
+                }
+                _ => {}
+            }
+        }
+    }
+
+    let enabled = schedule.as_ref().map(|s| s.enabled && !s.suppressed).unwrap_or(false);
+    if should_ring && enabled && pending_count > 0 && !active_flow {
+        if start_alarm_audio(state).is_ok() {
+            show_window(app, true);
+            let _ = app.emit("alarm-fired", AlarmEvent {
+                tasks: snapshot.tasks.clone(),
+                pending_count,
+                test: false,
+                late_day_pyq: snapshot.late_day_pyq,
+                remaining_pyq_questions: snapshot.remaining_pyq_questions,
+            });
+        }
+    }
+
+    let _ = app.emit("companion-sync", SyncEvent {
+        connected: true,
+        pending_count,
+        next_at,
+        active_flow,
+        late_day_pyq: snapshot.late_day_pyq,
+        remaining_pyq_questions: snapshot.remaining_pyq_questions,
+        backup_updated_at: snapshot.backup_updated_at,
+        synced_at: Local::now().to_rfc3339(),
+    });
+}
+
 #[tauri::command]
-async fn sync_now(state: State<'_, CompanionState>) -> Result<(), String> {
+async fn sync_now(app: AppHandle, state: State<'_, CompanionState>) -> Result<(), String> {
     let token = read_device_token().ok_or("This desktop is not connected yet.")?;
-    let date_key = Local::now().format("%Y-%m-%d").to_string();
-    let _ = post_action(&state, &token, json!({"action":"desktop_state","date_key":date_key})).await?;
+    let snapshot = fetch_desktop_snapshot(&state, &token).await?;
+    handle_desktop_snapshot(&app, &state, snapshot);
     Ok(())
 }
 
@@ -319,45 +404,17 @@ fn start_poller(app: AppHandle) {
             let Some(token) = read_device_token() else {
                 let _ = app.emit("companion-sync", SyncEvent {
                     connected:false, pending_count:0, next_at:None, active_flow:false,
+                    late_day_pyq:false, remaining_pyq_questions:0, backup_updated_at:None,
                     synced_at:Local::now().to_rfc3339()
                 });
                 continue;
             };
-            let date_key = Local::now().format("%Y-%m-%d").to_string();
-            let response = post_action(&state, &token, json!({"action":"desktop_state","date_key":date_key})).await;
-            match response {
-                Ok(value) => {
-                    let Ok(snapshot) = serde_json::from_value::<DesktopStateResponse>(value) else { continue; };
-                    if !snapshot.ok { continue; }
-                    let schedule = snapshot.schedule;
-                    let pending_count = schedule.as_ref().map(|s| s.pending_count).unwrap_or(0);
-                    let next_at = schedule.as_ref().and_then(|s| s.next_at.clone());
-                    let active_flow = snapshot.active_flow || schedule.as_ref().map(|s| s.suppressed).unwrap_or(false);
-                    if let Some(sent_at) = schedule.as_ref().and_then(|s| s.last_sent_at.clone()) {
-                        let should_ring = if let Ok(mut last_seen) = state.last_seen_sent_at.lock() {
-                            match last_seen.as_ref() {
-                                None => { *last_seen = Some(sent_at.clone()); false }
-                                Some(previous) if previous != &sent_at => { *last_seen = Some(sent_at.clone()); true }
-                                _ => false,
-                            }
-                        } else { false };
-                        let enabled = schedule.as_ref().map(|s| s.enabled && !s.suppressed).unwrap_or(false);
-                        if should_ring && enabled {
-                            let _ = start_alarm_audio(&state);
-                            show_window(&app, true);
-                            let _ = app.emit("alarm-fired", AlarmEvent {
-                                tasks:snapshot.tasks.clone(), pending_count, test:false
-                            });
-                        }
-                    }
-                    let _ = app.emit("companion-sync", SyncEvent {
-                        connected:true, pending_count, next_at, active_flow,
-                        synced_at:Local::now().to_rfc3339()
-                    });
-                }
+            match fetch_desktop_snapshot(&state, &token).await {
+                Ok(snapshot) => handle_desktop_snapshot(&app, &state, snapshot),
                 Err(_) => {
                     let _ = app.emit("companion-sync", SyncEvent {
                         connected:true, pending_count:0, next_at:None, active_flow:false,
+                        late_day_pyq:false, remaining_pyq_questions:0, backup_updated_at:None,
                         synced_at:Local::now().to_rfc3339()
                     });
                 }

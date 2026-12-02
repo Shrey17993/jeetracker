@@ -1879,8 +1879,9 @@ footer{color:#858b95}
    </div>
    <div class="background-push-panel" id="desktopCompanionPanel">
     <div class="background-push-heading"><strong>Windows desktop accountability alarm</strong><span class="background-push-badge">DESKTOP APP</span></div>
-    <p>Connect the Windows companion to run a repeating alarm outside Chrome and Brave. It can open an alarm window, play a persistent sound, and let you start, snooze or skip a reminder. It does not edit tasks or start Flow automatically.</p>
-    <p><a href="https://github.com/Shrey17993/jeetracker/actions/workflows/build-desktop-companion.yml" target="_blank" rel="noopener noreferrer">OPEN WINDOWS INSTALLER BUILDS ↗</a> <span class="subtle">Download the .exe from the latest successful workflow run.</span></p>
+    <p>Connect the Windows companion to run a repeating alarm outside Chrome and Brave. It checks your account when Windows starts and every 10 seconds, catches up alarms missed while the PC was off, and plays a persistent sound when tasks remain unfinished and Flow is not running. After 6:00 PM, unfinished daily PYQs trigger 15-minute catch-up alarms. It does not edit tasks or start Flow automatically.</p>
+    <p><a href="https://github.com/Shrey17993/jeetracker/actions/workflows/build-desktop-companion.yml" target="_blank" rel="noopener noreferrer">OPEN WINDOWS INSTALLER BUILDS ↗</a> <span class="subtle">Install the latest 0.2.0 .exe and keep “Launch when Windows starts” enabled.</span></p>
+    <div class="settings-help">CLOUD REQUIREMENT · Connect Google account backup on this tracker and keep recent changes synced. The companion reads the latest cloud backup to detect unfinished tasks and live Flow. While Flow runs, its heartbeat syncs about once a minute. If the cloud backup is stale or unavailable, the companion cannot know about edits that exist only in a closed browser.</div>
     <div class="background-push-actions">
      <button class="primary" id="desktopPairButton" type="button">GENERATE DESKTOP PAIRING CODE</button>
     </div>
@@ -2200,28 +2201,34 @@ Object.entries(oldMustDoToNew).forEach(([oldKey,newKey])=>{if(state.mustDo?.[old
 function mustDoById(id){return mustDo.find(x=>x.id===id)||null}
 
 function ensureDailyPyqTasks(date){
+ let changed=false;
  state.dailyPyqDefaults={Physics:0,Chemistry:0,Maths:0,...(state.dailyPyqDefaults||{})};
  ['Physics','Maths','Chemistry'].forEach(subject=>{
   let task=state.tasks.find(item=>item.date===date&&item.dailyPyq===true&&item.subject===subject);
   if(!task){
    task=state.tasks.find(item=>item.date===date&&!item.dailyPyq&&item.kind==='PYQs'&&item.subject===subject);
    if(task){
+    changed=true;
     const match=String(task.title||'').match(/\b(\d{1,4})\s*PYQs?\b/i);
     const parsed=match?Number(match[1]):0;
     task.dailyPyq=true;task.pyqTarget=Math.max(0,Math.min(1000,parsed||Number(state.dailyPyqDefaults[subject])||0));task.pyqSolved=0;
     if(task.pyqTarget>0&&date>=todayKey())state.dailyPyqDefaults[subject]=task.pyqTarget;
    }else{
+    // Do not fabricate a new target when someone is only reviewing a past day.
+    if(date<todayKey())return;
     task={id:uid(),date,subject,kind:'PYQs',title:subject+' PYQs',minutes:0,done:false,priority:'normal',notes:'',dailyPyq:true,pyqTarget:Math.max(0,Math.min(1000,Number(state.dailyPyqDefaults[subject])||0)),pyqSolved:0};
     state.tasks.push(task);
+    changed=true;
    }
   }
-  task.dailyPyq=true;
-  task.pyqTarget=Math.max(0,Math.min(1000,Math.floor(Number(task.pyqTarget)||0)));
-  task.pyqSolved=Math.max(0,Math.min(task.pyqTarget,Math.floor(Number(task.pyqSolved)||0)));
-  task.done=task.pyqTarget>0&&task.pyqSolved>=task.pyqTarget;
-  task.kind='PYQs';
+  const target=Math.max(0,Math.min(1000,Math.floor(Number(task.pyqTarget)||0)));
+  const solved=Math.max(0,Math.min(target,Math.floor(Number(task.pyqSolved)||0)));
+  const done=target>0&&solved>=target;
+  if(task.dailyPyq!==true||Number(task.pyqTarget)!==target||Number(task.pyqSolved)!==solved||task.done!==done||task.kind!=='PYQs'||!Number.isFinite(Number(task.minutes)))changed=true;
+  task.dailyPyq=true;task.pyqTarget=target;task.pyqSolved=solved;task.done=done;task.kind='PYQs';
   task.minutes=Number.isFinite(Number(task.minutes))?Number(task.minutes):0;
  });
+ return changed;
 }
 function renderDailyPyqTracker(date){
  ensureDailyPyqTasks(date);
@@ -2246,7 +2253,7 @@ function renderDailyPyqTracker(date){
  }).join('');
 }
 function renderToday(){
- const date=state.selectedDate||todayKey();ensureDailyPyqTasks(date);
+ const date=state.selectedDate||todayKey();if(ensureDailyPyqTasks(date))save();
  const tasks=state.tasks.filter(t=>t.date===date),done=tasks.filter(t=>t.done).length,planned=tasks.reduce((a,t)=>a+t.minutes,0),tracked=daySeconds(date),earnedM=mins(tracked);
  const today=todayKey(),dayName=fmtDate(date,{weekday:'long'}),relative=date===today?'today':date===addDays(today,1)?'tomorrow':date===addDays(today,-1)?'yesterday':dayName;
  document.getElementById('todayDate').textContent=fmtDate(date,{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase();
@@ -2500,6 +2507,9 @@ function checkFlowSleepGap(){
  return false;
 }
 
+function pendingDailyPyqTasks(date=todayKey()){return state.tasks.filter(t=>t.date===date&&t.dailyPyq===true&&Number(t.pyqTarget)>0&&!t.done&&Number(t.pyqSolved)<Number(t.pyqTarget))}
+function pendingDailyPyqQuestions(date=todayKey()){return pendingDailyPyqTasks(date).reduce((sum,t)=>sum+Math.max(0,Number(t.pyqTarget||0)-Number(t.pyqSolved||0)),0)}
+function flowSuppressesAccountability(){return state.activeSession?.status==='running'||Number(state.breakTimer?.endsAt||0)>Date.now()}
 function pendingTodayTasks(){return state.tasks.filter(t=>t.date===todayKey()&&!t.done&&(!t.dailyPyq||Number(t.pyqTarget)>0))}
 const ALARM_SOUND_FILES={
  buzzer:'assets/sounds/digital-warning-buzzer.mp3',
@@ -2533,36 +2543,39 @@ function renderAccountability(){
  const cfg=state.accountability||{enabled:false,intervalMinutes:30,nextAt:null},enabled=document.getElementById('accountabilityEnabled'),interval=document.getElementById('accountabilityInterval'),status=document.getElementById('accountabilityStatus');
  if(!enabled||!interval||!status)return;
  enabled.checked=!!cfg.enabled;interval.value=String(cfg.intervalMinutes||30);
- const pending=pendingTodayTasks();
+ const pending=pendingTodayTasks(),pyqQuestions=pendingDailyPyqQuestions(),lateDay=pyqQuestions>0&&new Date().getHours()>=18;
  if(!cfg.enabled)status.textContent='Disabled. Turn it on to get nudged while today’s tasks remain unfinished.';
  else if(!pending.length)status.textContent='All of today’s tasks are marked complete. No alarm needed.';
- else if(state.activeSession)status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open. Reminders are suspended during your Flow session and breaks.`;
+ else if(flowSuppressesAccountability())status.textContent='Flow is running or a break is active. Background reminders resume when it stops.';
+ else if(lateDay)status.textContent='EVENING PYQ CATCH-UP · '+pyqQuestions+' questions remain · reminders every 15 minutes until the daily target is met.';
  else if(!cfg.nextAt)status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open. First reminder in ${cfg.intervalMinutes} minutes.`;
  else {const remaining=Math.max(0,Math.ceil((cfg.nextAt-Date.now())/60000));status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open · next sound in ${remaining} min. Reminders stop when all today’s tasks are done.`}
 }
 function accountabilityTick(){
  ensureDayRollover();
  const cfg=state.accountability;if(!cfg||!cfg.enabled)return;
- const pending=pendingTodayTasks(),now=Date.now(),delay=(Number(cfg.intervalMinutes)||30)*60000;
+ const pending=pendingTodayTasks(),pyqQuestions=pendingDailyPyqQuestions(),now=Date.now(),lateDay=pyqQuestions>0&&new Date(now).getHours()>=18;
+ const configuredInterval=Math.max(5,Math.min(180,Number(cfg.intervalMinutes)||30)),interval=lateDay?Math.min(configuredInterval,15):configuredInterval,delay=interval*60000;
  if(!pending.length){if(cfg.nextAt){cfg.nextAt=null;save();renderAccountability()}return}
- if(state.activeSession){if(cfg.nextAt&&cfg.nextAt<=now){cfg.nextAt=now+delay;save();renderAccountability()}return}
+ if(flowSuppressesAccountability()){if(cfg.nextAt&&cfg.nextAt<=now){cfg.nextAt=now+delay;save();renderAccountability()}return}
  if(!cfg.nextAt){cfg.nextAt=now+delay;save();renderAccountability();return}
+ if(lateDay&&cfg.nextAt>now+delay){cfg.nextAt=now+delay;save();renderAccountability();return}
+ const reminderText=lateDay?`EVENING PYQ CATCH-UP · ${pyqQuestions} questions remain across ${pendingDailyPyqTasks().length} subject task(s). Start now.`:`ACCOUNTABILITY CHECK · ${pending.length} task${pending.length===1?'':'s'} still unfinished. Pick one and start.`;
  if(now>=cfg.nextAt){
   if(cloudPushSubscriptionCount>0){
-   // A subscribed browser receives the server push. A browser without its
-   // own subscription still gets its normal in-tab sound, but must not advance
-   // the account-wide next_at before the server has delivered to other devices.
+   // Server push and the Windows companion own delivery for subscribed devices.
+   // A browser without a local push subscription still receives an in-tab sound.
    if(!backgroundPushThisDeviceEnabled){
     const dueMarker=String(cfg.nextAt),markerKey='jee2027-local-accountability-alert-v1';
     let lastMarker='';try{lastMarker=localStorage.getItem(markerKey)||''}catch(e){}
     if(lastMarker!==dueMarker){
      try{localStorage.setItem(markerKey,dueMarker)}catch(e){}
-     playAlarmSound();toast(`ACCOUNTABILITY CHECK · ${pending.length} task${pending.length===1?'':'s'} still unfinished. Pick one and start.`);
+     playAlarmSound();toast(reminderText);
     }
    }
    renderAccountability();return;
   }
-  cfg.lastAlertAt=now;cfg.nextAt=now+delay;save();playAlarmSound();toast(`ACCOUNTABILITY CHECK · ${pending.length} task${pending.length===1?'':'s'} still unfinished. Pick one and start.`);renderAccountability()
+  cfg.lastAlertAt=now;cfg.nextAt=now+delay;save();playAlarmSound();toast(reminderText);renderAccountability()
  }
 }
 function checkTaskTimeBudget(){
@@ -2589,6 +2602,9 @@ function ensureTimerInterval(){
   const el=document.getElementById('timerDigits');if(el)el.textContent=clock(elapsedSession());checkTaskTimeBudget();
   if(now-lastDailyReportRenderAt>15000){lastDailyReportRenderAt=now;renderDailyPerformanceReport()}
   if(now-Number(a.lastPersistAt||0)>15000){a.lastPersistAt=now;storeLocalState()}
+  // Publish a fresh Flow heartbeat to the account backup while a session is
+  // running. The Windows companion uses this to avoid sounding during live Flow.
+  if(now-Number(a.lastCloudHeartbeatSyncAt||0)>60000){a.lastCloudHeartbeatSyncAt=now;scheduleCloudSync()}
  },1000);
 }
 function startFlowBreak(minutes){
@@ -3211,11 +3227,14 @@ async function loadDesktopCompanionDevices(){
 
 async function syncBackgroundAlarmSchedule(){
  if(!cloudUser||!cloudClient||!cloudReady||cloudNeedsChoice||cloudConflict||cloudSuppressAutosave)return;
- const cfg=state.accountability||{enabled:false,intervalMinutes:30,nextAt:null};
- const interval=Math.max(5,Math.min(180,Number(cfg.intervalMinutes)||30));
+ const cfg=state.accountability||{enabled:false,intervalMinutes:30,nextAt:null},now=Date.now();
+ const configuredInterval=Math.max(5,Math.min(180,Number(cfg.intervalMinutes)||30));
+ const pyqQuestions=pendingDailyPyqQuestions(),lateDay=pyqQuestions>0&&new Date(now).getHours()>=18;
+ const interval=lateDay?Math.min(configuredInterval,15):configuredInterval;
  const pending=cfg.enabled?pendingTodayTasks().length:0;
- const suppressed=!!state.activeSession||!!(state.breakTimer?.endsAt>Date.now());
- const nextAt=cfg.enabled&&pending>0?(Number(cfg.nextAt)>Date.now()?new Date(Number(cfg.nextAt)).toISOString():new Date(Date.now()+interval*60000).toISOString()):null;
+ const suppressed=flowSuppressesAccountability();
+ let nextAt=null;
+ if(cfg.enabled&&pending>0){const desired=now+interval*60000,current=Number(cfg.nextAt)||0;nextAt=new Date(current>now?(lateDay?Math.min(current,desired):current):desired).toISOString()}
  try{
   const result=await pushAction('schedule',{enabled:!!cfg.enabled,interval_minutes:interval,pending_count:pending,suppressed,next_at:nextAt});
   cloudPushSubscriptionCount=Number(result.subscriptionCount)||0;
