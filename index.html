@@ -1032,6 +1032,43 @@ main {
 .flow-background-badge.is-paused{border-color:rgba(243,179,62,.28);background:rgba(243,179,62,.06);color:var(--amber)}
 .flow-background-badge.is-paused .flow-background-dot{background:var(--amber);box-shadow:0 0 0 4px rgba(243,179,62,.10)}
 @media(max-width:640px){.flow-background-badge{width:100%;border-radius:12px;justify-content:flex-start;text-align:left}.flow-background-badge small{flex-basis:100%;padding-left:15px}}
+
+/* Daily performance report */
+.daily-report-panel{margin-top:16px}
+.daily-report-badge{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--mint);font:800 11px ui-monospace,monospace;letter-spacing:1px;white-space:nowrap}
+.daily-report-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.daily-report-stat{border:1px solid rgba(255,255,255,.075);border-radius:12px;background:rgba(255,255,255,.018);padding:13px 14px;min-width:0}
+.daily-report-stat span{display:block;color:var(--muted);font:800 11px ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase}
+.daily-report-stat strong{display:block;margin-top:7px;font:600 23px Georgia,serif;letter-spacing:-.3px;overflow-wrap:anywhere}
+.daily-report-stat small{display:block;margin-top:3px;color:var(--muted);font-size:12px}
+.daily-report-progress{margin-top:17px;padding:13px 0 16px;border-bottom:1px solid var(--line)}
+.daily-report-progress>div:first-child{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font:800 11px ui-monospace,monospace;letter-spacing:1px}
+.daily-report-progress strong{color:var(--text)}
+.daily-report-goal-track{height:7px;border-radius:20px;background:#303137;overflow:hidden;margin-top:9px}
+.daily-report-goal-track span{display:block;height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,var(--mint),var(--amber));transition:width .25s}
+.daily-report-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:24px;margin-top:18px}
+.daily-report-subhead{margin-bottom:12px}
+.daily-subject-row{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.daily-subject-row:last-child{border-bottom:0}
+.daily-subject-top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:7px;font-size:13px}
+.daily-subject-top b{font-weight:700}
+.daily-subject-top span{color:var(--muted);font:11px ui-monospace,monospace;text-align:right}
+.daily-subject-bars{display:grid;gap:4px}
+.daily-subject-track{height:5px;background:#303137;border-radius:10px;overflow:hidden}
+.daily-subject-track span{display:block;height:100%;border-radius:10px}
+.daily-subject-track.planned span{background:#777e89}
+.daily-subject-track.actual span{background:var(--mint)}
+.daily-bars-legend{display:flex;gap:15px;margin-top:10px;color:var(--muted);font:11px ui-monospace,monospace}
+.daily-bars-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#777e89}
+.daily-bars-legend .actual-dot{background:var(--mint)}
+.daily-outcome-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.daily-outcome{border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.018);border-radius:10px;padding:11px 9px}
+.daily-outcome strong{display:block;font:600 22px Georgia,serif}
+.daily-outcome span{display:block;color:var(--muted);font:10px ui-monospace,monospace;letter-spacing:.6px;text-transform:uppercase;margin-top:2px}
+.daily-report-insight{margin:12px 0 0;color:var(--muted);font-size:12.5px;line-height:1.6}
+@media(max-width:800px){.daily-report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-report-grid{grid-template-columns:1fr;gap:17px}}
+@media(max-width:440px){.daily-report-stat{padding:11px}.daily-report-stat strong{font-size:20px}.daily-report-badge{font-size:10px;padding:6px 8px}.daily-subject-top{align-items:flex-start;flex-direction:column;gap:3px}.daily-outcome span{font-size:9px}}
+
 </style>
 
 <style id="experience-polish-v3">
@@ -1452,6 +1489,22 @@ footer{color:#858b95}
 <div class="week-overview">
 <section class="panel"><div class="panel-head"><div><h2>Last 7 days</h2><p>Tracked study time by day</p></div><span class="tiny" id="weekAverage">0H / DAY</span></div><div class="week-bars" id="weekBars"></div></section>
 </div>
+
+<section class="panel daily-report-panel" id="dailyPerformanceReport" aria-labelledby="dailyReportTitle">
+ <div class="panel-head">
+  <div><div class="tiny">DAILY REVIEW</div><h2 id="dailyReportTitle">Daily performance report</h2><p id="dailyReportDate">A live summary of the selected study day.</p></div>
+  <span class="daily-report-badge" id="dailyReportBadge">IN PROGRESS</span>
+ </div>
+ <div class="daily-report-kpis" id="dailyReportStats"></div>
+ <div class="daily-report-progress">
+  <div><span>DAILY GOAL</span><strong id="dailyReportGoalLabel">0%</strong></div>
+  <div class="daily-report-goal-track"><span id="dailyReportGoalBar"></span></div>
+ </div>
+ <div class="daily-report-grid">
+  <div><div class="tiny daily-report-subhead">SUBJECT PERFORMANCE</div><div id="dailyReportSubjects"></div></div>
+  <div><div class="tiny daily-report-subhead">TASK OUTCOME</div><div id="dailyReportTasks"></div><p class="daily-report-insight" id="dailyReportInsight"></p></div>
+ </div>
+</section>
 </section>
 <section class="page" id="page-roadmap">
 <div class="roadmap-hero">
@@ -1933,7 +1986,7 @@ const hhmm=(m)=>`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`;
 const clock=(sec)=>{sec=Math.max(0,Math.floor(sec));return `${String(Math.floor(sec/3600)).padStart(2,'0')}:${String(Math.floor(sec%3600/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`};
 const escapeHtml=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const defaultState=()=>({
-  version:1,goalHours:7.5,selectedDate:todayKey(),flowLogDate:todayKey(),preferences:{dailyGoalHours:7.5,defaultTaskMinutes:60,revisionIntervals:[1,3,7,14],accent:'amber',compactMode:false,hideCompletedTasks:false,taskSort:'manual',taskAlarm:true,alarmVolume:70,alarmSound:'classic',autoPauseMinutes:2,backupReminderDays:7,revisionFilter:'all'},questionProgress:{},revisionPlans:[],breakTimer:null,accountability:{enabled:true,intervalMinutes:30,nextAt:null,lastAlertAt:null},tasks:[
+  version:1,goalHours:7.5,selectedDate:todayKey(),flowLogDate:todayKey(),dayRolloverKey:todayKey(),preferences:{dailyGoalHours:7.5,defaultTaskMinutes:60,revisionIntervals:[1,3,7,14],accent:'amber',compactMode:false,hideCompletedTasks:false,taskSort:'manual',taskAlarm:true,alarmVolume:70,alarmSound:'classic',autoPauseMinutes:2,backupReminderDays:7,revisionFilter:'all'},questionProgress:{},revisionPlans:[],breakTimer:null,accountability:{enabled:true,intervalMinutes:30,nextAt:null,lastAlertAt:null},tasks:[
     {id:uid(),date:todayKey(),subject:'Physics',kind:'PYQs',title:'Ray Optics — formula recall + 25 PYQs',minutes:120,done:false},
     {id:uid(),date:todayKey(),subject:'Chemistry',kind:'Revision',title:'GOC reaction map — closed-book recall',minutes:60,done:false},
     {id:uid(),date:todayKey(),subject:'Maths',kind:'Plain task',title:'Definite Integration — 20 mixed questions',minutes:90,done:false},
@@ -1942,7 +1995,7 @@ const defaultState=()=>({
   ],logs:[],activeSession:null,syllabus:{},challenge:{},mustDo:{},roadmap:{},tests:[],practice:{started:false,submitted:false,current:0,answers:{},marked:[],endAt:null,startedAt:null},monthCursor:{year:new Date().getFullYear(),month:new Date().getMonth()}
 });
 let state=defaultState(),storageAvailable=false;
-try{const saved=JSON.parse(localStorage.getItem(STORE_KEY));if(saved&&saved.version===1)state={...defaultState(),...saved};sanitizeLocalData(state);localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true}catch(e){storageAvailable=false}
+try{const saved=JSON.parse(localStorage.getItem(STORE_KEY));if(saved&&saved.version===1){state={...defaultState(),...saved};if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(saved.dayRolloverKey||''))){const legacyDates=[saved.selectedDate,saved.flowLogDate].filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x||''))).sort();state.dayRolloverKey=legacyDates[0]||todayKey()}}sanitizeLocalData(state);localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true}catch(e){storageAvailable=false}
 function normalizeQuestionProgressRecords(target=state){target.questionProgress=target.questionProgress&&typeof target.questionProgress==='object'?target.questionProgress:{};Object.entries(target.questionProgress).forEach(([id,record])=>{if(!record||typeof record!=='object'){delete target.questionProgress[id];return}if(record.status==='')delete record.status;if(record.note==='')delete record.note;if(!Object.keys(record).length)delete target.questionProgress[id]})}
 normalizeQuestionProgressRecords();
 if(Object.prototype.hasOwnProperty.call(state,'challengeChapterProgress'))delete state.challengeChapterProgress;
@@ -1989,8 +2042,8 @@ function getRevisionIntervals(){return state.preferences?.revisionIntervals||[1,
 function priorityRank(value){return ({urgent:0,high:1,normal:2,low:3})[value||'normal']??2}
 function toast(msg,actionLabel=null,action=null){const t=document.getElementById('toast');t.replaceChildren(document.createTextNode(msg));if(actionLabel&&typeof action==='function'){const b=document.createElement('button');b.type='button';b.className='toast-action';b.textContent=actionLabel;b.addEventListener('click',()=>{action();t.classList.remove('show')},{once:true});t.appendChild(b)}t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),actionLabel?6500:2200)}
 function subjectLogs(date){return state.logs.filter(x=>x.date===date)}
-function subjectSeconds(date,subject){return subjectLogs(date).filter(x=>x.subject===subject).reduce((a,x)=>a+x.seconds,0)}
-function daySeconds(date){return subjectLogs(date).reduce((a,x)=>a+x.seconds,0)}
+function subjectSeconds(date,subject){return subjectLogs(date).filter(x=>x.subject===subject).reduce((a,x)=>a+x.seconds,0)+activeSessionSecondsForDate(date,subject)}
+function daySeconds(date){return subjectLogs(date).reduce((a,x)=>a+x.seconds,0)+activeSessionSecondsForDate(date)}
 function page(name){if(name!=='flow'&&document.body.classList.contains('flow-focus-mode')){document.body.classList.remove('flow-focus-mode');const focus=document.getElementById('flowFocusMode');if(focus){focus.setAttribute('aria-pressed','false');focus.textContent='FOCUS VIEW'}}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===`page-${name}`));document.querySelectorAll('[data-nav]').forEach(x=>{const active=x.dataset.nav===name;x.classList.toggle('active',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});if(name==='roadmap')renderRoadmap();if(name==='calendar')renderCalendar();if(name==='flow')renderFlow();if(name==='syllabus')renderSyllabus();if(name==='challenge')renderChallenge();if(name==='settings')renderSettings();window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.nav)));
 
@@ -2131,8 +2184,9 @@ function renderToday(){
  
  document.getElementById('taskSummary').textContent=`${done} OF ${tasks.length} DONE · ${hhmm(planned)} PLANNED · ${earnedM}M CLOCKED`;
  document.querySelectorAll('[data-date-shift]').forEach(b=>b.classList.toggle('active',date===addDays(todayKey(),Number(b.dataset.dateShift))));
- const visibleTasks=(state.preferences?.hideCompletedTasks?tasks.filter(t=>!t.done):tasks).slice();const sortMode=state.preferences?.taskSort||'manual';if(sortMode==='priority')visibleTasks.sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority));else if(sortMode==='shortest')visibleTasks.sort((a,b)=>(a.minutes||0)-(b.minutes||0));else if(sortMode==='longest')visibleTasks.sort((a,b)=>(b.minutes||0)-(a.minutes||0));else if(sortMode==='subject')visibleTasks.sort((a,b)=>String(a.subject).localeCompare(String(b.subject)));document.getElementById('taskList').innerHTML=visibleTasks.length?visibleTasks.map(t=>`<div class="task-row"><button class="check ${t.done?'done':''}" data-done="${escapeHtml(t.id)}" aria-label="Toggle task">${t.done?'✓':''}</button><div><div class="task-title ${t.done?'completed':''}">${escapeHtml(t.title)}<span class="task-priority ${escapeHtml(t.priority||'normal')}">${escapeHtml((t.priority||'normal').toUpperCase())}</span></div><div class="task-meta"><span style="color:${COLORS[t.subject]||'var(--muted)'}">●</span> ${escapeHtml(String(t.subject||'Other').toUpperCase())} · ${escapeHtml(String(t.kind||'TASK').toUpperCase())}${t.actualSeconds?` · ${mins(t.actualSeconds)}M TRACKED`:''}</div>${t.notes?`<small class="task-note-preview">${escapeHtml(t.notes)}</small>`:''}</div><div class="task-time">${hhmm(t.minutes||0)}</div><div class="task-actions"><button class="icon-btn task-start" data-start-task="${escapeHtml(t.id)}" title="Start focus session">START</button><button class="icon-btn" data-edit-task="${escapeHtml(t.id)}" title="Edit all task details">EDIT</button><button class="icon-btn" data-move-task="${escapeHtml(t.id)}" title="Move to next day">→</button><button class="icon-btn danger" data-delete-task="${escapeHtml(t.id)}" title="Delete task">×</button></div></div>`).join(''):(tasks.length?'<div class="empty">All tasks are complete or hidden by your settings.</div>':'<div class="empty">No tasks on this day. Add one below.</div>');
+ const visibleTasks=(state.preferences?.hideCompletedTasks?tasks.filter(t=>!t.done):tasks).slice();const sortMode=state.preferences?.taskSort||'manual';if(sortMode==='priority')visibleTasks.sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority));else if(sortMode==='shortest')visibleTasks.sort((a,b)=>(a.minutes||0)-(b.minutes||0));else if(sortMode==='longest')visibleTasks.sort((a,b)=>(b.minutes||0)-(a.minutes||0));else if(sortMode==='subject')visibleTasks.sort((a,b)=>String(a.subject).localeCompare(String(b.subject)));document.getElementById('taskList').innerHTML=visibleTasks.length?visibleTasks.map(t=>`<div class="task-row"><button class="check ${t.done?'done':''}" data-done="${escapeHtml(t.id)}" aria-label="Toggle task">${t.done?'✓':''}</button><div><div class="task-title ${t.done?'completed':''}">${escapeHtml(t.title)}<span class="task-priority ${escapeHtml(t.priority||'normal')}">${escapeHtml((t.priority||'normal').toUpperCase())}</span></div><div class="task-meta"><span style="color:${COLORS[t.subject]||'var(--muted)'}">●</span> ${escapeHtml(String(t.subject||'Other').toUpperCase())} · ${escapeHtml(String(t.kind||'TASK').toUpperCase())}${t.actualSeconds?` · ${mins(t.actualSeconds)}M TRACKED`:''}${t.originalDate&&t.originalDate<date?' · CARRIED FROM '+escapeHtml(fmtDate(t.originalDate,{month:'short',day:'numeric'}).toUpperCase()):''}</div>${t.notes?`<small class="task-note-preview">${escapeHtml(t.notes)}</small>`:''}</div><div class="task-time">${hhmm(t.minutes||0)}</div><div class="task-actions"><button class="icon-btn task-start" data-start-task="${escapeHtml(t.id)}" title="Start focus session">START</button><button class="icon-btn" data-edit-task="${escapeHtml(t.id)}" title="Edit all task details">EDIT</button><button class="icon-btn" data-move-task="${escapeHtml(t.id)}" title="Move to next day">→</button><button class="icon-btn danger" data-delete-task="${escapeHtml(t.id)}" title="Delete task">×</button></div></div>`).join(''):(tasks.length?'<div class="empty">All tasks are complete or hidden by your settings.</div>':'<div class="empty">No tasks on this day. Add one below.</div>');
  renderRevisions();
+ renderDailyPerformanceReport();
  renderWeekBars();
 }
 
@@ -2241,10 +2295,82 @@ function validateBackupState(incoming){
  return true;
 }
 async function importBackupFile(file,options={}){if(!file)return false;try{if(file.size>25*1024*1024)throw new Error('Backup is larger than 25 MB.');const parsed=JSON.parse(await file.text()),incoming=parsed?.state||parsed;validateBackupState(incoming);const taskCount=incoming.tasks.length,logCount=incoming.logs.length;if(!options.skipConfirm&&!confirm(`Restore backup from ${parsed.exportedAt||'an imported file'}?\n\n${taskCount} tasks · ${logCount} Flow logs\n\nYour current browser data will first be downloaded as a safety copy.`))return false;if(!options.skipSafetyBackup)downloadJsonBackup(state,`jee-tracker-before-restore-${todayKey()}.json`,{lectureProgress:readLectureProgress(),searchHistory:(()=>{try{return JSON.parse(localStorage.getItem('jee2027-search-history-v1')||'[]')}catch(e){return []}})()});const next={...defaultState(),...incoming};next.tasks=incoming.tasks;next.logs=incoming.logs;next.revisionPlans=Array.isArray(incoming.revisionPlans)?incoming.revisionPlans:[];next.tests=Array.isArray(incoming.tests)?incoming.tests:[];delete next.challengeChapterProgress;next.breakTimer=incoming.breakTimer&&Number(incoming.breakTimer.endsAt)>Date.now()?incoming.breakTimer:null;next.preferences={...defaultState().preferences,...(incoming.preferences||{})};if(!Array.isArray(next.preferences.revisionIntervals)||next.preferences.revisionIntervals.length!==4||next.preferences.revisionIntervals.some(v=>!Number.isInteger(Number(v))||Number(v)<1||Number(v)>120)||next.preferences.revisionIntervals.some((v,i,a)=>i>0&&Number(v)<=Number(a[i-1])))next.preferences.revisionIntervals=[1,3,7,14];next.preferences.autoPauseMinutes=Math.max(1,Math.min(30,Number(next.preferences.autoPauseMinutes)||2));if(!['classic','buzzer','facility'].includes(next.preferences.alarmSound))next.preferences.alarmSound='classic';next.preferences.backupReminderDays=[0,7,14,30].includes(Number(next.preferences.backupReminderDays))?Number(next.preferences.backupReminderDays):7;next.accountability={...defaultState().accountability,...(incoming.accountability||{})};if(!Number.isFinite(Number(next.accountability.intervalMinutes))||Number(next.accountability.intervalMinutes)<5||Number(next.accountability.intervalMinutes)>180)next.accountability.intervalMinutes=30;sanitizeLocalData(next);state=next;if(Object.prototype.hasOwnProperty.call(parsed,'lectureProgress'))localStorage.setItem('jee2027-vinay-lecture-progress-v1',JSON.stringify(parsed.lectureProgress||{}));if(Array.isArray(parsed.searchHistory))localStorage.setItem('jee2027-search-history-v1',JSON.stringify(parsed.searchHistory.slice(0,8)));normalizeQuestionProgressRecords();state.goalHours=Math.max(1,Math.min(16,Number(state.goalHours)||7.5));applyPreferences();save();renderAll();renderSettings();if(state.activeSession?.status==='running'){if(options.preserveActiveSession)setFlowClockSnapshot(state.activeSession);else if(state.activeSession.runtimeId!==FLOW_RUNTIME_ID)recoverAbandonedSession()}ensureTimerInterval();if(!options.silent)toast(options.skipSafetyBackup?'Cloud data synced to this device.':'Backup restored. Your previous data was downloaded as a safety copy.');return true}catch(error){console.error(error);if(!options.silent)toast('Could not restore: '+error.message);return false}}
+function renderDailyPerformanceReport(){
+ const date=state.selectedDate||todayKey(),tasks=state.tasks.filter(task=>task.date===date),done=tasks.filter(task=>task.done).length,open=tasks.length-done,carry=tasks.filter(task=>task.originalDate&&task.originalDate<date).length;
+ const plannedSeconds=tasks.reduce((sum,task)=>sum+(Number(task.minutes)||0)*60,0),actualSeconds=daySeconds(date),goalSeconds=Math.max(1,(Number(state.goalHours)||7.5)*3600),goalPct=Math.round(actualSeconds/goalSeconds*100),planPct=plannedSeconds?Math.round(actualSeconds/plannedSeconds*100):0,completionPct=tasks.length?Math.round(done/tasks.length*100):0;
+ const logs=subjectLogs(date),sessionCount=logs.length+(state.activeSession&&activeSessionSecondsForDate(date)>0?1:0);
+ document.getElementById('dailyReportDate').textContent=fmtDate(date,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+' · '+sessionCount+' study block(s) recorded';
+ document.getElementById('dailyReportBadge').textContent=tasks.length?(done===tasks.length?'COMPLETE':actualSeconds>0||done>0?'IN PROGRESS':'NOT STARTED'):actualSeconds>0?'STUDY LOGGED':'NO ACTIVITY';
+ const metrics=[['FOCUSED TIME',hhmm(mins(actualSeconds)), 'Actual Flow time'],['TASKS COMPLETE',done+' / '+tasks.length,open+' remaining'],['DAILY GOAL',goalPct+'%', 'Target '+(Number(state.goalHours)||7.5)+' hours'],['PLAN COVERAGE',plannedSeconds?planPct+'%':'—',plannedSeconds?'Actual vs planned time':'No tasks planned']];
+ document.getElementById('dailyReportStats').innerHTML=metrics.map(item=>'<div class="daily-report-stat"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small></div>').join('');
+ document.getElementById('dailyReportGoalLabel').textContent=goalPct+'%';document.getElementById('dailyReportGoalBar').style.width=Math.min(100,goalPct)+'%';
+ const subjectRows=SUBJECTS.map(subject=>({subject,planned:tasks.filter(task=>task.subject===subject).reduce((sum,task)=>sum+(Number(task.minutes)||0)*60,0),actual:subjectSeconds(date,subject)}));
+ const scale=Math.max(60,...subjectRows.flatMap(row=>[row.planned,row.actual]));
+ document.getElementById('dailyReportSubjects').innerHTML=subjectRows.map(row=>'<div class="daily-subject-row"><div class="daily-subject-top"><b><span style="color:'+COLORS[row.subject]+'">●</span> '+row.subject+'</b><span>'+hhmm(mins(row.actual))+' actual · '+hhmm(mins(row.planned))+' planned</span></div><div class="daily-subject-bars"><div class="daily-subject-track planned"><span style="width:'+Math.min(100,row.planned/scale*100)+'%"></span></div><div class="daily-subject-track actual"><span style="width:'+Math.min(100,row.actual/scale*100)+'%"></span></div></div></div>').join('')+'<div class="daily-bars-legend"><span><i></i> PLANNED</span><span><i class="actual-dot"></i> ACTUAL</span></div>';
+ document.getElementById('dailyReportTasks').innerHTML='<div class="daily-outcome-grid"><div class="daily-outcome"><strong>'+done+'</strong><span>Completed</span></div><div class="daily-outcome"><strong>'+open+'</strong><span>Open</span></div><div class="daily-outcome"><strong>'+carry+'</strong><span>Carried over</span></div></div>';
+ let insight=tasks.length?(open?open+' unfinished task(s) remain on this day.':'All scheduled tasks are complete.'):'No tasks are scheduled for this day.';
+ if(carry)insight+=' '+carry+' task(s) were carried forward from an earlier date.';
+ if(actualSeconds>0)insight+=' You have logged '+hhmm(mins(actualSeconds))+' of focused study.';
+ document.getElementById('dailyReportInsight').textContent=insight;
+}
 function renderWeekBars(){const days=[];for(let i=6;i>=0;i--){const k=addDays(todayKey(),-i);days.push({k,m:mins(daySeconds(k))})}const max=Math.max(60,...days.map(x=>x.m));document.getElementById('weekBars').innerHTML=days.map(x=>`<div class="day-bar"><div class="bar" style="height:${Math.max(3,x.m/max*100)}%" title="${x.m} minutes"></div><small>${dateObj(x.k).toLocaleDateString('en-IN',{weekday:'short'})[0]}</small></div>`).join('');document.getElementById('weekAverage').textContent=Math.round(days.reduce((a,x)=>a+x.m,0)/7/60*10)/10+'H / DAY'}
 function renderCalendar(){const {year,month}=state.monthCursor;const first=new Date(year,month,1),last=new Date(year,month+1,0);document.getElementById('calMonth').textContent=first.toLocaleDateString('en-IN',{month:'long',year:'numeric'});let html=['S','M','T','W','T','F','S'].map(x=>`<div class="cal-dow">${x}</div>`).join('');const start=first.getDay();const prevDays=new Date(year,month,0).getDate();for(let i=0;i<42;i++){let d,other=false;if(i<start){d=new Date(year,month-1,prevDays-start+i+1);other=true}else if(i>=start+last.getDate()){d=new Date(year,month+1,i-start-last.getDate()+1);other=true}else d=new Date(year,month,i-start+1);const k=keyOf(d),ts=state.tasks.filter(t=>t.date===k),subjectSet=[...new Set(ts.map(t=>t.subject))],sum=ts.reduce((a,t)=>a+t.minutes,0);html+=`<button class="cal-day ${other?'other':''} ${k===todayKey()?'today':''} ${k===state.selectedDate?'selected':''}" data-cal-date="${k}"><strong>${d.getDate()}</strong><small>${sum?hhmm(sum):'—'}</small><div class="cal-strips">${subjectSet.map(s=>`<span style="background:${COLORS[s]}"></span>`).join('')}</div></button>`}document.getElementById('calendarGrid').innerHTML=html;document.getElementById('selectedDateTitle').textContent=fmtDate(state.selectedDate,{weekday:'long',month:'short',day:'numeric'});const ts=state.tasks.filter(t=>t.date===state.selectedDate);const actual=mins(daySeconds(state.selectedDate));const planned=ts.reduce((sum,t)=>sum+(Number(t.minutes)||0),0);document.getElementById('selectedDateTasks').innerHTML=`<div class="calendar-day-summary"><span>PLANNED <b>${hhmm(planned)}</b></span><span>ACTUAL STUDY <b>${hhmm(actual)}</b></span><button class="ghost" type="button" data-calendar-flow-date="${state.selectedDate}">VIEW LOGS</button></div>`+(ts.length?ts.map(t=>`<div class="date-task"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>${escapeHtml(t.title)}</b><span style="display:flex;gap:5px"><button class="icon-btn" data-edit-task="${escapeHtml(t.id)}" title="Edit task">EDIT</button><button class="icon-btn danger" data-delete-task="${escapeHtml(t.id)}" title="Delete task">×</button></span></div><small><span style="color:${COLORS[t.subject]||'var(--muted)'}">●</span> ${escapeHtml(t.subject||'Other')} · ${hhmm(t.minutes||0)} · ${t.done?'DONE':'OPEN'}</small>${t.notes?`<small>${escapeHtml(t.notes)}</small>`:''}</div>`).join(''):'<div class="empty">No tasks scheduled.</div>');}
-let timerInterval=null,accountabilityInterval=null,alarmAudioContext=null;
+let timerInterval=null,accountabilityInterval=null,alarmAudioContext=null,lastDailyReportRenderAt=0;
 function elapsedSession(){const s=state.activeSession;if(!s)return 0;if(s.status==='paused')return s.baseSeconds||0;return (s.baseSeconds||0)+Math.floor((Date.now()-s.startedAt)/1000)}
+function ensureSessionDaySegments(session){
+ if(!session)return;
+ if(!Array.isArray(session.daySegments)){
+  const date=session.date||todayKey(),base=Math.max(0,Math.floor(Number(session.baseSeconds)||0));
+  session.daySegments=base?[{date,seconds:base,startedAt:Number(session.originalStartedAt||session.startedAt||Date.now())}]:[];
+  session.segmentStartedAt=session.status==='running'?Number(session.startedAt||Date.now()):null;
+ }
+}
+function pushSessionDaySegment(session,date,seconds,startedAt){
+ const value=Math.max(0,Math.floor(Number(seconds)||0));if(!value)return;
+ session.daySegments=session.daySegments||[];
+ session.daySegments.push({date,seconds:value,startedAt:Number(startedAt)||Date.now()});
+}
+function settleActiveSessionDaySegments(at=Date.now(),session=state.activeSession){
+ if(!session||session.status!=='running')return;
+ ensureSessionDaySegments(session);
+ let cursor=Number(session.segmentStartedAt||session.startedAt||at),target=Math.max(cursor,Number(at)||Date.now());
+ while(cursor<target){
+  const day=keyOf(new Date(cursor)),midnight=new Date(cursor);midnight.setHours(24,0,0,0);
+  const boundary=midnight.getTime();if(boundary>target)break;
+  pushSessionDaySegment(session,day,Math.floor((boundary-cursor)/1000),cursor);cursor=boundary;
+ }
+ session.segmentStartedAt=cursor;
+}
+function closeActiveSessionSegment(session=state.activeSession,at=Date.now()){
+ if(!session||session.status!=='running')return;
+ settleActiveSessionDaySegments(at,session);
+ const cursor=Number(session.segmentStartedAt||session.startedAt||at),target=Math.max(cursor,Number(at)||Date.now());
+ pushSessionDaySegment(session,keyOf(new Date(cursor)),Math.floor((target-cursor)/1000),cursor);
+ session.segmentStartedAt=null;
+}
+function activeSessionSecondsForDate(date,subject=null){
+ const session=state.activeSession;if(!session||(subject&&session.subject!==subject))return 0;
+ if(!Array.isArray(session.daySegments))return (session.date||todayKey())===date?elapsedSession():0;
+ let seconds=session.daySegments.filter(x=>x.date===date).reduce((sum,x)=>sum+(Number(x.seconds)||0),0);
+ if(session.status==='running'&&session.segmentStartedAt&&keyOf(new Date(session.segmentStartedAt))===date)seconds+=Math.max(0,Math.floor((Date.now()-Number(session.segmentStartedAt))/1000));
+ return seconds;
+}
+function ensureDayRollover(render=true){
+ const today=todayKey(),previous=String(state.dayRolloverKey||state.flowLogDate||state.selectedDate||today);
+ if(previous===today)return false;
+ if(previous>today){state.dayRolloverKey=today;save();return false}
+ if(state.activeSession&&state.activeSession.status==='running'){
+  checkFlowSleepGap();
+  if(state.activeSession&&state.activeSession.status==='running')settleActiveSessionDaySegments(Date.now(),state.activeSession);
+ }
+ let moved=0;
+ (state.tasks||[]).forEach(task=>{const taskDate=String(task.date||'');if(!task.done&&/^\\d{4}-\\d{2}-\\d{2}$/.test(taskDate)&&taskDate<today){if(!task.originalDate)task.originalDate=taskDate;task.date=today;moved++}});
+ state.selectedDate=today;state.flowLogDate=today;state.dayRolloverKey=today;state.monthCursor={year:new Date().getFullYear(),month:new Date().getMonth()};
+ if(state.accountability){const pending=(state.tasks||[]).filter(task=>task.date===today&&!task.done).length;state.accountability.nextAt=state.accountability.enabled&&pending?Date.now()+(Number(state.accountability.intervalMinutes)||30)*60000:null;}
+ save();
+ if(render){renderToday();renderCalendar();renderFlow();renderAccountability();toast(moved?moved+' unfinished task(s) carried forward to '+fmtDate(today)+'.':'New study day loaded · '+fmtDate(today)+'.')}
+ return true;
+}
 
 const FLOW_RUNTIME_ID=uid();
 function flowClockSnapshot(){return {wall:Date.now(),mono:(window.performance&&typeof performance.now==='function')?performance.now():Date.now()}}
@@ -2258,6 +2384,7 @@ function setFlowClockSnapshot(session,snapshot=flowClockSnapshot()){
 function pauseForUnverifiedGap(session,activeUntil,awayMs,reason){
  if(!session||session.status!=='running')return false;
  const startedAt=Number(session.startedAt||activeUntil||Date.now());
+ ensureSessionDaySegments(session);closeActiveSessionSegment(session,Math.max(startedAt,Number(activeUntil)||startedAt));
  const accrued=Math.max(0,Math.floor((Math.max(startedAt,Number(activeUntil)||startedAt)-startedAt)/1000));
  session.baseSeconds=Math.max(0,Number(session.baseSeconds)||0)+accrued;
  session.status='paused';session.startedAt=null;session.pausedAt=Date.now();
@@ -2335,6 +2462,7 @@ function renderAccountability(){
  else {const remaining=Math.max(0,Math.ceil((cfg.nextAt-Date.now())/60000));status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open · next sound in ${remaining} min. Reminders stop when all today’s tasks are done.`}
 }
 function accountabilityTick(){
+ ensureDayRollover();
  const cfg=state.accountability;if(!cfg||!cfg.enabled)return;
  const pending=pendingTodayTasks(),now=Date.now(),delay=(Number(cfg.intervalMinutes)||30)*60000;
  if(!pending.length){if(cfg.nextAt){cfg.nextAt=null;save();renderAccountability()}return}
@@ -2377,7 +2505,10 @@ function ensureTimerInterval(){
   // the wall clock. Compare wall time with the monotonic clock to detect sleep,
   // rather than pausing merely because this tab is in the background.
   if(checkFlowSleepGap())return;
+  settleActiveSessionDaySegments(now,a);ensureDayRollover();
+  const current=state.activeSession;if(!current||current.status!=='running')return;
   const el=document.getElementById('timerDigits');if(el)el.textContent=clock(elapsedSession());checkTaskTimeBudget();
+  if(now-lastDailyReportRenderAt>15000){lastDailyReportRenderAt=now;renderDailyPerformanceReport()}
   if(now-Number(a.lastPersistAt||0)>15000){a.lastPersistAt=now;storeLocalState()}
  },1000);
 }
@@ -2412,24 +2543,27 @@ function startTimer(subject,taskId=null,label=''){
  if(state.breakTimer?.endsAt>Date.now()){toast('Your break is still running. Finish or cancel it before starting another session.');return}
  if(state.activeSession){toast('Resume or stop the current session first.');return}
  const now=Date.now(),task=taskId?state.tasks.find(t=>t.id===taskId):null;
- state.activeSession={subject,taskId,label:label||'',startedAt:now,originalStartedAt:now,lastHeartbeatAt:now,lastClockWallAt:now,lastClockMonoAt:(window.performance&&typeof performance.now==='function')?performance.now():now,runtimeId:FLOW_RUNTIME_ID,lastPersistAt:now,baseSeconds:0,status:'running',date:todayKey(),budgetSeconds:task?Math.max(60,task.minutes*60-(task.actualSeconds||0)):null,taskBudgetAlerted:false};
+ state.activeSession={subject,taskId,label:label||'',startedAt:now,originalStartedAt:now,lastHeartbeatAt:now,lastClockWallAt:now,lastClockMonoAt:(window.performance&&typeof performance.now==='function')?performance.now():now,runtimeId:FLOW_RUNTIME_ID,lastPersistAt:now,baseSeconds:0,status:'running',date:todayKey(),daySegments:[],segmentStartedAt:now,budgetSeconds:task?Math.max(60,task.minutes*60-(task.actualSeconds||0)):null,taskBudgetAlerted:false};
  save();renderFlow();ensureTimerInterval();accountabilityTick();page('flow')
 }
 function pauseTimer(){
  const session=state.activeSession;if(!session||session.status!=='running')return;
- session.baseSeconds=elapsedSession();session.status='paused';session.startedAt=null;session.pausedAt=Date.now();delete session.runtimeId;delete session.lastClockMonoAt;delete session.lastClockWallAt;save();ensureTimerInterval();renderFlow();toast('Flow paused. Break time will not be counted.')
+ const now=Date.now();ensureSessionDaySegments(session);closeActiveSessionSegment(session,now);session.baseSeconds=elapsedSession();session.status='paused';session.startedAt=null;session.pausedAt=now;delete session.runtimeId;delete session.lastClockMonoAt;delete session.lastClockWallAt;save();ensureTimerInterval();renderFlow();renderToday();toast('Flow paused. Break time will not be counted.')
 }
 function resumeTimer(){
  if(state.breakTimer?.endsAt>Date.now()){toast('Your break is still running. Finish or cancel it before resuming.');return}
  const session=state.activeSession;if(!session||session.status!=='paused')return;
- session.status='running';session.startedAt=Date.now();setFlowClockSnapshot(session);session.lastPersistAt=Date.now();delete session.pausedAt;delete session.hiddenAt;save();ensureTimerInterval();renderFlow();toast('Same Flow session resumed.')
+ ensureSessionDaySegments(session);session.status='running';session.startedAt=Date.now();session.segmentStartedAt=session.startedAt;setFlowClockSnapshot(session);session.lastPersistAt=Date.now();delete session.pausedAt;delete session.hiddenAt;save();ensureTimerInterval();renderFlow();renderToday();toast('Same Flow session resumed.')
 }
 function stopTimer(){
  const session=state.activeSession;if(!session)return;
- const seconds=Math.max(1,elapsedSession()),date=session.date||todayKey();
- state.logs.push({id:uid(),date,subject:session.subject,label:session.label||'Focus session',seconds,startedAt:session.originalStartedAt||session.startedAt||Date.now(),manual:false,taskId:session.taskId});
+ ensureSessionDaySegments(session);if(session.status==='running')closeActiveSessionSegment(session,Date.now());
+ const seconds=Math.max(1,elapsedSession()),totals=new Map();
+ (session.daySegments||[]).forEach(segment=>{const current=totals.get(segment.date)||{seconds:0,startedAt:segment.startedAt};current.seconds+=Math.max(0,Number(segment.seconds)||0);current.startedAt=Math.min(current.startedAt||Number(segment.startedAt)||Date.now(),Number(segment.startedAt)||Date.now());totals.set(segment.date,current)});
+ if(!totals.size)totals.set(session.date||todayKey(),{seconds,startedAt:session.originalStartedAt||session.startedAt||Date.now()});
+ totals.forEach((value,date)=>{if(value.seconds>0)state.logs.push({id:uid(),date,subject:session.subject,label:session.label||'Focus session',seconds:value.seconds,startedAt:value.startedAt,manual:false,taskId:session.taskId})});
  if(session.taskId){const task=state.tasks.find(t=>t.id===session.taskId);if(task)task.actualSeconds=(task.actualSeconds||0)+seconds}
- state.activeSession=null;save();ensureTimerInterval();renderFlow();renderToday();renderAccountability();accountabilityTick();toast(`${mins(seconds)} minutes saved.`)
+ state.activeSession=null;save();ensureTimerInterval();renderFlow();renderToday();renderAccountability();accountabilityTick();toast(mins(seconds)+' minutes saved.')
 }
 
 function roadmapTotals(keys){
@@ -2637,7 +2771,7 @@ function renderChallenge(){
  if(search){search.addEventListener('input',e=>{challengeUI.chapterSearch=e.target.value;const pos=e.target.selectionStart;renderChallenge();const next=document.getElementById('challengeChapterSearch');if(next){next.focus();next.setSelectionRange(pos,pos)}})}
 }
 
-function renderAll(){renderToday();renderRoadmap();renderCalendar();renderFlow();renderSyllabus();renderChallenge()}
+function renderAll(){ensureDayRollover(false);renderToday();renderRoadmap();renderCalendar();renderFlow();renderSyllabus();renderChallenge()}
 // Task creation and actions
 renderRevisionChapterOptions();
 document.getElementById('revisionSubject').addEventListener('change',renderRevisionChapterOptions);
@@ -3299,9 +3433,9 @@ initCloudSync();
 cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),30000);
 backgroundPushStatusInterval=setInterval(()=>{if(cloudUser&&cloudReady)refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(()=>{})},60000);
 // Persist again when the page is backgrounded or closed; edits are also saved immediately in save().
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady){markCloudDirty();syncCloudNow({automatic:true})}}else{if(state.activeSession?.status==='running')checkFlowSleepGap();accountabilityTick();if(state.activeSession?.status==='running')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge)renderFlow()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady){markCloudDirty();syncCloudNow({automatic:true})}}else{ensureDayRollover();if(state.activeSession?.status==='running')checkFlowSleepGap();accountabilityTick();if(state.activeSession?.status==='running')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge)renderFlow()}});
 window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})});
-window.addEventListener('pageshow',()=>{if(state.activeSession?.status==='running')checkFlowSleepGap()});
+window.addEventListener('pageshow',()=>{ensureDayRollover();if(state.activeSession?.status==='running')checkFlowSleepGap()});
 })();
 </script>
 
