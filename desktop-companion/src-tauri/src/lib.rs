@@ -33,9 +33,6 @@ struct Task {
     minutes: u32,
     kind: String,
     priority: String,
-    #[serde(default)] daily_pyq: bool,
-    #[serde(default)] pyq_target: u32,
-    #[serde(default)] pyq_solved: u32,
 }
 
 #[derive(Clone, Deserialize)]
@@ -55,8 +52,6 @@ struct DesktopStateResponse {
     active_flow: bool,
     device_name: Option<String>,
     #[serde(default)] missed_alarm: bool,
-    #[serde(default)] late_day_pyq: bool,
-    #[serde(default)] remaining_pyq_questions: u32,
 }
 
 #[derive(Serialize, Clone)]
@@ -65,8 +60,6 @@ struct AlarmEvent {
     pending_count: u32,
     test: bool,
     missed_alarm: bool,
-    late_day_pyq: bool,
-    remaining_pyq_questions: u32,
 }
 
 #[derive(Serialize, Clone)]
@@ -75,8 +68,6 @@ struct SyncEvent {
     pending_count: u32,
     next_at: Option<String>,
     active_flow: bool,
-    late_day_pyq: bool,
-    remaining_pyq_questions: u32,
     synced_at: String,
 }
 
@@ -97,7 +88,7 @@ impl CompanionState {
     fn new(audio_tx: Sender<AudioCommand>) -> Self {
         Self {
             http: reqwest::Client::builder()
-                .user_agent("JEE-Tracker-Companion/0.1.0")
+                .user_agent("JEE-Tracker-Companion/0.3.0")
                 .timeout(Duration::from_secs(12))
                 .build()
                 .expect("HTTP client should initialize"),
@@ -254,7 +245,7 @@ fn stop_alarm_audio(state: &CompanionState) {
 
 fn emit_test_alarm(app: &AppHandle) {
     show_window(app, true);
-    let _ = app.emit("alarm-fired", AlarmEvent { tasks: Vec::new(), pending_count: 0, test: true, missed_alarm: false, late_day_pyq: false, remaining_pyq_questions: 0 });
+    let _ = app.emit("alarm-fired", AlarmEvent { tasks: Vec::new(), pending_count: 0, test: true, missed_alarm: false });
 }
 
 #[tauri::command]
@@ -337,7 +328,6 @@ fn start_poller(app: AppHandle) {
             let Some(token) = read_device_token() else {
                 let _ = app.emit("companion-sync", SyncEvent {
                     connected:false, pending_count:0, next_at:None, active_flow:false,
-                    late_day_pyq:false, remaining_pyq_questions:0,
                     synced_at:Local::now().to_rfc3339()
                 });
                 continue;
@@ -376,8 +366,6 @@ fn start_poller(app: AppHandle) {
                             pending_count,
                             test:false,
                             missed_alarm:snapshot.missed_alarm,
-                            late_day_pyq:snapshot.late_day_pyq,
-                            remaining_pyq_questions:snapshot.remaining_pyq_questions,
                         });
                     }
                     let _ = app.emit("companion-sync", SyncEvent {
@@ -385,15 +373,12 @@ fn start_poller(app: AppHandle) {
                         pending_count,
                         next_at,
                         active_flow,
-                        late_day_pyq:snapshot.late_day_pyq,
-                        remaining_pyq_questions:snapshot.remaining_pyq_questions,
                         synced_at:Local::now().to_rfc3339()
                     });
                 }
                 Err(_) => {
                     let _ = app.emit("companion-sync", SyncEvent {
                         connected:true, pending_count:0, next_at:None, active_flow:false,
-                        late_day_pyq:false, remaining_pyq_questions:0,
                         synced_at:Local::now().to_rfc3339()
                     });
                 }
