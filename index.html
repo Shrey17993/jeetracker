@@ -2529,6 +2529,16 @@ function playAlarmSound(soundKey=state.preferences?.alarmSound||'classic'){
   if(ctx.state==='suspended')ctx.resume().then(play).catch(()=>toast('Click TEST SELECTED SOUND once to allow browser audio.'));else play();
  }catch(error){console.warn('Alarm audio unavailable',error)}
 }
+function accountabilityIntervalMinutes(dateKey=todayKey(),now=new Date()){
+ const configured=Math.max(5,Math.min(180,Number(state.accountability?.intervalMinutes)||30));
+ const remaining=state.tasks.filter(task=>task.date===dateKey&&task.dailyPyq&&Number(task.pyqTarget)>Number(task.pyqSolved||0)).reduce((sum,task)=>sum+Math.max(0,Number(task.pyqTarget)-Number(task.pyqSolved||0)),0);
+ if(!remaining)return configured;
+ const localClock=now.getHours()*60+now.getMinutes();
+ if(localClock>=22*60)return Math.min(configured,5);
+ if(localClock>=20*60)return Math.min(configured,10);
+ if(localClock>=18*60)return Math.min(configured,15);
+ return configured;
+}
 function renderAccountability(){
  const cfg=state.accountability||{enabled:false,intervalMinutes:30,nextAt:null},enabled=document.getElementById('accountabilityEnabled'),interval=document.getElementById('accountabilityInterval'),status=document.getElementById('accountabilityStatus');
  if(!enabled||!interval||!status)return;
@@ -2536,17 +2546,18 @@ function renderAccountability(){
  const pending=pendingTodayTasks();
  if(!cfg.enabled)status.textContent='Disabled. Turn it on to get nudged while today’s tasks remain unfinished.';
  else if(!pending.length)status.textContent='All of today’s tasks are marked complete. No alarm needed.';
- else if(state.activeSession)status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open. Reminders are suspended during your Flow session and breaks.`;
+ else if(state.activeSession?.status==='running'||state.breakTimer?.endsAt>Date.now())status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open. Reminders are suspended while Flow or a break is active.`;
  else if(!cfg.nextAt)status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open. First reminder in ${cfg.intervalMinutes} minutes.`;
  else {const remaining=Math.max(0,Math.ceil((cfg.nextAt-Date.now())/60000));status.textContent=`${pending.length} task${pending.length===1?'':'s'} still open · next sound in ${remaining} min. Reminders stop when all today’s tasks are done.`}
 }
 function accountabilityTick(){
  ensureDayRollover();
  const cfg=state.accountability;if(!cfg||!cfg.enabled)return;
- const pending=pendingTodayTasks(),now=Date.now(),delay=(Number(cfg.intervalMinutes)||30)*60000;
+ const pending=pendingTodayTasks(),now=Date.now(),interval=accountabilityIntervalMinutes(todayKey(),new Date(now)),delay=interval*60000;
  if(!pending.length){if(cfg.nextAt){cfg.nextAt=null;save();renderAccountability()}return}
- if(state.activeSession){if(cfg.nextAt&&cfg.nextAt<=now){cfg.nextAt=now+delay;save();renderAccountability()}return}
+ if(state.activeSession?.status==='running'||state.breakTimer?.endsAt>Date.now()){if(cfg.nextAt&&cfg.nextAt<=now){cfg.nextAt=now+delay;save();renderAccountability()}return}
  if(!cfg.nextAt){cfg.nextAt=now+delay;save();renderAccountability();return}
+ if(cfg.nextAt>now+delay){cfg.nextAt=now+delay;save();renderAccountability()}
  if(now>=cfg.nextAt){
   if(cloudPushSubscriptionCount>0){
    // A subscribed browser receives the server push. A browser without its
@@ -3212,10 +3223,11 @@ async function loadDesktopCompanionDevices(){
 async function syncBackgroundAlarmSchedule(){
  if(!cloudUser||!cloudClient||!cloudReady||cloudNeedsChoice||cloudConflict||cloudSuppressAutosave)return;
  const cfg=state.accountability||{enabled:false,intervalMinutes:30,nextAt:null};
- const interval=Math.max(5,Math.min(180,Number(cfg.intervalMinutes)||30));
+ const interval=accountabilityIntervalMinutes(todayKey(),new Date());
  const pending=cfg.enabled?pendingTodayTasks().length:0;
- const suppressed=!!state.activeSession||!!(state.breakTimer?.endsAt>Date.now());
- const nextAt=cfg.enabled&&pending>0?(Number(cfg.nextAt)>Date.now()?new Date(Number(cfg.nextAt)).toISOString():new Date(Date.now()+interval*60000).toISOString()):null;
+ const suppressed=state.activeSession?.status==='running'||!!(state.breakTimer?.endsAt>Date.now());
+ const dueIn=Date.now()+interval*60000;
+ const nextAt=cfg.enabled&&pending>0?(Number(cfg.nextAt)>Date.now()?new Date(Math.min(Number(cfg.nextAt),dueIn)).toISOString():new Date(dueIn).toISOString()):null;
  try{
   const result=await pushAction('schedule',{enabled:!!cfg.enabled,interval_minutes:interval,pending_count:pending,suppressed,next_at:nextAt});
   cloudPushSubscriptionCount=Number(result.subscriptionCount)||0;
