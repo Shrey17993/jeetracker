@@ -329,8 +329,9 @@ async fn disconnect_device(state: State<'_, CompanionState>) -> Result<(), Strin
 
 fn start_poller(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
+        let mut first_poll = true;
         loop {
-            tokio::time::sleep(Duration::from_secs(10)).await;
+            if first_poll { first_poll = false; } else { tokio::time::sleep(Duration::from_secs(10)).await; }
             let state = app.state::<CompanionState>();
             if state.quitting.load(Ordering::Relaxed) { break; }
             let Some(token) = read_device_token() else {
