@@ -6834,6 +6834,7 @@ async function flowRoomCloseRealtime(){if(flowRoomChannel&&cloudClient){try{awai
 async function flowRoomOpen(roomId,roomData=null){
  const user=await flowRoomEnsureSession();if(!user)throw new Error('Sign in with Google before opening a shared room.');
  await flowRoomCloseRealtime();let room=roomData;
+ if(room&&room.id===roomId)room={...room,invite_code:room.invite_code||room.code};
  if(!room||room.id!==roomId){const result=await cloudClient.from('flow_rooms').select('id,name,invite_code,owner_id,created_at').eq('id',roomId).single();if(result.error)throw result.error;room=result.data}
  flowRoomCurrent=room;try{localStorage.setItem('jee-flow-room-id',room.id);localStorage.setItem('jee-flow-room-view','shared')}catch(e){}
  flowRoomStatus='Loading the shared room…';flowRoomRenderIfVisible();
@@ -6868,14 +6869,20 @@ async function flowRoomAddTask(title){const {data,error}=await cloudClient.from(
 async function flowRoomToggleTask(id,done){const {error}=await cloudClient.from('flow_room_tasks').update({done:done,updated_at:new Date().toISOString()}).eq('id',id).eq('room_id',flowRoomCurrent.id);if(error)throw error;await flowRoomLoadTasks();flowRoomRenderIfVisible(true);await flowRoomSignal('tasks')}
 async function flowRoomSendMessage(body){const {data,error}=await cloudClient.from('flow_room_messages').insert({room_id:flowRoomCurrent.id,user_id:cloudUser.id,body:body}).select('id,room_id,user_id,body,created_at').single();if(error)throw error;flowRoomMessages.push({...data,display_name:flowRoomDefaultName()});flowRoomRenderIfVisible(true);await flowRoomSignal('messages')}
 async function flowRoomSaveTimer(patch){const payload={...patch,updated_by:cloudUser.id,updated_at:new Date().toISOString()};const {data,error}=await cloudClient.from('flow_room_state').update(payload).eq('room_id',flowRoomCurrent.id).select('*').single();if(error)throw error;flowRoomState=data;flowRoomDuration=Number(data.timer_duration_seconds)||flowRoomDuration;flowRoomRenderIfVisible(true);await flowRoomSignal('timer')}
-async function flowRoomToggleTimer(){
- if(!flowRoomState)return;const status=flowRoomState.timer_status,now=Date.now();
- if(status==='running'){await flowRoomSaveTimer({timer_status:'paused',timer_ends_at:null,timer_remaining_seconds:flowRoomRemaining()})}
- else if(status==='paused'){const left=Math.max(0,Number(flowRoomState.timer_remaining_seconds)||0);await flowRoomSaveTimer({timer_status:'running',timer_ends_at:new Date(now+left*1000).toISOString(),timer_remaining_seconds:null})}
- else{const seconds=Math.max(60,flowRoomDuration),subject=document.querySelector('[data-flow-room-subject]')?.value||'Physics',label=document.querySelector('[data-flow-room-label]')?.value||'';await flowRoomSaveTimer({timer_status:'running',timer_ends_at:new Date(now+seconds*1000).toISOString(),timer_remaining_seconds:null,timer_duration_seconds:seconds,timer_subject:subject,timer_label:label})}
+async function flowRoomServerTimerAction(action,duration){
+ const subject=document.querySelector('[data-flow-room-subject]')?.value||flowRoomState?.timer_subject||'Physics';
+ const label=document.querySelector('[data-flow-room-label]')?.value||flowRoomState?.timer_label||'';
+ const {data,error}=await cloudClient.rpc('set_flow_room_timer',{p_room_id:flowRoomCurrent.id,p_action:action,p_duration_seconds:duration||flowRoomDuration,p_subject:subject,p_label:label});
+ if(error)throw error;flowRoomState=data;flowRoomDuration=Number(data.timer_duration_seconds)||flowRoomDuration;flowRoomRenderIfVisible(true);await flowRoomSignal('timer');
 }
-async function flowRoomStartBreak(minutes){const seconds=Math.max(1,Math.min(30,Number(minutes)||5))*60;await flowRoomSaveTimer({timer_status:'break',timer_ends_at:new Date(Date.now()+seconds*1000).toISOString(),timer_remaining_seconds:null,timer_duration_seconds:seconds,timer_label:'SHORT BREAK'})}
-async function flowRoomResetTimer(){const subject=document.querySelector('[data-flow-room-subject]')?.value||flowRoomState?.timer_subject||'Physics',label=document.querySelector('[data-flow-room-label]')?.value||'';await flowRoomSaveTimer({timer_status:'idle',timer_ends_at:null,timer_remaining_seconds:null,timer_duration_seconds:flowRoomDuration,timer_subject:subject,timer_label:label})}
+async function flowRoomToggleTimer(){
+ if(!flowRoomState)return;
+ const status=flowRoomState.timer_status;
+ const action=status==='running'?'pause':status==='paused'?'resume':'start';
+ await flowRoomServerTimerAction(action,flowRoomDuration);
+}
+async function flowRoomStartBreak(minutes){const seconds=Math.max(1,Math.min(30,Number(minutes)||5))*60;await flowRoomServerTimerAction('break',seconds)}
+async function flowRoomResetTimer(){await flowRoomServerTimerAction('reset',flowRoomDuration)}
 function updateFlowRoomTimerDom(){if(!document.getElementById('flowRoomTimerClock'))return;document.getElementById('flowRoomTimerClock').textContent=flowRoomClock(flowRoomRemaining());const status=document.getElementById('flowRoomTimerStatus');if(status)status.textContent=flowRoomTimerStatus()}
 async function flowRoomBackToLobby(){await flowRoomCloseRealtime();flowRoomCurrent=null;flowRoomState=null;flowRoomTasks=[];flowRoomMessages=[];flowRoomMembers=[];flowRoomPresence=[];try{localStorage.removeItem('jee-flow-room-id')}catch(e){}await flowRoomRefreshLobby()}
 async function flowRoomLeaveOrClose(closeRoom){
