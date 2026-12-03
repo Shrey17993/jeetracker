@@ -88,7 +88,7 @@ impl CompanionState {
     fn new(audio_tx: Sender<AudioCommand>) -> Self {
         Self {
             http: reqwest::Client::builder()
-                .user_agent("JEE-Tracker-Companion/0.3.0")
+                .user_agent("JEE-Tracker-Companion/0.3.1")
                 .timeout(Duration::from_secs(12))
                 .build()
                 .expect("HTTP client should initialize"),
@@ -248,6 +248,69 @@ fn emit_test_alarm(app: &AppHandle) {
     let _ = app.emit("alarm-fired", AlarmEvent { tasks: Vec::new(), pending_count: 0, test: true, missed_alarm: false });
 }
 
+#[cfg(windows)]
+fn find_brave_executable() -> Option<std::path::PathBuf> {
+    use std::path::PathBuf;
+    use winreg::{
+        enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE},
+        RegKey,
+    };
+
+    // Prefer the registered Brave application path so custom install locations
+    // work, then check the standard per-user and machine-wide install folders.
+    let app_path_keys = [
+        (HKEY_CURRENT_USER, r"Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\brave.exe"),
+        (HKEY_LOCAL_MACHINE, r"Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\brave.exe"),
+        (HKEY_LOCAL_MACHINE, r"Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\App Paths\\brave.exe"),
+    ];
+    for (hive, key_path) in app_path_keys {
+        if let Ok(key) = RegKey::predef(hive).open_subkey(key_path) {
+            if let Ok(raw_path) = key.get_value::<String, _>("") {
+                let path = PathBuf::from(raw_path.trim().trim_matches('"'));
+                if path.is_file() {
+                    return Some(path);
+                }
+            }
+        }
+    }
+
+    let mut candidates = Vec::new();
+    for variable in ["PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"] {
+        if let Some(root) = std::env::var_os(variable) {
+            candidates.push(
+                PathBuf::from(root)
+                    .join("BraveSoftware")
+                    .join("Brave-Browser")
+                    .join("Application")
+                    .join("brave.exe"),
+            );
+        }
+    }
+    candidates.into_iter().find(|path| path.is_file())
+}
+
+#[tauri::command]
+fn open_study_url() -> Result<(), String> {
+    const STUDY_URL: &str = "https://jeetracker-fawn.vercel.app/";
+
+    #[cfg(windows)]
+    {
+        let browser = find_brave_executable().ok_or_else(|| {
+            "Brave Browser was not found. Install Brave, then click Start Study again.".to_string()
+        })?;
+        std::process::Command::new(&browser)
+            .arg(STUDY_URL)
+            .spawn()
+            .map_err(|error| format!("Could not start Brave at {}: {error}", browser.display()))?;
+        Ok(())
+    }
+
+    #[cfg(not(windows))]
+    {
+        Err("Direct Brave launching is currently supported by the Windows companion build only.".into())
+    }
+}
+
 #[tauri::command]
 async fn claim_device(code: String, device_name: String, state: State<'_, CompanionState>) -> Result<(), String> {
     let config = cloud_config(&state, true).await?;
@@ -403,7 +466,7 @@ pub fn run() {
         .manage(CompanionState::new(audio_tx))
         .invoke_handler(tauri::generate_handler![
             claim_device, connection_status, sync_now, test_alarm, stop_alarm,
-            respond_to_alarm, disconnect_device
+            respond_to_alarm, disconnect_device, open_study_url
         ])
         .setup(|app| {
             let show = MenuItem::with_id(app, "show", "Open JEE Tracker Companion", true, None::<&str>)?;
