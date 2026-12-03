@@ -3688,6 +3688,13 @@ body.pro-mode-active #proModeApp{
 @media(prefers-reduced-motion:reduce){
  #proModeApp *,#proModeApp *:before,#proModeApp *:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+/* Final hierarchy tuning: keep the hero statement on one clean line where space allows. */
+#proModeApp .pro-mission-copy h2{font-size:clamp(40px,4.05vw,60px);line-height:1.04;max-width:1100px;letter-spacing:-2.15px}
+#proModeApp .pro-mission-card{min-height:330px}
+#proModeApp .pro-daily-pyq-host{margin:19px 0 21px}
+@media(max-width:680px){#proModeApp .pro-mission-copy h2{font-size:37px;line-height:1.06}}
+
 </style>
 
 </head>
@@ -5932,9 +5939,9 @@ function proRenderToday(){
  const revisionHtml=dueRevisions.slice(0,5).map(p=>'<div class="pro-revision-row"><div><strong>'+escapeHtml(p.chapter)+'</strong><small>'+escapeHtml(p.subject)+' · DUE '+escapeHtml(fmtDate(p.dueOn||today,{month:'short',day:'numeric'}))+'</small></div><button type="button" class="pro-mini-button" data-pro-action="start-revision" data-revision-id="'+escapeHtml(p.id)+'">RECALL</button></div>').join('');
  const subjectHtml=subjectMinutes.map(x=>'<div class="pro-subject-line"><span>'+escapeHtml(x.subject)+'</span><div class="pro-subject-track"><i style="width:'+Math.round(x.minutes/subjectMax*100)+'%"></i></div><small>'+x.minutes+'m</small></div>').join('');
  let out=proRenderHead('YOUR STUDY DAY · JEE 2027','Today','A clear view of what matters now, what is complete, and where your next study block should go.','<div class="pro-date-chip">'+escapeHtml(fmtDate(today,{weekday:'long',month:'long',day:'numeric'}).toUpperCase())+'</div>');
- out+='<section class="pro-mission-layout"><div class="pro-card pro-mission-card"><div class="pro-mission-copy"><span class="pro-section-kicker">THE NEXT MOVE</span><h2>'+(next?'Make the next block <em>count.</em>':'Your task list is clear. Keep the momentum.')+'</h2><p>'+(next?'Pick up <strong>'+escapeHtml(next.title)+'</strong>. Start the session and let Flow record the work.':'There are no open tasks scheduled for today. Use the planner to set up your next block.')+'</p><div class="pro-mission-meta"><span>'+(next?escapeHtml(next.subject.toUpperCase())+' · '+Math.max(5,Number(next.minutes)||60)+' MIN PLANNED':'TODAY’S PLAN')+'</span><span>'+(next?escapeHtml(String(next.priority||'normal').toUpperCase())+' PRIORITY':'READY FOR A FRESH START')+'</span></div><button type="button" class="pro-button" data-pro-action="start-next">'+(next?'START THIS BLOCK':'OPEN FOCUS STUDIO')+' <span>↗</span></button></div><div class="pro-mission-divider"></div><aside class="pro-goal-panel"><div class="pro-goal-dial" style="--progress:'+Math.round(pct*3.6)+'deg"><div><strong>'+pct+'%</strong><small>DAILY GOAL</small></div></div><div class="pro-goal-reading"><strong>'+proFormatHours(seconds)+'</strong><span>of '+Number(state.goalHours||7.5).toFixed(1)+' hours</span></div><div class="pro-goal-track"><i style="width:'+pct+'%"></i></div></aside></div></section>';
+ out+='<section class="pro-mission-layout"><div class="pro-card pro-mission-card"><div class="pro-mission-copy"><span class="pro-section-kicker">THE NEXT MOVE</span><h2>'+(next?'Make this block <em>count.</em>':'Your task list is clear. Keep the momentum.')+'</h2><p>'+(next?'Pick up <strong>'+escapeHtml(next.title)+'</strong>. Start the session and let Flow record the work.':'There are no open tasks scheduled for today. Use the planner to set up your next block.')+'</p><div class="pro-mission-meta"><span>'+(next?escapeHtml(next.subject.toUpperCase())+' · '+Math.max(5,Number(next.minutes)||60)+' MIN PLANNED':'TODAY’S PLAN')+'</span><span>'+(next?escapeHtml(String(next.priority||'normal').toUpperCase())+' PRIORITY':'READY FOR A FRESH START')+'</span></div><button type="button" class="pro-button" data-pro-action="start-next">'+(next?'START THIS BLOCK':'OPEN FOCUS STUDIO')+' <span>↗</span></button></div><div class="pro-mission-divider"></div><aside class="pro-goal-panel"><div class="pro-goal-dial" style="--progress:'+Math.round(pct*3.6)+'deg"><div><strong>'+pct+'%</strong><small>DAILY GOAL</small></div></div><div class="pro-goal-reading"><strong>'+proFormatHours(seconds)+'</strong><span>of '+Number(state.goalHours||7.5).toFixed(1)+' hours</span></div><div class="pro-goal-track"><i style="width:'+pct+'%"></i></div></aside></div></section>';
  out+='<section class="pro-stats-grid" aria-label="Study statistics"><article class="pro-stat"><div class="pro-stat-top">FOCUS TIME</div><strong class="pro-stat-value">'+proFormatHours(seconds)+'</strong><small class="pro-stat-foot">Recorded today</small></article><article class="pro-stat"><div class="pro-stat-top">TASKS COMPLETE</div><strong class="pro-stat-value">'+done+'<small> / '+tasks.length+'</small></strong><small class="pro-stat-foot">'+(tasks.length?Math.round(done/tasks.length*100):0)+'% of today’s list</small></article><article class="pro-stat"><div class="pro-stat-top">REVIEWS DUE</div><strong class="pro-stat-value">'+dueRevisions.length+'</strong><small class="pro-stat-foot">Due or overdue</small></article><article class="pro-stat"><div class="pro-stat-top">7-DAY FOCUS</div><strong class="pro-stat-value">'+proFormatHours(weekTotal)+'</strong><small class="pro-stat-foot">Rolling weekly total</small></article></section>';
- out+='<div id="proDailyPyqHost" class="pro-daily-pyq-host"></div>';
+
  const showTasks=proPrefs().proShowTasks!==false,showRevisions=proPrefs().proShowRevisions!==false;
  if(showTasks||showRevisions){
   out+='<section class="pro-two-col">';
@@ -5942,6 +5949,7 @@ function proRenderToday(){
   if(showRevisions)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">SPACED RECALL</span><h2>Revision radar</h2><p>Chapters waiting for another retrieval pass</p></div><span class="pro-tag">'+dueRevisions.length+' DUE</span></div>'+(revisionHtml||'<div class="pro-empty">Nothing is due right now. Your next recall will appear here.</div>')+'<div class="pro-panel-foot"><button type="button" class="pro-button-secondary" data-pro-action="nav-planner">OPEN STUDY PLANNER</button></div></section>';
   out+='</section>';
  }
+ out+='<div id="proDailyPyqHost" class="pro-daily-pyq-host"></div>';
  const showWeekly=proPrefs().proShowWeekly!==false,showSubjects=proPrefs().proShowSubjectBars!==false;
  if(showWeekly||showSubjects){
   out+='<section class="pro-analytics-grid">';
