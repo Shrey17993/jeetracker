@@ -3271,6 +3271,425 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 .pro-app .daily-pyq-stepper button{border-color:var(--pro-border);background:rgba(255,255,255,.04)}
 </style>
 
+
+<style id="godmode-visual-overhaul">
+/* ------------------------------------------------------------------
+   GODMODE — full-viewport command environment
+   This stylesheet is scoped to #proModeApp / body.pro-mode-active.
+   Classic Mode styles are not modified.
+------------------------------------------------------------------- */
+body.pro-mode-active{background:#080b10!important;color:#f4f6f9!important}
+body.pro-mode-active .shell{display:none!important}
+body.pro-mode-active #proModeApp{
+ --pro-bg:#080b10;
+ --pro-panel:#131b26;
+ --pro-panel-strong:#182331;
+ --pro-border:rgba(190,207,229,.16);
+ --pro-text:#f4f6f9;
+ --pro-muted:#a1adbb;
+ --pro-soft:#d8e0e9;
+ --pro-accent:var(--amber,#ffbd4a);
+ display:block!important;
+ width:100%;
+ min-height:100vh;
+ min-height:100svh;
+ color:var(--pro-text);
+ background:
+  radial-gradient(ellipse 55% 42% at 78% -8%,rgba(43,103,156,.20),transparent 73%),
+  radial-gradient(ellipse 42% 40% at 0% 42%,rgba(196,124,39,.11),transparent 77%),
+  linear-gradient(180deg,#090e15 0%,#080b10 54%,#0a0e14 100%);
+ font-size:16px;
+ line-height:1.55;
+ letter-spacing:0;
+}
+#proModeApp .pro-main{display:flex;flex-direction:column;min-height:100vh;width:100%;min-width:0}
+#proModeApp .pro-sidebar{display:none!important}
+#proModeApp .pro-native-topbar.topbar{
+ position:sticky;top:0;z-index:80;
+ width:100%;height:auto;min-height:92px;
+ padding:0 clamp(22px,3.2vw,58px);
+ border-bottom:1px solid rgba(192,210,233,.15);
+ background:rgba(7,11,17,.91);
+ box-shadow:0 12px 40px rgba(0,0,0,.20);
+ backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+}
+#proModeApp .pro-native-topbar .topbar-top{
+ width:100%;max-width:none;min-height:92px;margin:0 auto;padding:0;
+ display:flex;align-items:center;flex-wrap:nowrap;gap:clamp(18px,2.4vw,44px);
+}
+#proModeApp .pro-brand-lockup{flex:0 0 auto;display:flex;align-items:center;gap:13px;color:#f5f4f0}
+#proModeApp .pro-brand-lockup .brand-mark{
+ width:43px;height:43px;border:1px solid rgba(255,190,82,.65);border-radius:13px;
+ color:#ffca70;background:linear-gradient(145deg,rgba(255,188,73,.18),rgba(255,188,73,.025));
+ box-shadow:0 0 24px rgba(255,173,49,.13),inset 0 0 18px rgba(255,173,49,.08);
+ font-size:20px;
+}
+#proModeApp .pro-brand-type{display:grid;gap:4px}
+#proModeApp .pro-brand-type>strong{font:800 18px/1 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:1.2px}
+#proModeApp .pro-brand-type>small{display:flex;align-items:center;gap:9px;font:10px ui-monospace,monospace;letter-spacing:1.35px}
+#proModeApp .pro-brand-type>small b{color:#ffc35e;font-weight:800}
+#proModeApp .pro-brand-type>small i{color:#8794a3;font-style:normal}
+#proModeApp .pro-nav{
+ order:1;display:flex;align-items:center;justify-content:center;flex:1;min-width:0;gap:3px;
+ overflow-x:auto;scrollbar-width:none;border:0;background:transparent;box-shadow:none;padding:0;
+}
+#proModeApp .pro-nav::-webkit-scrollbar{display:none}
+#proModeApp .pro-nav button{
+ flex:0 0 auto;min-height:92px;padding:0 clamp(10px,1vw,18px);
+ border:0;border-radius:0;background:transparent;box-shadow:none;
+ color:#9ca9b8;font-size:12px;font-weight:800;letter-spacing:1.35px;text-transform:uppercase;
+}
+#proModeApp .pro-nav button:hover{color:#fff;background:rgba(255,255,255,.035)}
+#proModeApp .pro-nav button.active{
+ color:#fff;background:linear-gradient(180deg,rgba(255,190,82,.10),rgba(255,190,82,.018));
+}
+#proModeApp .pro-nav button.active:after{
+ content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px 3px 0 0;
+ background:var(--pro-accent);box-shadow:0 0 18px color-mix(in srgb,var(--pro-accent) 60%,transparent);
+}
+#proModeApp .pro-header-tools{order:2;display:flex;align-items:center;gap:9px;flex:0 0 auto;margin:0}
+#proModeApp .pro-header-tools .pro-live-pill{
+ padding:9px 12px;border:1px solid rgba(137,190,165,.23);border-radius:999px;
+ background:rgba(73,155,112,.08);color:#c1e4ce;font:10px ui-monospace,monospace;letter-spacing:.7px;
+ white-space:nowrap;
+}
+#proModeApp .pro-live-pill i{width:7px;height:7px;border-radius:50%;background:#79d9a2;box-shadow:0 0 12px #66d693}
+#proModeApp .pro-header-tools .pro-search-trigger,
+#proModeApp .pro-header-tools .settings-icon{
+ width:43px;height:43px;min-width:43px;border:1px solid rgba(190,207,229,.18);
+ border-radius:12px;background:rgba(255,255,255,.035);color:#c7d1dc;font-size:23px;
+}
+#proModeApp .pro-header-tools .pro-search-trigger:hover,
+#proModeApp .pro-header-tools .settings-icon:hover{border-color:rgba(255,192,89,.5);color:#ffd17f;background:rgba(255,190,82,.08)}
+#proModeApp .pro-header-tools .pro-top-classic{
+ height:43px;min-height:43px;padding:0 15px;border:1px solid rgba(190,207,229,.2);
+ border-radius:12px;background:rgba(255,255,255,.045);color:#e0e6ed;
+ font-size:11px;font-weight:800;letter-spacing:.8px;
+}
+#proModeApp .pro-header-tools .pro-top-classic:hover{border-color:rgba(255,192,89,.48);color:#ffd17f}
+#proModeApp .pro-content{
+ width:100%;max-width:none;flex:1;min-width:0;margin:0 auto;
+ padding:clamp(34px,4vw,62px) clamp(28px,5.1vw,96px) 76px;
+ outline:none;box-sizing:border-box;
+}
+#proModeApp .pro-footer{
+ width:100%;max-width:none;padding:18px clamp(28px,5.1vw,96px);
+ border-top:1px solid rgba(190,207,229,.11);color:#718092;
+ font:10px ui-monospace,monospace;letter-spacing:1.1px;
+}
+#proModeApp .pro-page-head{
+ display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+ margin:0 0 30px;padding-bottom:22px;border-bottom:1px solid rgba(190,207,229,.14);
+ position:relative;
+}
+#proModeApp .pro-page-head:after{
+ content:"";position:absolute;bottom:-2px;left:0;width:104px;height:3px;border-radius:3px;
+ background:var(--pro-accent);box-shadow:0 0 18px color-mix(in srgb,var(--pro-accent) 45%,transparent);
+}
+#proModeApp .pro-eyebrow{font:800 11px ui-monospace,monospace;letter-spacing:2.1px;color:#ffc568}
+#proModeApp .pro-page-head h1{
+ margin:8px 0 0;color:#f5f7fa;
+ font-size:clamp(46px,5.2vw,76px);line-height:.98;letter-spacing:-3.1px;font-weight:780;
+}
+#proModeApp .pro-page-head p{max-width:850px;margin:13px 0 0;color:#aab5c2;font-size:16px;line-height:1.65}
+#proModeApp .pro-date-chip{
+ padding:11px 15px;border:1px solid rgba(190,207,229,.18);border-radius:10px;
+ background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+ color:#d5dce5;font:11px ui-monospace,monospace;letter-spacing:1px;white-space:nowrap;
+}
+#proModeApp .pro-section-kicker{margin:0 0 9px;color:#a7b4c2;font:800 11px ui-monospace,monospace;letter-spacing:1.8px}
+#proModeApp .pro-muted{color:#9ba8b6}
+#proModeApp .pro-card{
+ min-width:0;border:1px solid rgba(190,207,229,.15);border-radius:20px;
+ background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 56%),#131b26;
+ box-shadow:0 20px 60px rgba(0,0,0,.19),inset 0 1px rgba(255,255,255,.035);
+}
+#proModeApp .pro-card-pad{padding:clamp(22px,2.2vw,34px)}
+#proModeApp .pro-card-head{align-items:center;gap:18px;margin-bottom:22px}
+#proModeApp .pro-card-head h2,
+#proModeApp .pro-card h2{font-size:clamp(20px,1.55vw,26px);font-weight:740;letter-spacing:-.75px;color:#f0f4f8}
+#proModeApp .pro-card-head p{margin:6px 0 0;color:#9ca9b7;font-size:13px;line-height:1.55}
+#proModeApp .pro-tag{
+ padding:6px 9px;border:1px solid rgba(190,207,229,.17);border-radius:7px;
+ color:#c1ccd7;font:10px ui-monospace,monospace;letter-spacing:.8px;
+}
+#proModeApp .pro-button,
+#proModeApp .pro-button-secondary,
+#proModeApp .pro-mini-button{
+ min-height:43px;padding:10px 16px;border-radius:11px;font-size:11px;
+ font-weight:850;letter-spacing:.8px;
+}
+#proModeApp .pro-button{box-shadow:0 9px 28px color-mix(in srgb,var(--pro-accent) 22%,transparent)}
+#proModeApp .pro-mini-button{min-height:38px;padding:8px 13px}
+#proModeApp .pro-empty{padding:36px 16px;color:#a1adba;font-size:14px;line-height:1.65}
+#proModeApp .pro-input,#proModeApp .pro-select{
+ min-height:48px;padding:12px 14px;border:1px solid rgba(190,207,229,.19);
+ border-radius:10px;background:#0b121b;color:#edf2f7;font-size:14px;
+}
+#proModeApp .pro-input::placeholder{color:#7f8c9a}
+#proModeApp .pro-inline-form{grid-template-columns:minmax(220px,1.7fr) 150px 145px 116px auto;gap:10px;padding-top:18px;margin-top:16px}
+#proModeApp .pro-task-row{grid-template-columns:30px minmax(0,1fr) auto;gap:16px;padding:18px 0}
+#proModeApp .pro-task-check{width:25px;height:25px;border-radius:8px;font-size:14px}
+#proModeApp .pro-task-main strong{font-size:16px;font-weight:700;color:#eef3f8}
+#proModeApp .pro-task-main small{margin-top:6px;color:#a0adbb;font:11px ui-monospace,monospace}
+#proModeApp .pro-task-meta{gap:10px}
+#proModeApp .pro-revision-row{padding:16px 0}
+#proModeApp .pro-revision-row strong{font-size:15px}
+#proModeApp .pro-revision-row small{font-size:11px}
+#proModeApp .pro-panel-foot{margin-top:20px;padding-top:17px;border-top:1px solid rgba(190,207,229,.12)}
+/* Today: statement hero, generous space, visible objective. */
+#proModeApp .pro-mission-layout{margin-bottom:22px}
+#proModeApp .pro-mission-card{
+ position:relative;isolation:isolate;overflow:hidden;
+ grid-template-columns:minmax(0,1.5fr) 1px minmax(280px,.52fr);
+ gap:clamp(28px,4vw,72px);min-height:350px;
+ padding:clamp(32px,4.2vw,66px);
+ border:1px solid rgba(220,229,241,.19);border-radius:24px;
+ background:
+  radial-gradient(520px 390px at 88% 52%,rgba(238,165,57,.15),transparent 67%),
+  radial-gradient(430px 300px at 45% 0%,rgba(65,123,170,.13),transparent 70%),
+  linear-gradient(115deg,#182331 0%,#121c29 48%,#101923 100%);
+ box-shadow:0 26px 85px rgba(0,0,0,.33),inset 0 1px rgba(255,255,255,.07);
+}
+#proModeApp .pro-mission-card:before{
+ content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+ background:linear-gradient(100deg,rgba(255,255,255,.045),transparent 36%,transparent 100%);
+}
+#proModeApp .pro-mission-card:after{
+ content:"";position:absolute;z-index:-1;right:-95px;top:-160px;width:500px;height:500px;border-radius:50%;
+ border:1px solid rgba(255,196,104,.12);
+ box-shadow:0 0 0 28px rgba(255,196,104,.025),0 0 0 58px rgba(255,196,104,.02),0 0 0 90px rgba(255,196,104,.012);
+ pointer-events:none;
+}
+#proModeApp .pro-mission-copy{max-width:960px}
+#proModeApp .pro-mission-copy .pro-section-kicker{color:#ffd17f;font-size:11px;letter-spacing:2.2px}
+#proModeApp .pro-mission-copy h2{
+ max-width:980px;margin:13px 0 16px;
+ font-size:clamp(42px,4.6vw,68px);line-height:1.02;letter-spacing:-2.7px;font-weight:800;
+}
+#proModeApp .pro-mission-copy h2 em{color:#ffc15a;text-shadow:0 5px 30px rgba(255,178,67,.2)}
+#proModeApp .pro-mission-copy p{max-width:770px;color:#c0cad5;font-size:16px;line-height:1.7}
+#proModeApp .pro-mission-copy p strong{color:#fff;font-weight:760}
+#proModeApp .pro-mission-meta{gap:22px;margin:22px 0;color:#9caebe;font:11px ui-monospace,monospace;letter-spacing:1px}
+#proModeApp .pro-mission-card .pro-button{min-height:53px;padding:0 22px;border-radius:12px;font-size:12px}
+#proModeApp .pro-mission-divider{height:205px;background:linear-gradient(transparent,rgba(211,225,240,.25),transparent)}
+#proModeApp .pro-goal-panel{gap:14px}
+#proModeApp .pro-goal-dial{
+ width:180px;height:180px;
+ background:conic-gradient(var(--pro-accent) var(--progress),rgba(205,221,239,.13) 0);
+ box-shadow:0 0 54px rgba(255,177,70,.12),inset 0 0 0 1px rgba(255,255,255,.08);
+}
+#proModeApp .pro-goal-dial:before{inset:11px;background:#111a25}
+#proModeApp .pro-goal-dial strong{font-size:42px;letter-spacing:-2px}
+#proModeApp .pro-goal-dial small{font-size:10px;letter-spacing:1.8px;color:#a9b6c5}
+#proModeApp .pro-goal-reading strong{font-size:19px}
+#proModeApp .pro-goal-reading span{font-size:13px;color:#a9b6c5}
+#proModeApp .pro-goal-track{max-width:245px;height:5px;background:rgba(255,255,255,.13)}
+/* KPI row becomes four substantial tiles rather than a tiny metadata strip. */
+#proModeApp .pro-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 22px}
+#proModeApp .pro-stat{
+ min-height:136px;padding:22px 23px;border:1px solid rgba(190,207,229,.15);border-radius:17px;
+ background:linear-gradient(145deg,rgba(255,255,255,.055),transparent 72%),#111a25;
+ box-shadow:0 14px 42px rgba(0,0,0,.17);
+}
+#proModeApp .pro-stat-top{font-size:11px;letter-spacing:1.45px;color:#aeb9c5}
+#proModeApp .pro-stat-value{margin-top:14px;color:#f8fafc;font-size:38px;font-weight:780;letter-spacing:-1.7px}
+#proModeApp .pro-stat-value small{color:#8e9eae;font-size:17px}
+#proModeApp .pro-stat-foot{margin-top:7px;color:#9ba9b8;font-size:12px}
+/* Task/revision bento. */
+#proModeApp .pro-two-col{grid-template-columns:minmax(0,1.24fr) minmax(370px,.76fr);gap:17px;margin-bottom:18px}
+#proModeApp .pro-two-col>.pro-card{min-height:305px}
+#proModeApp .pro-two-col .pro-card-head{margin-bottom:20px}
+#proModeApp .pro-two-col .pro-card-head h2{font-size:24px}
+#proModeApp .pro-two-col .pro-card-head p{font-size:13px}
+#proModeApp .pro-task-list{min-height:70px}
+#proModeApp .pro-inline-form{margin-top:17px}
+#proModeApp .pro-analytics-grid{grid-template-columns:minmax(0,1.32fr) minmax(320px,.68fr);gap:17px}
+#proModeApp .pro-analytics-grid>.pro-card{min-height:245px}
+#proModeApp .pro-week-chart{height:155px;gap:17px}
+#proModeApp .pro-week-day small{font-size:11px}
+#proModeApp .pro-subject-bars{gap:19px;padding:12px 0}
+#proModeApp .pro-subject-line{grid-template-columns:100px minmax(0,1fr) 48px;gap:13px}
+#proModeApp .pro-subject-line span{font-size:13px}
+#proModeApp .pro-subject-line small{font-size:11px}
+#proModeApp .pro-subject-track{height:8px}
+/* Daily PYQ embedded panel inherits the expanded Pro scale. */
+#proModeApp .pro-daily-pyq-host{margin:0 0 20px}
+#proModeApp .pro-daily-pyq-host .daily-pyq-panel{
+ padding:25px;border-radius:19px!important;border-color:rgba(190,207,229,.15)!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.05),transparent 65%),#121c28!important;
+ box-shadow:0 18px 50px rgba(0,0,0,.2)!important;
+}
+#proModeApp .pro-daily-pyq-host .daily-pyq-head h2{font-size:25px!important}
+#proModeApp .pro-daily-pyq-host .daily-pyq-head p{font-size:13px!important}
+#proModeApp .pro-daily-pyq-host .daily-pyq-card{padding:19px;border-radius:13px!important;background:rgba(5,11,17,.48)!important}
+#proModeApp .pro-daily-pyq-host .daily-pyq-count strong{font-size:32px}
+/* Roadmap / Syllabus / Challenge are scaled to match the command-centre typography. */
+#proModeApp .pro-roadmap-overall,#proModeApp .pro-syllabus-total{padding:25px;border-radius:17px}
+#proModeApp .pro-roadmap-overall-ring{width:130px;height:130px}
+#proModeApp .pro-roadmap-overall-ring:before{inset:9px}
+#proModeApp .pro-roadmap-overall-ring strong{font-size:31px}
+#proModeApp .pro-roadmap-overall-ring small{bottom:28px;font-size:9px}
+#proModeApp .pro-roadmap-overall h2,#proModeApp .pro-syllabus-total h2{font-size:29px}
+#proModeApp .pro-roadmap-overall p,#proModeApp .pro-syllabus-total p{font-size:13px}
+#proModeApp .pro-roadmap-kpi{padding:21px}
+#proModeApp .pro-roadmap-kpi>span,#proModeApp .pro-syllabus-subject span{font-size:10px}
+#proModeApp .pro-roadmap-kpi>strong,#proModeApp .pro-syllabus-subject strong{font-size:29px}
+#proModeApp .pro-roadmap-kpi>em,#proModeApp .pro-syllabus-subject small{font-size:10px}
+#proModeApp .pro-roadmap-toolbar{padding:22px 25px;border-radius:15px}
+#proModeApp .pro-roadmap-toolbar strong{font-size:15px}
+#proModeApp .pro-roadmap-toolbar p{font-size:12px}
+#proModeApp .pro-roadmap-group-head h2{font-size:21px}
+#proModeApp .pro-roadmap-group-head p{font-size:12px}
+#proModeApp .pro-roadmap-group-head>span{width:42px;height:42px;font-size:12px}
+#proModeApp .pro-roadmap-block{border-radius:12px}
+#proModeApp .pro-roadmap-block summary{min-height:76px;padding:15px 20px}
+#proModeApp .pro-roadmap-block-copy strong{font-size:15px}
+#proModeApp .pro-roadmap-block-copy small{font-size:10px}
+#proModeApp .pro-roadmap-item{padding:14px 0}
+#proModeApp .pro-roadmap-item-copy{font-size:14px}
+#proModeApp .pro-roadmap-tick{width:20px;height:20px}
+#proModeApp .pro-roadmap-item-actions button{font-size:10px;padding:7px 10px}
+#proModeApp .pro-roadmap-add .pro-input{min-height:48px}
+#proModeApp .pro-syllabus-subject-panel{padding:24px;border-radius:17px}
+#proModeApp .pro-syllabus-panel-head h2{font-size:27px}
+#proModeApp .pro-syllabus-panel-head p{font-size:12px}
+#proModeApp .pro-syllabus-group{padding:17px;border-radius:11px}
+#proModeApp .pro-syllabus-group-head h3{font-size:16px}
+#proModeApp .pro-syllabus-chapter strong{font-size:12px}
+#proModeApp .pro-syllabus-chapter small{font-size:9px}
+#proModeApp .pro-syllabus-check span{width:18px;height:18px}
+#proModeApp .pro-syllabus-row{min-height:43px}
+#proModeApp .pro-syllabus-head{font-size:9px}
+#proModeApp .pro-challenge-overview>div{padding:22px 25px}
+#proModeApp .pro-challenge-overview strong{font-size:31px}
+#proModeApp .pro-challenge-overview small{font-size:12px}
+#proModeApp .pro-challenge-intro h2{font-size:24px}
+#proModeApp .pro-challenge-intro p{font-size:13px}
+#proModeApp .pro-challenge-matrix .matrix-panel-head{padding:23px 25px 17px}
+#proModeApp .pro-challenge-matrix .matrix-panel-head h2{font-size:25px}
+#proModeApp .pro-challenge-matrix .matrix-panel-head p{font-size:13px}
+#proModeApp .pro-challenge-matrix .pyq-matrix th{font-size:11px}
+#proModeApp .pro-challenge-matrix .matrix-chapter-name button{font-size:13px}
+#proModeApp .pro-challenge-workspace .question-workspace-head h2{font-size:27px}
+#proModeApp .pro-challenge-workspace .question-text{font-size:16px;line-height:1.7}
+#proModeApp .pro-challenge-workspace .question-card{padding:22px}
+#proModeApp .pro-challenge-workspace .chapter-nav-copy b{font-size:13px}
+#proModeApp .pro-challenge-workspace .chapter-nav-item{padding:12px 10px}
+/* Planner, Flow, Library, Calendar and Personalisation scale. */
+#proModeApp .pro-planner-toolbar{padding:25px;gap:18px}
+#proModeApp .pro-planner-toolbar .pro-field-wrap label{font-size:12px}
+#proModeApp .pro-plan-day{padding:22px}
+#proModeApp .pro-plan-day-head strong{font-size:16px}
+#proModeApp .pro-plan-day-head small,#proModeApp .pro-plan-item small{font-size:11px}
+#proModeApp .pro-plan-item b{font-size:14px}
+#proModeApp .pro-focus-main{padding:clamp(34px,5vw,70px);border-radius:24px}
+#proModeApp .pro-focus-orb{width:82px;height:82px;border-radius:24px;font-size:31px}
+#proModeApp .pro-focus-clock{font-size:clamp(66px,8vw,116px);letter-spacing:-6px}
+#proModeApp .pro-focus-caption{font-size:12px}
+#proModeApp .pro-subject-button{padding:12px 17px;font-size:13px}
+#proModeApp .pro-focus-side .pro-card{padding:24px}
+#proModeApp .pro-focus-stat{padding:15px 0;font-size:14px}
+#proModeApp .pro-focus-stat strong{font-size:14px}
+#proModeApp .pro-library-toolbar .pro-input{max-width:600px;min-height:49px;font-size:14px}
+#proModeApp .pro-resource-card{padding:23px;border-radius:16px}
+#proModeApp .pro-resource-icon{width:54px;height:54px;border-radius:15px;font-size:20px}
+#proModeApp .pro-resource-copy strong{font-size:16px}
+#proModeApp .pro-resource-copy p{font-size:13px}
+#proModeApp .pro-resource-actions a{font-size:12px}
+#proModeApp .pro-lecture-row{padding:14px 16px}
+#proModeApp .pro-lecture-row strong{font-size:13px}
+#proModeApp .pro-lecture-row small{font-size:10px}
+#proModeApp .pro-cal-cell{min-height:106px}
+#proModeApp .pro-cal-cell strong{font-size:15px}
+#proModeApp .pro-setting-card{padding:25px}
+#proModeApp .pro-setting-card h2{font-size:21px}
+#proModeApp .pro-setting-card>p{font-size:13px}
+/* Micro-interactions: restrained; honor OS reduced-motion. */
+#proModeApp .pro-card,#proModeApp button,#proModeApp input,#proModeApp select{transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease,transform .16s ease}
+#proModeApp .pro-card:hover{border-color:rgba(216,228,242,.24)}
+#proModeApp button:focus-visible,#proModeApp input:focus-visible,#proModeApp select:focus-visible{outline:2px solid var(--pro-accent);outline-offset:3px}
+@media(max-width:1280px){
+ #proModeApp .pro-native-topbar .topbar-top{gap:14px}
+ #proModeApp .pro-brand-type>strong{font-size:16px}
+ #proModeApp .pro-nav button{padding-inline:9px;font-size:10px;letter-spacing:.9px}
+ #proModeApp .pro-header-tools .pro-live-pill{display:none}
+ #proModeApp .pro-content{padding-inline:34px}
+ #proModeApp .pro-two-col{grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr)}
+}
+@media(max-width:980px){
+ #proModeApp .pro-native-topbar.topbar{padding:0 19px}
+ #proModeApp .pro-native-topbar .topbar-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding-top:9px}
+ #proModeApp .pro-brand-lockup{grid-column:1;grid-row:1}
+ #proModeApp .pro-header-tools{grid-column:2;grid-row:1}
+ #proModeApp .pro-nav{grid-column:1/-1;grid-row:2;justify-content:flex-start;min-height:54px;border-top:1px solid rgba(190,207,229,.10)}
+ #proModeApp .pro-nav button{min-height:54px;font-size:10px}
+ #proModeApp .pro-nav button.active:after{bottom:0}
+ #proModeApp .pro-content{padding:32px 24px 55px}
+ #proModeApp .pro-mission-card{grid-template-columns:minmax(0,1fr) 1px 220px;gap:24px}
+ #proModeApp .pro-two-col{grid-template-columns:1fr}
+ #proModeApp .pro-analytics-grid{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+ #proModeApp .pro-native-topbar.topbar{padding:0 13px}
+ #proModeApp .pro-native-topbar .topbar-top{gap:7px 8px}
+ #proModeApp .pro-brand-lockup .brand-mark{width:36px;height:36px}
+ #proModeApp .pro-brand-type>strong{font-size:14px}
+ #proModeApp .pro-brand-type>small{font-size:8px;letter-spacing:.7px}
+ #proModeApp .pro-header-tools{gap:5px}
+ #proModeApp .pro-header-tools .pro-search-trigger{display:none}
+ #proModeApp .pro-header-tools .settings-icon{width:36px;height:36px;min-width:36px}
+ #proModeApp .pro-header-tools .pro-top-classic{height:36px;min-height:36px;padding:0 10px;font-size:9px}
+ #proModeApp .pro-nav{gap:0;min-height:47px}
+ #proModeApp .pro-nav button{min-height:47px;padding:0 10px;font-size:9px;letter-spacing:.55px}
+ #proModeApp .pro-content{padding:25px 15px 38px}
+ #proModeApp .pro-page-head{align-items:flex-start;flex-direction:column;gap:13px;margin-bottom:20px;padding-bottom:17px}
+ #proModeApp .pro-page-head h1{font-size:44px;letter-spacing:-2px}
+ #proModeApp .pro-page-head p{font-size:13px}
+ #proModeApp .pro-date-chip{font-size:9px}
+ #proModeApp .pro-mission-card{grid-template-columns:1fr;gap:20px;min-height:0;padding:24px}
+ #proModeApp .pro-mission-copy h2{font-size:38px;letter-spacing:-1.6px}
+ #proModeApp .pro-mission-copy p{font-size:14px}
+ #proModeApp .pro-mission-divider{height:1px;width:100%}
+ #proModeApp .pro-goal-panel{display:grid;grid-template-columns:100px 1fr;justify-items:start;gap:7px 15px}
+ #proModeApp .pro-goal-dial{grid-row:span 2;width:96px;height:96px}
+ #proModeApp .pro-goal-dial:before{inset:7px}
+ #proModeApp .pro-goal-dial strong{font-size:24px}
+ #proModeApp .pro-goal-track{max-width:100%}
+ #proModeApp .pro-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #proModeApp .pro-stat{min-height:112px;padding:15px}
+ #proModeApp .pro-stat-top{font-size:9px;letter-spacing:.8px}
+ #proModeApp .pro-stat-value{font-size:29px}
+ #proModeApp .pro-inline-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #proModeApp .pro-inline-form .pro-input:first-child,#proModeApp .pro-inline-form button{grid-column:1/-1}
+ #proModeApp .pro-task-row{grid-template-columns:26px minmax(0,1fr);gap:10px}
+ #proModeApp .pro-task-meta{grid-column:2;justify-content:space-between}
+ #proModeApp .pro-roadmap-kpis{grid-template-columns:1fr}
+ #proModeApp .pro-roadmap-kpi{border-right:0;border-bottom:1px solid rgba(190,207,229,.10)}
+ #proModeApp .pro-roadmap-kpi:last-child{border-bottom:0}
+ #proModeApp .pro-roadmap-toolbar{align-items:flex-start;flex-direction:column}
+ #proModeApp .pro-roadmap-syllabus{grid-template-columns:1fr}
+ #proModeApp .pro-syllabus-groups,#proModeApp .pro-syllabus-relevant-list{grid-template-columns:1fr}
+ #proModeApp .pro-syllabus-toolbar{align-items:stretch;flex-direction:column}
+ #proModeApp .pro-syllabus-subjects{grid-template-columns:1fr}
+ #proModeApp .pro-syllabus-subject{border-right:0;border-bottom:1px solid rgba(190,207,229,.10)}
+ #proModeApp .pro-syllabus-subject:last-child{border-bottom:0}
+ #proModeApp .pro-challenge-overview{grid-template-columns:1fr}
+ #proModeApp .pro-challenge-overview>div{border-right:0;border-bottom:1px solid rgba(190,207,229,.10)}
+ #proModeApp .pro-challenge-overview>div:last-child{border-bottom:0}
+ #proModeApp .pro-challenge-intro{align-items:flex-start;flex-direction:column}
+ #proModeApp .pro-challenge-workspace .challenge-workspace{grid-template-columns:1fr}
+ #proModeApp .pro-challenge-workspace .chapter-rail{position:static}
+ #proModeApp .pro-challenge-workspace .chapter-nav-list{max-height:230px;overflow:auto}
+ #proModeApp .pro-library-grid,#proModeApp .pro-lecture-list,#proModeApp .pro-setting-grid,#proModeApp .pro-settings-fields{grid-template-columns:1fr}
+ #proModeApp .pro-calendar-layout{grid-template-columns:1fr}
+ #proModeApp .pro-footer{font-size:8px;gap:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #proModeApp *,#proModeApp *:before,#proModeApp *:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -3873,7 +4292,7 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
   <div class="pro-main">
     <header class="topbar pro-native-topbar">
       <div class="topbar-top">
-        <div class="brand"><span class="brand-mark">✦</span><span>JEE Tracker <small>2027 · MAIN + ADVANCED</small></span></div>
+        <div class="brand pro-brand-lockup"><span class="brand-mark">✦</span><span class="pro-brand-type"><strong>JEE TRACKER</strong><small><b>GODMODE</b><i>2027 · MAIN + ADVANCED</i></small></span></div>
         <nav aria-label="Main navigation" class="nav pro-nav">
           <button class="active" type="button" data-pro-view="today" aria-current="page">Today</button>
           <button type="button" data-pro-view="roadmap">Roadmap</button>
