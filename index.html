@@ -6949,8 +6949,8 @@ async function flowRoomCloseRealtime(){if(flowRoomChannel&&cloudClient){try{awai
 async function flowRoomOpen(roomId,roomData=null){
  const user=await flowRoomEnsureSession();if(!user)throw new Error('Sign in with Google before opening a shared room.');
  await flowRoomCloseRealtime();let room=roomData;
- if(room&&room.id===roomId)room={...room,invite_code:room.invite_code||room.code};
- if(!room||room.id!==roomId){const result=await cloudClient.from('flow_rooms').select('id,name,invite_code,owner_id,created_at').eq('id',roomId).single();if(result.error)throw result.error;room=result.data}
+ 
+ if(!room||room.id!==roomId){const result=await cloudClient.from('flow_rooms').select('id,name,owner_id,created_at').eq('id',roomId).single();if(result.error)throw result.error;room=result.data}
  flowRoomCurrent=room;try{localStorage.setItem('jee-flow-room-id',room.id);localStorage.setItem('jee-flow-room-view','shared')}catch(e){}
  flowRoomStatus='Loading the shared room…';flowRoomRenderIfVisible();
  await Promise.all([flowRoomLoadMembers(),flowRoomLoadTasks(),flowRoomLoadMessages()]);
