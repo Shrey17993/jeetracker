@@ -6778,7 +6778,7 @@ function proRenderChallenge(){
  const solved=challengeStatusCount(all,'solved'),revisit=all.filter(q=>['review','incorrect'].includes(questionProgress(q.id).status)).length;
  const total=all.length,matrixTotal=allMatrixRows.length*challengeYears.length+mustDo.length;
  const matrixDone=allMatrixRows.reduce((n,row)=>n+challengeYears.filter(y=>!!state.challenge[matrixDoneKey(y,row.key)]).length,0)+mustDo.filter(x=>!!state.mustDo[x.id]).length;
- return proRenderHead('EDUNITI PYQ LIBRARY · PHYSICS','Challenge','The original question bank, chapter matrix, saved attempt status, notes and official keys—now inside the Pro workspace.','<div class="pro-date-chip">'+solved+' / '+total+' SOLVED</div>')+
+ return proRenderHead('EDUNITI PYQ LIBRARY · PHYSICS','Challenge','The original question bank, chapter matrix, saved attempt status, notes and official keys—all within the shared Classic workspace.','<div class="pro-date-chip">'+solved+' / '+total+' SOLVED</div>')+
  '<section class="pro-challenge-overview"><div><span class="pro-section-kicker">QUESTION BANK PROGRESS</span><strong>'+Math.round(solved/Math.max(1,total)*100)+'%</strong><small>'+solved+' questions solved of '+total+'</small><i><b style="width:'+Math.round(solved/Math.max(1,total)*100)+'%"></b></i></div><div><span class="pro-section-kicker">REVISIT QUEUE</span><strong>'+revisit+'</strong><small>Flagged or incorrect questions</small></div><div><span class="pro-section-kicker">CHAPTER CHECKLIST</span><strong>'+matrixDone+' <small>/ '+matrixTotal+'</small></strong><small>Completed matrix checks</small></div></section>'+
  '<div class="pro-challenge-intro"><div><span class="pro-section-kicker">01 · CHAPTER MATRIX</span><h2>Choose your next question set</h2><p>Track a paper by chapter, mark must-do sets, then open the original questions.</p></div><span class="pro-tag">'+challengeYears.length+' YEAR PACKS</span></div>'+
  '<div id="proChallengeMatrixHost"></div><div class="pro-challenge-workspace-label"><span class="pro-section-kicker">02 · QUESTION WORKSPACE</span><span>ORIGINAL QUESTION · OPTIONS · OFFICIAL KEY · SOLUTION LINK</span></div><div id="proChallengeWorkspaceHost"></div>';
@@ -6794,7 +6794,7 @@ function proMountChallenge(){
   matrix.classList.add('pro-challenge-matrix');workspace.classList.add('pro-challenge-workspace');
   const search=workspace.querySelector('.chapter-search-wrap input');if(search){search.id='proChallengeSearch';search.value=challengeUI.chapterSearch||''}
   m.replaceChildren(matrix);w.replaceChildren(workspace);
- }catch(error){console.error('Pro Challenge mount failed',error);m.innerHTML='<div class="pro-empty">The question workspace could not be mounted. Open Challenge in Classic Mode to continue.</div>'}
+ }catch(error){console.error('Pro Challenge mount failed',error);m.innerHTML='<div class="pro-empty">The question workspace could not be mounted. Reload the page and open Challenge again.</div>'}
 }
 
 function renderProMode(view,keepScroll=false){
