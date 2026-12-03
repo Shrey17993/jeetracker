@@ -1655,6 +1655,158 @@ body.pro-mode-active #proModeApp .pro-native-topbar .nav{min-width:0}
  body.pro-mode-active #proModeApp .pro-content{padding:22px 14px 30px!important}
 }
 
+
+/* Godmode visual and page systems */
+.pro-app{background-color:#090c10!important;background-image:radial-gradient(ellipse at 13% -15%,rgba(243,179,62,.085),transparent 42%),radial-gradient(ellipse at 92% 10%,rgba(90,132,176,.075),transparent 34%),linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px)!important;background-size:auto,auto,48px 48px,48px 48px!important}
+.pro-native-topbar .nav{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
+.pro-native-topbar .nav button{border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.pro-native-topbar .nav button.active{background:transparent!important;color:#f4f4f1!important}
+.pro-native-topbar .nav button.active:after{height:2px;bottom:14px;left:10px;right:10px;background:var(--pro-accent)!important}
+.pro-content>*{animation:proPageEnter .22s ease both}
+@keyframes proPageEnter{from{opacity:.68;transform:translateY(5px)}to{opacity:1;transform:none}}
+.pro-card{border-color:rgba(207,219,232,.12);background:linear-gradient(145deg,rgba(255,255,255,.028),transparent 55%),#11171e;transition:border-color .16s ease}
+.pro-card:hover{border-color:rgba(207,219,232,.19)}
+.pro-button,.pro-button-secondary,.pro-mini-button{transition:color .14s ease,border-color .14s ease,background-color .14s ease,transform .14s ease}
+.pro-button:active,.pro-button-secondary:active,.pro-mini-button:active{transform:translateY(1px)}
+.pro-page-head{position:relative}
+.pro-page-head:after{content:"";position:absolute;bottom:-1px;left:0;width:82px;height:2px;background:var(--pro-accent);opacity:.6}
+.pro-page-head h1{font-size:clamp(36px,3.8vw,48px);letter-spacing:-1.95px}
+.pro-page-head p{font-size:13px;max-width:780px}
+.pro-mission-card{background:radial-gradient(500px 280px at 90% 50%,rgba(243,179,62,.075),transparent 72%),linear-gradient(112deg,rgba(243,179,62,.055),transparent 44%),#121820}
+.pro-mission-card:before{content:"";position:absolute;left:0;top:24px;bottom:24px;width:2px;background:linear-gradient(transparent,var(--pro-accent),transparent);opacity:.8}
+.pro-goal-dial{box-shadow:0 0 42px rgba(243,179,62,.055)}
+.pro-stats-grid{background:linear-gradient(90deg,rgba(255,255,255,.014),transparent)}
+.pro-plan-days{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.pro-plan-day{background:linear-gradient(145deg,rgba(243,179,62,.035),transparent 62%),#11171e}
+.pro-plan-day-head{padding-bottom:10px;border-bottom:1px solid rgba(207,219,232,.09)}
+.pro-info-strip{border-radius:9px;background:rgba(104,145,183,.055);border-color:rgba(128,170,207,.16)}
+.pro-daily-pyq-host .daily-pyq-panel{border-color:rgba(207,219,232,.12)!important;border-radius:13px!important;background:#11171e!important;box-shadow:none!important}
+.pro-daily-pyq-host .daily-pyq-card{border-color:rgba(207,219,232,.11)!important;border-radius:9px!important;background:#0c1117!important}
+.pro-roadmap-overview,.pro-syllabus-overview{display:grid;grid-template-columns:minmax(220px,.55fr) minmax(0,1.45fr);gap:14px;margin-bottom:16px}
+.pro-roadmap-overall,.pro-syllabus-total{display:flex;align-items:center;gap:17px;padding:19px;border:1px solid rgba(207,219,232,.12);border-radius:12px;background:linear-gradient(145deg,rgba(243,179,62,.055),transparent 70%),#11171e}
+.pro-roadmap-overall-ring,.pro-syllabus-ring{width:98px;height:98px;flex:none;display:grid;place-items:center;position:relative;border-radius:50%;background:conic-gradient(var(--pro-accent) var(--progress),rgba(255,255,255,.075) 0)}
+.pro-roadmap-overall-ring:before,.pro-syllabus-ring:before{content:"";position:absolute;inset:7px;border-radius:50%;background:#11171e}
+.pro-roadmap-overall-ring strong,.pro-syllabus-ring strong{position:relative;color:#f1f4f6;font-size:23px}
+.pro-roadmap-overall-ring small{position:absolute;bottom:23px;color:#8994a0;font:8px ui-monospace,monospace}
+.pro-roadmap-overall h2,.pro-syllabus-total h2{margin:4px 0 0;color:#edf1f5;font-size:22px}
+.pro-roadmap-overall h2 small,.pro-syllabus-total h2 small{color:#8994a0;font:11px ui-monospace,monospace}
+.pro-roadmap-overall p,.pro-syllabus-total p{margin:4px 0 11px;color:#8d99a6;font-size:10px}
+.pro-roadmap-overall-track,.pro-roadmap-kpi i,.pro-roadmap-block-progress i,.pro-syllabus-subject i{display:block;height:4px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.08)}
+.pro-roadmap-overall-track{max-width:230px}
+.pro-roadmap-overall-track i,.pro-roadmap-kpi i b,.pro-roadmap-block-progress i b,.pro-syllabus-subject i b{display:block;height:100%;border-radius:99px;background:var(--pro-accent)}
+.pro-roadmap-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid rgba(207,219,232,.12);border-radius:12px;background:#11171e}
+.pro-roadmap-kpi{display:grid;align-content:center;gap:6px;padding:15px;border-right:1px solid rgba(207,219,232,.09)}
+.pro-roadmap-kpi:last-child{border-right:0}
+.pro-roadmap-kpi>span,.pro-syllabus-subject span{color:#8c98a4;font:9px ui-monospace,monospace;letter-spacing:1px}
+.pro-roadmap-kpi>strong,.pro-syllabus-subject strong{color:#edf1f5;font-size:21px;font-weight:650}
+.pro-roadmap-kpi>strong small{color:#7f8a96;font-size:11px}
+.pro-roadmap-kpi>em,.pro-syllabus-subject small{color:#7f8a96;font:8px ui-monospace,monospace;font-style:normal}
+.pro-roadmap-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 19px;margin-bottom:19px;border:1px solid rgba(207,219,232,.11);border-radius:10px;background:linear-gradient(90deg,rgba(243,179,62,.045),transparent 70%),#10161c}
+.pro-roadmap-toolbar strong{display:block;color:#e6ebef;font-size:12px}
+.pro-roadmap-toolbar p{margin:3px 0 0;color:#87929e;font-size:10px}
+.pro-roadmap-groups{display:grid;gap:22px}
+.pro-roadmap-group-head{display:flex;align-items:center;gap:13px;margin:0 0 10px}
+.pro-roadmap-group-head>span{display:grid;place-items:center;width:34px;height:34px;border:1px solid color-mix(in srgb,var(--pro-accent) 30%,transparent);border-radius:9px;color:var(--pro-accent);font:10px ui-monospace,monospace}
+.pro-roadmap-group-head h2{margin:0;color:#e9edf1;font-size:16px}
+.pro-roadmap-group-head p{margin:3px 0 0;color:#7f8b98;font-size:10px}
+.pro-roadmap-group-head>strong{margin-left:auto;color:#e0e6ec;font:15px ui-monospace,monospace}
+.pro-roadmap-block{border:1px solid rgba(207,219,232,.1);border-radius:9px;background:#10151b;overflow:hidden}
+.pro-roadmap-block+.pro-roadmap-block{margin-top:7px}
+.pro-roadmap-block summary{display:flex;align-items:center;gap:12px;min-height:62px;padding:11px 15px;list-style:none;cursor:pointer}
+.pro-roadmap-block summary::-webkit-details-marker{display:none}
+.pro-roadmap-chevron{color:var(--pro-accent);font-size:17px}
+.pro-roadmap-block-copy{display:grid;gap:3px}
+.pro-roadmap-block-copy strong{color:#dfe5eb;font-size:12px}
+.pro-roadmap-block-copy small{color:#818d99;font:8px ui-monospace,monospace}
+.pro-roadmap-block-progress{display:flex;align-items:center;gap:10px;width:110px;margin-left:auto}
+.pro-roadmap-block-progress i{flex:1}
+.pro-roadmap-block-progress em{color:#aab4be;font:9px ui-monospace,monospace;font-style:normal}
+.pro-roadmap-block-body{padding:0 15px 15px;border-top:1px solid rgba(207,219,232,.075)}
+.pro-roadmap-syllabus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:13px 0}
+.pro-roadmap-syllabus>div{display:grid;gap:4px;padding:9px;border:1px solid rgba(207,219,232,.075);border-radius:7px}
+.pro-roadmap-syllabus b{color:var(--pro-accent);font:9px ui-monospace,monospace}
+.pro-roadmap-syllabus span{color:#8e9aa7;font-size:9px;line-height:1.6}
+.pro-roadmap-checklist{display:grid}
+.pro-roadmap-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(207,219,232,.065)}
+.pro-roadmap-item label{display:flex;align-items:flex-start;gap:10px;min-width:0;cursor:pointer}
+.pro-roadmap-item input,.pro-syllabus-check input,.pro-syllabus-relevant-item input{position:absolute;opacity:0;pointer-events:none}
+.pro-roadmap-tick{width:17px;height:17px;flex:none;margin-top:1px;border:1px solid #536170;border-radius:5px;background:#0b1015}
+.pro-roadmap-item input:checked+.pro-roadmap-tick{background:var(--pro-accent);border-color:var(--pro-accent)}
+.pro-roadmap-item input:checked+.pro-roadmap-tick:after{content:"✓";display:block;color:#1c2024;text-align:center;font-size:12px;font-weight:900}
+.pro-roadmap-item-copy{color:#c8d0d8;font-size:11px;line-height:1.5}
+.pro-roadmap-item.is-done .pro-roadmap-item-copy{color:#788591;text-decoration:line-through}
+.pro-roadmap-item-actions{display:flex;gap:4px}
+.pro-roadmap-item-actions button{padding:4px 7px;border:1px solid rgba(207,219,232,.1);border-radius:5px;background:transparent;color:#74818e;font:8px ui-monospace,monospace;cursor:pointer}
+.pro-roadmap-add{display:flex;gap:7px;margin-top:10px;padding-top:12px;border-top:1px solid rgba(207,219,232,.08)}
+.pro-roadmap-add .pro-input{flex:1}
+.pro-syllabus-ring{width:88px;height:88px}
+.pro-syllabus-ring strong{font-size:20px}
+.pro-syllabus-subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid rgba(207,219,232,.11);border-radius:12px;background:#11171e}
+.pro-syllabus-subject{display:grid;align-content:center;gap:6px;padding:17px;border-right:1px solid rgba(207,219,232,.08)}
+.pro-syllabus-subject:last-child{border:0}
+.pro-syllabus-subject strong{font-size:22px}
+.pro-syllabus-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px}
+.pro-search-field{display:flex;align-items:center;gap:9px;width:min(440px,100%);padding:0 12px;border:1px solid rgba(207,219,232,.13);border-radius:8px;background:#0d1218;color:#8d99a5}
+.pro-search-field input{width:100%;height:39px;border:0;outline:0;background:transparent;color:#edf1f5;font-size:11px}
+.pro-syllabus-subject-panel{margin:0 0 18px;padding:18px;border:1px solid rgba(207,219,232,.1);border-radius:12px;background:#10161c}
+.pro-syllabus-panel-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:14px}
+.pro-syllabus-panel-head h2{margin:3px 0;color:#edf1f5;font-size:21px}
+.pro-syllabus-panel-head p{margin:0;color:#87929d;font-size:10px}
+.pro-syllabus-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pro-syllabus-group{min-width:0;padding:13px;border:1px solid rgba(207,219,232,.085);border-radius:8px;background:rgba(255,255,255,.012)}
+.pro-syllabus-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.pro-syllabus-group-head h3{margin:2px 0 0;color:#dfe5eb;font-size:13px}
+.pro-syllabus-group-head>strong{color:#d6dee6;font:11px ui-monospace,monospace}
+.pro-syllabus-grid{display:grid;grid-template-columns:var(--pro-syllabus-columns);min-width:0}
+.pro-syllabus-head,.pro-syllabus-row{display:grid;grid-template-columns:var(--pro-syllabus-columns);align-items:center;gap:5px}
+.pro-syllabus-head{padding:7px 4px;border-bottom:1px solid rgba(207,219,232,.1);color:#778390;font:8px ui-monospace,monospace;letter-spacing:.45px;text-align:center}
+.pro-syllabus-head span:first-child{text-align:left}
+.pro-syllabus-row{min-height:34px;padding:4px;border-bottom:1px solid rgba(207,219,232,.055)}
+.pro-syllabus-chapter{display:grid;gap:2px;min-width:0}
+.pro-syllabus-chapter strong{overflow:hidden;color:#bec8d2;font-size:9px;font-weight:560;text-overflow:ellipsis;white-space:nowrap}
+.pro-syllabus-chapter small{color:#768390;font:7px ui-monospace,monospace}
+.pro-syllabus-check{display:grid;place-items:center;width:100%;height:27px;cursor:pointer}
+.pro-syllabus-check span,.pro-syllabus-relevant-item>span{width:15px;height:15px;border:1px solid #52606e;border-radius:4px;background:#0b1016}
+.pro-syllabus-check.checked span{border-color:var(--pro-accent);background:var(--pro-accent)}
+.pro-syllabus-check.checked span:after,.pro-syllabus-relevant-item.checked>span:after{content:"✓";display:block;color:#1a2025;font-size:10px;font-weight:900;text-align:center}
+.pro-syllabus-relevant{margin-top:14px;padding:15px;border:1px solid rgba(243,179,62,.18);border-radius:9px;background:rgba(243,179,62,.025)}
+.pro-syllabus-relevant-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.pro-syllabus-relevant-item{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid rgba(207,219,232,.07);cursor:pointer}
+.pro-syllabus-relevant-item b{color:#b9c4ce;font-size:9px;font-weight:550}
+.pro-syllabus-relevant-item.checked b{color:#7e8a96;text-decoration:line-through}
+.pro-challenge-overview{display:grid;grid-template-columns:1.15fr .8fr 1fr;margin:0 0 23px;border:1px solid rgba(207,219,232,.12);border-radius:11px;background:#11171e}
+.pro-challenge-overview>div{display:grid;gap:5px;padding:15px 18px;border-right:1px solid rgba(207,219,232,.085)}
+.pro-challenge-overview>div:last-child{border:0}
+.pro-challenge-overview strong{color:#f0f2f4;font-size:22px;font-weight:650}
+.pro-challenge-overview strong small{color:#8995a1;font-size:10px;font-weight:450}
+.pro-challenge-overview small{color:#86919d;font-size:9px}
+.pro-challenge-overview i{height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.pro-challenge-overview i b{display:block;height:100%;background:var(--pro-accent)}
+.pro-challenge-intro,.pro-challenge-workspace-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.pro-challenge-intro h2{margin:3px 0;color:#e7edf2;font-size:18px}
+.pro-challenge-intro p{margin:4px 0 0;color:#8995a1;font-size:10px}
+.pro-challenge-matrix{margin-bottom:22px}
+.pro-challenge-matrix .matrix-panel-head{padding:17px 19px 12px}
+.pro-challenge-matrix .matrix-panel-head h2{font-size:20px}
+.pro-challenge-matrix .matrix-panel-head p,.pro-challenge-matrix .matrix-footnote{font-size:9px}
+.pro-challenge-matrix .matrix-scroll{max-height:590px;overflow:auto;overscroll-behavior:contain}
+.pro-challenge-matrix .pyq-matrix{min-width:720px}
+.pro-challenge-matrix .pyq-matrix th,.pro-challenge-matrix .pyq-matrix td{padding-top:3px;padding-bottom:3px}
+.pro-challenge-matrix .matrix-chapter-name button{font-size:11px}
+.pro-challenge-workspace-label{margin-top:24px;padding-bottom:9px;border-bottom:1px solid rgba(207,219,232,.1)}
+.pro-challenge-workspace-label>span:last-child{color:#75818d;font:8px ui-monospace,monospace;letter-spacing:.6px}
+.pro-challenge-workspace .challenge-workspace{grid-template-columns:minmax(205px,250px) minmax(0,1fr);gap:12px}
+.pro-challenge-workspace .chapter-rail,.pro-challenge-workspace .question-workspace{border-radius:9px;background:#11171e}
+.pro-challenge-workspace .chapter-rail{position:sticky;top:92px;align-self:start}
+.pro-challenge-workspace .question-workspace-head h2{font-size:20px}
+.pro-challenge-workspace .question-card{padding:15px}
+.pro-challenge-workspace .question-art{min-height:130px;max-height:640px}
+.pro-challenge-workspace .question-art img{max-height:610px}
+.pro-analytics-grid>.pro-card,.pro-library-grid>.pro-resource-card,.pro-plan-days>.pro-plan-day{content-visibility:auto;contain-intrinsic-size:auto 230px}
+@media(max-width:1020px){.pro-roadmap-overview,.pro-syllabus-overview{grid-template-columns:1fr}.pro-syllabus-groups{grid-template-columns:1fr}.pro-challenge-workspace .challenge-workspace{grid-template-columns:1fr}.pro-challenge-workspace .chapter-rail{position:static}.pro-challenge-workspace .chapter-nav-list{max-height:260px;overflow:auto}}
+@media(max-width:650px){.pro-roadmap-kpis{grid-template-columns:1fr}.pro-roadmap-kpi{border-right:0;border-bottom:1px solid rgba(207,219,232,.08);padding:11px 14px}.pro-roadmap-kpi:last-child{border-bottom:0}.pro-roadmap-overall{gap:13px;padding:14px}.pro-roadmap-overall-ring{width:82px;height:82px}.pro-roadmap-syllabus{grid-template-columns:1fr}.pro-roadmap-toolbar{align-items:flex-start;flex-direction:column}.pro-roadmap-block-progress{width:75px}.pro-syllabus-subjects{grid-template-columns:1fr}.pro-syllabus-subject{border-right:0;border-bottom:1px solid rgba(207,219,232,.08)}.pro-syllabus-subject:last-child{border-bottom:0}.pro-syllabus-panel-head{align-items:flex-start;flex-direction:column}.pro-syllabus-relevant-list{grid-template-columns:1fr}.pro-challenge-overview{grid-template-columns:1fr}.pro-challenge-overview>div{border-right:0;border-bottom:1px solid rgba(207,219,232,.08)}.pro-challenge-overview>div:last-child{border-bottom:0}.pro-challenge-intro{align-items:flex-start;flex-direction:column}.pro-challenge-matrix .matrix-panel-head{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.pro-content>*{animation:none!important}.pro-card,.pro-button,.pro-mini-button{transition:none!important}}
+
 </style>
 
 <style id="experience-polish-v3">
@@ -3719,11 +3871,11 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
         <div class="brand"><span class="brand-mark">✦</span><span>JEE Tracker <small>2027 · MAIN + ADVANCED</small></span></div>
         <nav aria-label="Main navigation" class="nav pro-nav">
           <button class="active" type="button" data-pro-view="today" aria-current="page">Today</button>
-          <button type="button" data-pro-view="planner">Roadmap</button>
+          <button type="button" data-pro-view="roadmap">Roadmap</button>
           <button type="button" data-pro-view="calendar">Calendar</button>
           <button type="button" data-pro-view="focus">Flow</button>
-          <button type="button" data-pro-classic-nav="syllabus">Syllabus</button>
-          <button type="button" data-pro-classic-nav="challenge">Challenge</button>
+          <button type="button" data-pro-view="syllabus">Syllabus</button>
+          <button type="button" data-pro-view="challenge">Challenge</button>
           <button type="button" data-pro-view="library">Library</button>
         </nav>
         <div class="header-tools pro-header-tools">
@@ -5328,7 +5480,7 @@ window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='runnin
 window.addEventListener('pageshow',()=>{ensureDayRollover();if(state.activeSession?.status==='running')checkFlowSleepGap()});
 
 /* Pro Mode is an optional interface over the existing tracker state and Flow engine. */
-let proView='today',proCalendarCursor=new Date(new Date().getFullYear(),new Date().getMonth(),1),proPlanDraft=null,proLibraryQuery='';
+let proView='today',proCalendarCursor=new Date(new Date().getFullYear(),new Date().getMonth(),1),proPlanDraft=null,proLibraryQuery='',proSyllabusQuery='',proRoadmapOpenKey='';
 function proPrefs(){return state.preferences||(state.preferences={})}
 function proApplyAppearance(){
  const app=document.getElementById('proModeApp');if(!app)return;const p=proPrefs();
@@ -5483,6 +5635,83 @@ function proMountDailyPyq(){
   clone.hidden=false;host.hidden=false;host.innerHTML='';host.appendChild(clone);
  }catch(error){console.error('Pro Daily PYQ mount failed',error);host.hidden=true}
 }
+
+function proRenderRoadmap(){
+ ensureRoadmapDefaults();
+ const qpt=roadmapTotals(roadmapOrder.QPT),qft=roadmapTotals(roadmapOrder.QFT),qct=roadmapTotals(roadmapOrder.QCT);
+ const total={done:qpt.done+qft.done+qct.done,total:qpt.total+qft.total+qct.total},pct=total.total?Math.round(total.done/total.total*100):0;
+ const groups=[{title:'Question paper tests',sub:'Paper-wise preparation and analysis',keys:roadmapOrder.QPT,number:'01'},{title:'Full-length tests',sub:'Full-paper execution and post-test review',keys:roadmapOrder.QFT,number:'02'},{title:'Chapter tests',sub:'Targeted chapter-level testing',keys:roadmapOrder.QCT,number:'03'}];
+ const summary=[['QPT PAPERS',qpt],['QFT PAPERS',qft],['QCT CHECKS',qct]];
+ let out=proRenderHead('ROADMAP · YOUR EXAM EXECUTION SYSTEM','Roadmap','Your original QPT → QFT → QCT sequence, rebuilt for fast review. Every check is saved to the same tracker data as Classic Mode.','<div class="pro-date-chip">'+total.done+' / '+total.total+' CHECKS COMPLETE</div>');
+ out+='<section class="pro-roadmap-overview"><div class="pro-roadmap-overall"><div class="pro-roadmap-overall-ring" style="--progress:'+Math.round(pct*3.6)+'deg"><strong>'+pct+'%</strong><small>OVERALL</small></div><div><span class="pro-section-kicker">PREPARATION PROGRESS</span><h2>'+total.done+' <small>/ '+total.total+'</small></h2><p>Across papers, full tests and chapter tests</p><div class="pro-roadmap-overall-track"><i style="width:'+pct+'%"></i></div></div></div><div class="pro-roadmap-kpis">'+summary.map(([name,x])=>'<div class="pro-roadmap-kpi"><span>'+name+'</span><strong>'+x.done+'<small> / '+x.total+'</small></strong><i><b style="width:'+x.pct+'%"></b></i><em>'+x.pct+'% COMPLETE</em></div>').join('')+'</div></section>';
+ out+='<div class="pro-roadmap-toolbar"><div><span class="pro-section-kicker">SMART RECOVERY</span><strong>Rebuild a realistic next 7 days</strong><p>Move overdue tasks and due recall blocks into your available capacity.</p></div><button type="button" class="pro-button" data-pro-view="planner">OPEN ADAPTIVE PLANNER ↗</button></div><div class="pro-roadmap-groups">';
+ out+=groups.map(group=>{
+  const summary=roadmapTotals(group.keys);
+  const body=group.keys.map((key,index)=>{
+   const items=state.roadmap[key]||[],done=items.filter(x=>x.done).length,rate=items.length?Math.round(done/items.length*100):0,label=key==='QCT-Chapters'?'CHAPTER TEST CHECKLIST':key.replace('-',' · '),syllabus=qptSyllabi[key];
+   const syllabusHtml=syllabus?'<div class="pro-roadmap-syllabus">'+Object.entries(syllabus).map(([subject,topics])=>'<div><b>'+escapeHtml(subject)+'</b><span>'+topics.map(escapeHtml).join(' · ')+'</span></div>').join('')+'</div>':'';
+   return '<details class="pro-roadmap-block" data-pro-roadmap-block="'+escapeHtml(key)+'" '+(proRoadmapOpenKey===key||(!proRoadmapOpenKey&&group.number==='01'&&index===0)?'open':'')+'><summary><span class="pro-roadmap-chevron">⌄</span><span class="pro-roadmap-block-copy"><strong>'+escapeHtml(label)+'</strong><small>'+items.length+' CHECKS · '+done+' COMPLETE</small></span><span class="pro-roadmap-block-progress"><i><b style="width:'+rate+'%"></b></i><em>'+rate+'%</em></span></summary><div class="pro-roadmap-block-body">'+syllabusHtml+'<div class="pro-roadmap-checklist">'+items.map(item=>'<div class="pro-roadmap-item '+(item.done?'is-done':'')+'"><label><input type="checkbox" data-pro-roadmap-check="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'" '+(item.done?'checked':'')+'/><span class="pro-roadmap-tick"></span><span class="pro-roadmap-item-copy">'+escapeHtml(item.text)+'</span></label><span class="pro-roadmap-item-actions"><button type="button" data-pro-roadmap-edit="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'">EDIT</button><button type="button" data-pro-roadmap-delete="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'">×</button></span></div>').join('')+'</div><form class="pro-roadmap-add" data-pro-roadmap-add="'+escapeHtml(key)+'"><input class="pro-input" name="item" maxlength="140" placeholder="Add a checklist item…" required/><button class="pro-button-secondary" type="submit">ADD ITEM +</button></form></div></details>';
+  }).join('');
+  return '<section class="pro-roadmap-group"><div class="pro-roadmap-group-head"><span>'+group.number+'</span><div><h2>'+group.title+'</h2><p>'+group.sub+'</p></div><strong>'+summary.done+'<small> / '+summary.total+'</small></strong></div>'+body+'</section>';
+ }).join('')+'</div>';
+ return out;
+}
+function proRenderSyllabus(){
+ const subjects=['Chemistry','Maths'],allKeys=[];
+ subjects.forEach(subject=>{const fields=syllabusFields(subject);chapters[subject].forEach((_,i)=>fields.forEach(f=>allKeys.push(syllabusKey(subject,i,f.key))));if(subject==='Chemistry')inorganicMostRelevant.forEach((_,i)=>allKeys.push('Chemistry-mostRelevant-'+i))});
+ const done=allKeys.filter(k=>!!state.syllabus[k]).length,pct=allKeys.length?Math.round(done/allKeys.length*100):0;
+ let out=proRenderHead('SYLLABUS COMMAND · THEORY, PYQS, NCERT','Syllabus','Track chapter readiness across theory, must-do PYQs and NCERT. These checks use your existing syllabus progress, not a duplicate checklist.','<div class="pro-date-chip">'+done+' / '+allKeys.length+' CHECKS</div>');
+ out+='<section class="pro-syllabus-overview"><div class="pro-syllabus-total"><div class="pro-syllabus-ring" style="--progress:'+Math.round(pct*3.6)+'deg"><strong>'+pct+'%</strong></div><div><span class="pro-section-kicker">TOTAL SYLLABUS COVERAGE</span><h2>'+done+' <small>/ '+allKeys.length+'</small></h2><p>Completion across all tracked subjects</p></div></div><div class="pro-syllabus-subjects">'+subjects.map(subject=>{
+  const fields=syllabusFields(subject),keys=[];chapters[subject].forEach((_,i)=>fields.forEach(f=>keys.push(syllabusKey(subject,i,f.key))));if(subject==='Chemistry')inorganicMostRelevant.forEach((_,i)=>keys.push('Chemistry-mostRelevant-'+i));
+  const n=keys.filter(k=>!!state.syllabus[k]).length,p=keys.length?Math.round(n/keys.length*100):0;
+  return '<div class="pro-syllabus-subject"><span>'+subject.toUpperCase()+'</span><strong>'+p+'%</strong><i><b style="width:'+p+'%"></b></i><small>'+n+' / '+keys.length+' CHECKS</small></div>';
+ }).join('')+'</div></section>';
+ out+='<div class="pro-syllabus-toolbar"><label class="pro-search-field"><span>⌕</span><input id="proSyllabusSearch" type="search" placeholder="Find a chapter or unit…" value="'+escapeHtml(proSyllabusQuery)+'"/></label><span class="pro-tag">2 SUBJECTS · CHAPTER-WISE</span></div>';
+ subjects.forEach(subject=>{
+  const fields=syllabusFields(subject),groups=syllabusLayouts[subject].flat();
+  const groupsHtml=groups.map(group=>{
+   const rows=group.chapters.map(name=>({name,index:chapters[subject].indexOf(name)})).filter(x=>x.index>=0),visible=rows.filter(x=>!proSyllabusQuery||x.name.toLowerCase().includes(proSyllabusQuery));if(!visible.length)return '';
+   const columns='minmax(0,1fr) repeat('+fields.length+',minmax(70px,82px))';
+   const html=visible.map(row=>{
+    const n=fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length;
+    return '<div class="pro-syllabus-row" data-pro-syllabus-item data-search="'+escapeHtml(row.name.toLowerCase())+'"><div class="pro-syllabus-chapter"><strong>'+escapeHtml(row.name)+'</strong><small>'+escapeHtml(chapterCoverage(subject,row.name).label)+' · '+n+'/'+fields.length+'</small></div>'+fields.map(f=>{const key=syllabusKey(subject,row.index,f.key),checked=!!state.syllabus[key];return '<label class="pro-syllabus-check '+(checked?'checked':'')+'" title="'+escapeHtml(f.label.replace(/<br>/g,' '))+' · '+escapeHtml(row.name)+'"><input type="checkbox" data-pro-syllabus="'+escapeHtml(key)+'" '+(checked?'checked':'')+'/><span></span></label>'}).join('')+'</div>';
+   }).join('');
+   const groupDone=rows.reduce((n,row)=>n+fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length,0),groupTotal=rows.length*fields.length;
+   return '<section class="pro-syllabus-group"><div class="pro-syllabus-group-head"><div><span class="pro-section-kicker">'+subject.toUpperCase()+'</span><h3>'+escapeHtml(group.title)+'</h3></div><strong>'+groupDone+'<small> / '+groupTotal+'</small></strong></div><div class="pro-syllabus-grid" style="--pro-syllabus-columns:'+columns+'"><div class="pro-syllabus-head"><span>CHAPTER</span>'+fields.map(f=>'<span>'+f.label.replace(/<br>/g,' ')+'</span>').join('')+'</div>'+html+'</div></section>';
+  }).join('');
+  out+='<section class="pro-syllabus-subject-panel"><div class="pro-syllabus-panel-head"><div><span class="pro-section-kicker">JEE 2027 · CHAPTER READINESS</span><h2>'+subject+'</h2><p>'+chapters[subject].length+' chapters · '+fields.length+' completion checks per chapter</p></div><span class="pro-tag">'+(subject==='Chemistry'?'NCERT INCLUDED':'THEORY + PYQS')+'</span></div><div class="pro-syllabus-groups">'+groupsHtml+'</div>';
+  if(subject==='Chemistry'){
+   const n=inorganicMostRelevant.filter((_,i)=>!!state.syllabus['Chemistry-mostRelevant-'+i]).length;
+   out+='<section class="pro-syllabus-relevant"><div class="pro-syllabus-group-head"><div><span class="pro-section-kicker">INORGANIC · PRIORITY RECALL</span><h3>Most Relevant NCERT points</h3></div><strong>'+n+'<small> / '+inorganicMostRelevant.length+'</small></strong></div><div class="pro-syllabus-relevant-list">'+inorganicMostRelevant.map((item,i)=>{const key='Chemistry-mostRelevant-'+i,checked=!!state.syllabus[key];return '<label class="pro-syllabus-relevant-item '+(checked?'checked':'')+'" data-pro-syllabus-item data-search="'+escapeHtml(item.toLowerCase())+'"><input type="checkbox" data-pro-syllabus="'+key+'" '+(checked?'checked':'')+'/><span></span><b>'+escapeHtml(item)+'</b></label>'}).join('')+'</div></section>';
+  }
+  out+='</section>';
+ });
+ return out;
+}
+function proRenderChallenge(){
+ const packs=questionBank.packs,all=challengeYears.flatMap(y=>packQuestions(packs[y]));
+ const solved=challengeStatusCount(all,'solved'),revisit=all.filter(q=>['review','incorrect'].includes(questionProgress(q.id).status)).length;
+ const total=all.length,matrixTotal=allMatrixRows.length*challengeYears.length+mustDo.length;
+ const matrixDone=allMatrixRows.reduce((n,row)=>n+challengeYears.filter(y=>!!state.challenge[matrixDoneKey(y,row.key)]).length,0)+mustDo.filter(x=>!!state.mustDo[x.id]).length;
+ return proRenderHead('EDUNITI PYQ LIBRARY · PHYSICS','Challenge','The original question bank, chapter matrix, saved attempt status, notes and official keys—now inside the Pro workspace.','<div class="pro-date-chip">'+solved+' / '+total+' SOLVED</div>')+
+ '<section class="pro-challenge-overview"><div><span class="pro-section-kicker">QUESTION BANK PROGRESS</span><strong>'+Math.round(solved/Math.max(1,total)*100)+'%</strong><small>'+solved+' questions solved of '+total+'</small><i><b style="width:'+Math.round(solved/Math.max(1,total)*100)+'%"></b></i></div><div><span class="pro-section-kicker">REVISIT QUEUE</span><strong>'+revisit+'</strong><small>Flagged or incorrect questions</small></div><div><span class="pro-section-kicker">CHAPTER CHECKLIST</span><strong>'+matrixDone+' <small>/ '+matrixTotal+'</small></strong><small>Completed matrix checks</small></div></section>'+
+ '<div class="pro-challenge-intro"><div><span class="pro-section-kicker">01 · CHAPTER MATRIX</span><h2>Choose your next question set</h2><p>Track a paper by chapter, mark must-do sets, then open the original questions.</p></div><span class="pro-tag">'+challengeYears.length+' YEAR PACKS</span></div>'+
+ '<div id="proChallengeMatrixHost"></div><div class="pro-challenge-workspace-label"><span class="pro-section-kicker">02 · QUESTION WORKSPACE</span><span>ORIGINAL QUESTION · OPTIONS · OFFICIAL KEY · SOLUTION LINK</span></div><div id="proChallengeWorkspaceHost"></div>';
+}
+function proMountChallenge(){
+ const m=document.getElementById('proChallengeMatrixHost'),w=document.getElementById('proChallengeWorkspaceHost');if(!m||!w)return;
+ try{
+  renderChallenge();
+  const src=document.querySelector('#page-challenge .matrix-panel'),ws=document.querySelector('#page-challenge #challengeWorkspace');
+  if(!src||!ws)throw new Error('Challenge source workspace is unavailable.');
+  const matrix=src.cloneNode(true),workspace=ws.cloneNode(true);
+  [matrix,workspace].forEach(root=>{root.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));root.removeAttribute('id')});
+  matrix.classList.add('pro-challenge-matrix');workspace.classList.add('pro-challenge-workspace');
+  const search=workspace.querySelector('.chapter-search-wrap input');if(search){search.id='proChallengeSearch';search.value=challengeUI.chapterSearch||''}
+  m.replaceChildren(matrix);w.replaceChildren(workspace);
+ }catch(error){console.error('Pro Challenge mount failed',error);m.innerHTML='<div class="pro-empty">The question workspace could not be mounted. Open Challenge in Classic Mode to continue.</div>'}
+}
+
 function renderProMode(view){
  if(view)proView=view;const renderers={today:proRenderToday,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,customize:proRenderCustomize};if(!renderers[proView])proView='today';
  const titles={today:'Today command centre',planner:'Adaptive study planner',focus:'Focus studio',library:'Learning library',calendar:'Calendar',customize:'Workspace personalisation'};
