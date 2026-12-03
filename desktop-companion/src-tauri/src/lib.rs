@@ -259,9 +259,9 @@ fn find_brave_executable() -> Option<std::path::PathBuf> {
     // Prefer the registered Brave application path so custom install locations
     // work, then check the standard per-user and machine-wide install folders.
     let app_path_keys = [
-        (HKEY_CURRENT_USER, r"Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\brave.exe"),
+        (HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\App Paths\brave.exe"),
         (HKEY_LOCAL_MACHINE, r"Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\brave.exe"),
-        (HKEY_LOCAL_MACHINE, r"Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\App Paths\\brave.exe"),
+        (HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\brave.exe"),
     ];
     for (hive, key_path) in app_path_keys {
         if let Ok(key) = RegKey::predef(hive).open_subkey(key_path) {
