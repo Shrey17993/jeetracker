@@ -5771,7 +5771,7 @@ if(proContent){
    const [key,id]=target.dataset.proRoadmapCheck.split('|'),item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));
    if(item)item.done=target.checked;proRoadmapOpenKey=key;save();renderProMode('roadmap',true);return;
   }
-  if(target.closest('.pro-challenge-workspace')&&(target.dataset.matrixDone||target.dataset.mustdo||target.dataset.challenge!==undefined||target.dataset.qnote)){
+  if(target.closest('.pro-challenge-workspace,.pro-challenge-matrix')&&(target.dataset.matrixDone||target.dataset.mustdo||target.dataset.challenge!==undefined||target.dataset.qnote)){
    queueMicrotask(()=>{if(proPrefs().proMode&&proView==='challenge')renderProMode('challenge',true)});
   }
   if(!target.dataset.proPref)return;
@@ -5783,6 +5783,8 @@ if(proContent){
  proContent.addEventListener('click',e=>{
   const challengeButton=e.target.closest('.pro-challenge-workspace [data-challenge-year],.pro-challenge-workspace [data-challenge-pack],.pro-challenge-workspace [data-challenge-chapter],.pro-challenge-workspace [data-challenge-question],.pro-challenge-workspace [data-challenge-filter],.pro-challenge-workspace [data-open-pack-chapter],.pro-challenge-workspace [data-q-status],.pro-challenge-workspace [data-q-id],.pro-challenge-workspace [data-reveal-question],.pro-challenge-workspace [data-question-step],.pro-challenge-workspace [data-mustdo-chapter],.pro-challenge-workspace [data-challenge],.pro-challenge-workspace [data-mustdo],.pro-challenge-matrix [data-challenge-year],.pro-challenge-matrix [data-open-pack-chapter]');
   if(challengeButton){queueMicrotask(()=>{if(proPrefs().proMode&&proView==='challenge')renderProMode('challenge',true)});return}
+  const roadmapSummary=e.target.closest('.pro-roadmap-block > summary');
+  if(roadmapSummary){const details=roadmapSummary.parentElement;queueMicrotask(()=>{proRoadmapOpenKey=details.open?(details.dataset.proRoadmapBlock||''):''});return}
   const roadmapAction=e.target.closest('[data-pro-roadmap-edit],[data-pro-roadmap-delete]');
   if(roadmapAction){
    const [key,id]=(roadmapAction.dataset.proRoadmapEdit||roadmapAction.dataset.proRoadmapDelete||'').split('|'),item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));if(!item)return;
