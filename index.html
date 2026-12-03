@@ -5564,7 +5564,7 @@ function proApplyPlannerPreview(){
   if(item.type==='move'){const task=state.tasks.find(t=>String(t.id)===String(item.taskId));if(task&&!task.done&&String(task.date)===String(item.from)){task.originalDate=task.originalDate||task.date;task.date=item.date;moved++}}
   else if(item.type==='revision'){const plan=(state.revisionPlans||[]).find(p=>String(p.id)===String(item.revisionId));const exists=state.tasks.some(t=>String(t.revisionPlanId||'')===String(item.revisionId));if(plan&&!plan.completed&&!exists){state.tasks.push({id:uid(),date:item.date,subject:item.subject||'Physics',kind:'Revision',title:item.title,minutes:item.minutes,priority:'normal',notes:'Created by the adaptive planner',done:false,revisionPlanId:item.revisionId});added++}}
  });
- proPlanDraft=null;save();renderAll();renderProMode('planner');toast('Plan applied · '+moved+' overdue tasks moved · '+added+' revision blocks added.');
+ proPlanDraft=null;save();renderProMode('planner',true);toast('Plan applied · '+moved+' overdue tasks moved · '+added+' revision blocks added.');
 }
 function proRenderFocus(){
  const session=state.activeSession,paused=session?.status==='paused',running=session?.status==='running',breakActive=state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now();
@@ -5712,27 +5712,34 @@ function proMountChallenge(){
  }catch(error){console.error('Pro Challenge mount failed',error);m.innerHTML='<div class="pro-empty">The question workspace could not be mounted. Open Challenge in Classic Mode to continue.</div>'}
 }
 
-function renderProMode(view){
- if(view)proView=view;const renderers={today:proRenderToday,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,customize:proRenderCustomize};if(!renderers[proView])proView='today';
- const titles={today:'Today command centre',planner:'Adaptive study planner',focus:'Focus studio',library:'Learning library',calendar:'Calendar',customize:'Workspace personalisation'};
- document.querySelectorAll('#proModeApp [data-pro-view]').forEach(b=>{const active=b.dataset.proView===proView;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+function renderProMode(view,keepScroll=false){
+ const oldView=proView,oldScroll=window.scrollY;if(view)proView=view;
+ const renderers={today:proRenderToday,roadmap:proRenderRoadmap,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,syllabus:proRenderSyllabus,challenge:proRenderChallenge,customize:proRenderCustomize};
+ if(!renderers[proView])proView='today';
+ const titles={today:'Today command centre',roadmap:'Roadmap',planner:'Adaptive planner',focus:'Flow',library:'Study library',calendar:'Calendar',syllabus:'Syllabus',challenge:'Challenge',customize:'Workspace settings'};
+ const active=proView==='planner'?'roadmap':proView;
+ document.querySelectorAll('#proModeApp .pro-nav [data-pro-view]').forEach(b=>{const on=b.dataset.proView===active;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  const title=document.getElementById('proTopTitle');if(title)title.textContent=titles[proView]||'Pro workspace';
- const content=document.getElementById('proContent');if(content){content.innerHTML=renderers[proView]();if(proView==='today')proMountDailyPyq();if(proView!=='focus')content.scrollTop=0}
+ const content=document.getElementById('proContent');
+ if(content){content.innerHTML=renderers[proView]();if(proView==='today')proMountDailyPyq();if(proView==='challenge')proMountChallenge()}
  proApplyAppearance();proUpdateHeaderStatus();if(proView==='focus')proUpdateFocusLive();
+ if(keepScroll)window.scrollTo({top:oldScroll,behavior:'instant'});else if(view&&oldView!==proView)window.scrollTo({top:0,behavior:'instant'});
 }
 function proUpdateHeaderStatus(){
  const pill=document.getElementById('proHeaderStatus');if(!pill)return;const session=state.activeSession;
- pill.classList.toggle('is-active',!!session&&session.status==='running');pill.innerHTML='<i></i> '+(session?'FLOW '+String(session.status).toUpperCase()+' · '+escapeHtml(session.subject||'STUDY'):'READY · NO ACTIVE SESSION');
+ const active=!!session&&session.status==='running',label=session?'FLOW '+String(session.status).toUpperCase()+' · '+String(session.subject||'STUDY'):'READY · NO ACTIVE SESSION';
+ if(pill.dataset.statusLabel===label)return;
+ pill.dataset.statusLabel=label;pill.classList.toggle('is-active',active);pill.innerHTML='<i></i> '+escapeHtml(label);
 }
 function applyProMode(){
  const enabled=proPrefs().proMode===true,app=document.getElementById('proModeApp');document.body.classList.toggle('pro-mode-active',enabled);if(app)app.hidden=!enabled;
  if(enabled){proApplyAppearance();renderProMode(proView||'today')}
 }
 function proDisableMode(){
- state.preferences.proMode=false;const toggle=document.getElementById('settingProMode');if(toggle)toggle.checked=false;save();applyProMode();page('settings');renderSettings();toast('Switched back to Classic Mode. Your study data is unchanged.');
+ state.preferences.proMode=false;const toggle=document.getElementById('settingProMode');if(toggle)toggle.checked=false;save();applyProMode();renderAll();page('settings');renderSettings();toast('Switched back to Classic Mode. Your study data is unchanged.');
 }
 document.querySelectorAll('#proModeApp [data-pro-view]').forEach(b=>b.addEventListener('click',()=>renderProMode(b.dataset.proView)));
-document.querySelectorAll('#proModeApp [data-pro-classic-nav]').forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.proClassicNav;state.preferences.proMode=false;save();applyProMode();page(target);toast('Opened '+(target==='syllabus'?'Syllabus':'Challenge')+' in Classic Mode. Re-enable Pro Mode in Settings to return.')}));
+
 document.querySelector('#proModeApp [data-pro-action="global-search"]')?.addEventListener('click',()=>document.getElementById('globalSearchTrigger')?.click());
 document.querySelectorAll('#proModeApp [data-pro-exit]').forEach(b=>b.addEventListener('click',proDisableMode));
 const settingProMode=document.getElementById('settingProMode');
@@ -5742,28 +5749,52 @@ if(settingProMode)settingProMode.addEventListener('change',()=>{
 const proContent=document.getElementById('proContent');
 if(proContent){
  proContent.addEventListener('submit',e=>{
+  if(e.target.matches('[data-pro-roadmap-add]')){
+   e.preventDefault();const key=e.target.dataset.proRoadmapAdd,value=String(new FormData(e.target).get('item')||'').trim();if(!value)return;
+   state.roadmap[key]=state.roadmap[key]||[];state.roadmap[key].push({id:uid(),text:value.slice(0,140),done:false});proRoadmapOpenKey=key;save();renderProMode('roadmap',true);toast('Checklist item added.');return;
+  }
   if(e.target.id==='proAddTaskForm'){
    e.preventDefault();const form=new FormData(e.target),title=String(form.get('title')||'').trim();if(!title)return;
    state.tasks.push({id:uid(),date:todayKey(),title,subject:String(form.get('subject')||'Physics'),kind:String(form.get('kind')||'PYQs'),minutes:Math.max(5,Math.min(600,Number(form.get('minutes'))||60)),priority:'normal',notes:'',done:false});
-   save();renderAll();renderProMode('today');toast('Task added to today.');
+   save();renderProMode('today',true);toast('Task added to today.');
   }
  });
  proContent.addEventListener('input',e=>{
-  if(e.target.id==='proLibrarySearch'){proLibraryQuery=e.target.value.toLowerCase();proContent.querySelectorAll('[data-pro-library-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proLibraryQuery)})}
+  if(e.target.id==='proLibrarySearch'){
+  if(e.target.id==='proSyllabusSearch'){proSyllabusQuery=e.target.value.toLowerCase();proContent.querySelectorAll('[data-pro-syllabus-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proSyllabusQuery)})}
+  if(e.target.id==='proChallengeSearch'){challengeUI.chapterSearch=e.target.value;proContent.querySelectorAll('.pro-challenge-workspace .chapter-nav-item').forEach(el=>{el.hidden=!el.innerText.toLowerCase().includes(challengeUI.chapterSearch.toLowerCase())})}proLibraryQuery=e.target.value.toLowerCase();proContent.querySelectorAll('[data-pro-library-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proLibraryQuery)})}
  });
  proContent.addEventListener('change',e=>{
-  const target=e.target;if(!target.dataset.proPref)return;
+  const target=e.target;
+  if(target.dataset.proSyllabus!==undefined){state.syllabus[target.dataset.proSyllabus]=target.checked;save();renderProMode('syllabus',true);return}
+  if(target.dataset.proRoadmapCheck){
+   const [key,id]=target.dataset.proRoadmapCheck.split('|'),item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));
+   if(item)item.done=target.checked;proRoadmapOpenKey=key;save();renderProMode('roadmap',true);return;
+  }
+  if(target.closest('.pro-challenge-workspace')&&(target.dataset.matrixDone||target.dataset.mustdo||target.dataset.challenge!==undefined||target.dataset.qnote)){
+   queueMicrotask(()=>{if(proPrefs().proMode&&proView==='challenge')renderProMode('challenge',true)});
+  }
+  if(!target.dataset.proPref)return;
   const key=target.dataset.proPref,value=target.type==='checkbox'?target.checked:target.value;
   if(key==='proPlannerCapacity')state.preferences[key]=Math.max(1,Math.min(16,Number(value)||Number(state.goalHours)||7.5));else state.preferences[key]=value;
   if(key==='accent')applyPreferences();save();proApplyAppearance();
   if(key.startsWith('proShow'))renderProMode('customize');
  });
  proContent.addEventListener('click',e=>{
+  const challengeButton=e.target.closest('.pro-challenge-workspace [data-challenge-year],.pro-challenge-workspace [data-challenge-pack],.pro-challenge-workspace [data-challenge-chapter],.pro-challenge-workspace [data-challenge-question],.pro-challenge-workspace [data-challenge-filter],.pro-challenge-workspace [data-open-pack-chapter],.pro-challenge-workspace [data-q-status],.pro-challenge-workspace [data-q-id],.pro-challenge-workspace [data-reveal-question],.pro-challenge-workspace [data-question-step],.pro-challenge-workspace [data-mustdo-chapter],.pro-challenge-workspace [data-challenge],.pro-challenge-workspace [data-mustdo],.pro-challenge-matrix [data-challenge-year],.pro-challenge-matrix [data-open-pack-chapter]');
+  if(challengeButton){queueMicrotask(()=>{if(proPrefs().proMode&&proView==='challenge')renderProMode('challenge',true)});return}
+  const roadmapAction=e.target.closest('[data-pro-roadmap-edit],[data-pro-roadmap-delete]');
+  if(roadmapAction){
+   const [key,id]=(roadmapAction.dataset.proRoadmapEdit||roadmapAction.dataset.proRoadmapDelete||'').split('|'),item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));if(!item)return;
+   if(roadmapAction.dataset.proRoadmapEdit){const next=prompt('Edit checklist item',item.text);if(next&&next.trim()){item.text=next.trim().slice(0,140);proRoadmapOpenKey=key;save();renderProMode('roadmap',true);toast('Checklist item updated.')}}
+   else if(confirm('Delete this roadmap checklist item?')){state.roadmap[key]=state.roadmap[key].filter(x=>String(x.id)!==String(id));proRoadmapOpenKey=key;save();renderProMode('roadmap',true);toast('Checklist item removed.')}
+   return;
+  }
   const pageButton=e.target.closest('[data-pro-view]');if(pageButton){renderProMode(pageButton.dataset.proView);return}
   const subject=e.target.closest('[data-pro-subject]');if(subject){flowSubject=subject.dataset.proSubject;renderProMode('focus');return}
   const breakButton=e.target.closest('[data-pro-break]');if(breakButton){startFlowBreak(Number(breakButton.dataset.proBreak));renderProMode('focus');return}
   const button=e.target.closest('[data-pro-action]');if(!button)return;const action=button.dataset.proAction;
-  if(action==='complete-task'){const task=state.tasks.find(t=>String(t.id)===String(button.dataset.taskId));if(task){task.done=!task.done;save();renderAll();renderProMode(proView)}return}
+  if(action==='complete-task'){const task=state.tasks.find(t=>String(t.id)===String(button.dataset.taskId));if(task){task.done=!task.done;save();renderProMode(proView,true)}return}
   if(action==='start-task'){const task=state.tasks.find(t=>String(t.id)===String(button.dataset.taskId));if(task){startTimer(task.subject,task.id,task.title);renderProMode('focus')}return}
   if(action==='start-revision'){const plan=(state.revisionPlans||[]).find(p=>String(p.id)===String(button.dataset.revisionId));if(plan){startTimer(plan.subject,null,'Revision · '+plan.chapter);renderProMode('focus')}return}
   if(action==='start-next'){const task=proDayTasks(todayKey()).filter(t=>!t.done).sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority))[0];if(task)startTimer(task.subject,task.id,task.title);renderProMode('focus');return}
