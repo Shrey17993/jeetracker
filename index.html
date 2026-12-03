@@ -4149,6 +4149,129 @@ body.pro-mode-active #proModeApp{
  #proModeApp .pro-card,#proModeApp button,#proModeApp .pro-cal-cell,#proModeApp .pro-plan-day,#proModeApp .pro-resource-card,#proModeApp .pro-lecture-row{transition:none!important}
 }
 </style>
+
+<style id="godmode-composition-correction">
+/* Re-centre Pro around the visual composition that made Classic effective. */
+#proModeApp .pro-native-topbar{min-height:78px;padding:0 clamp(16px,3vw,54px);background:rgba(11,13,16,.88);border-bottom:1px solid rgba(255,255,255,.075);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+#proModeApp .pro-native-topbar .topbar-top{min-height:78px;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center;gap:clamp(14px,2vw,32px);padding:10px 0!important;position:relative}
+#proModeApp .pro-brand-lockup{min-width:0;gap:12px}
+#proModeApp .pro-brand-lockup .brand-mark{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,color-mix(in srgb,var(--pro-accent) 34%,#fff),var(--pro-accent) 58%,#9c6a2f);color:#20170c;box-shadow:0 5px 18px var(--gm-glow)}
+#proModeApp .pro-brand-type>strong{font:700 19px/1 Georgia,serif;letter-spacing:-.4px;text-transform:none;color:#f1eee8}
+#proModeApp .pro-brand-type>small{display:block;margin-top:4px;color:#a9aeb8;font:600 9px/1.2 ui-monospace,monospace;letter-spacing:.19em}
+#proModeApp .pro-brand-type>small b{color:#cba06b}
+#proModeApp .pro-nav{justify-self:center!important;width:max-content!important;max-width:100%;min-width:0;display:flex!important;align-items:center;justify-content:center;gap:4px;flex:0 1 auto!important;overflow:visible!important;padding:5px;border:1px solid rgba(255,255,255,.075);border-radius:16px;background:rgba(255,255,255,.025);box-shadow:inset 0 1px rgba(255,255,255,.025)}
+#proModeApp .pro-nav button{min-height:42px;height:42px;padding:0 14px;border:1px solid transparent;border-radius:11px;background:transparent;color:#aeb3bd;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;position:relative}
+#proModeApp .pro-nav button:hover{background:rgba(255,255,255,.055);color:#f1f4f7}
+#proModeApp .pro-nav button.active{border-color:color-mix(in srgb,var(--pro-accent) 22%,transparent);background:linear-gradient(145deg,color-mix(in srgb,var(--pro-accent) 17%,transparent),color-mix(in srgb,var(--pro-accent) 7%,transparent));color:color-mix(in srgb,var(--pro-accent) 60%,white);box-shadow:inset 0 1px rgba(255,255,255,.055),0 4px 14px rgba(0,0,0,.12)}
+#proModeApp .pro-nav button.active:after{left:50%;right:auto;bottom:3px;width:14px;height:2px;border-radius:9px;background:var(--pro-accent);transform:translateX(-50%);box-shadow:0 0 10px var(--gm-glow)}
+#proModeApp .pro-header-tools{justify-content:flex-end;gap:8px;flex:0 0 auto}
+#proModeApp .pro-header-tools .pro-live-pill{display:inline-flex}
+#proModeApp .pro-header-tools .pro-search-trigger,#proModeApp .pro-header-tools .settings-icon{width:42px;height:42px;min-height:42px;border-radius:12px}
+#proModeApp .pro-header-tools .pro-top-classic{min-height:42px;padding:0 14px;border-radius:12px;font-size:10px}
+#proModeApp .pro-content{max-width:1840px;padding:clamp(26px,3vw,42px) clamp(16px,3vw,54px) 64px}
+#proModeApp .pro-page-head{margin-bottom:22px;padding-bottom:18px}
+#proModeApp .pro-page-head h1{font-size:clamp(36px,3.3vw,52px);letter-spacing:-1.7px}
+#proModeApp .pro-page-head p{font-size:13px;line-height:1.7}
+#proModeApp .pro-page-head:after{width:82px;height:2px;opacity:.8}
+
+/* Today gets one hero, not a page title followed by a second hero. */
+#proModeApp .pro-classic-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,330px);align-items:center;gap:32px;min-height:222px;margin:5px 0 18px;padding:clamp(25px,3.5vw,48px);overflow:hidden;border:1px solid color-mix(in srgb,var(--pro-accent) 23%,rgba(190,211,235,.12));border-radius:22px;background:radial-gradient(560px 270px at 88% 6%,color-mix(in srgb,var(--pro-accent) 13%,transparent),transparent 72%),radial-gradient(440px 240px at 8% 100%,rgba(81,127,177,.09),transparent 74%),linear-gradient(135deg,#19212b 0%,#151c25 52%,#111820 100%);box-shadow:0 24px 66px rgba(0,0,0,.30),inset 0 1px rgba(255,255,255,.045)}
+#proModeApp .pro-classic-hero:before{content:"";position:absolute;right:12%;top:-205px;width:360px;height:360px;border:1px solid color-mix(in srgb,var(--pro-accent) 14%,transparent);border-radius:50%;box-shadow:0 0 0 24px rgba(255,255,255,.012),0 0 0 52px rgba(255,255,255,.008);pointer-events:none}
+#proModeApp .pro-classic-hero-copy,#proModeApp .pro-classic-hero-side{position:relative;z-index:1;min-width:0}
+#proModeApp .pro-classic-eyebrow{display:inline-flex;align-items:center;gap:9px;padding:7px 11px;border:1px solid color-mix(in srgb,var(--pro-accent) 18%,transparent);border-radius:999px;background:color-mix(in srgb,var(--pro-accent) 6%,transparent);color:color-mix(in srgb,var(--pro-accent) 72%,white);font:800 9px ui-monospace,monospace;letter-spacing:1.25px}
+#proModeApp .pro-classic-eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--pro-accent);box-shadow:0 0 11px var(--gm-glow)}
+#proModeApp .pro-classic-hero h1{margin:17px 0 10px;color:#f1f5fa;font:720 clamp(42px,4.6vw,62px)/1.02 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.065em;text-shadow:0 4px 28px rgba(0,0,0,.22)}
+#proModeApp .pro-classic-hero h1 em{color:var(--pro-accent);font-style:normal;text-shadow:0 0 34px var(--gm-glow)}
+#proModeApp .pro-classic-hero-copy p{max-width:680px;margin:0;color:#bfccda;font-size:14px;line-height:1.75}
+#proModeApp .pro-classic-hero-copy p strong{color:#fff;font-weight:700}
+#proModeApp .pro-classic-hero-side{display:grid;gap:10px;align-content:center}
+#proModeApp .pro-classic-date{justify-self:end;padding:9px 13px;border:1px solid rgba(210,227,245,.16);border-radius:11px;background:rgba(5,12,20,.35);color:#d2dfec;font:9px ui-monospace,monospace;letter-spacing:.1em;text-align:right}
+#proModeApp .pro-classic-hero-cta{display:flex;align-items:center;gap:11px;width:100%;min-height:60px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--pro-accent) 70%,#fff);border-radius:14px;background:linear-gradient(130deg,color-mix(in srgb,var(--pro-accent) 72%,#fff),var(--pro-accent));color:#21190d;text-align:left;box-shadow:0 12px 28px var(--gm-glow);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+#proModeApp .pro-classic-hero-cta:hover{transform:translateY(-2px);box-shadow:0 16px 35px var(--gm-glow);filter:saturate(1.06)}
+#proModeApp .pro-classic-cta-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:rgba(35,26,12,.12);font-size:12px}
+#proModeApp .pro-classic-hero-cta>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}
+#proModeApp .pro-classic-hero-cta strong{font-size:12px;font-weight:850}
+#proModeApp .pro-classic-hero-cta small{overflow:hidden;color:rgba(35,27,12,.72);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+#proModeApp .pro-classic-cta-arrow{font-size:16px}
+#proModeApp .pro-classic-goal{display:grid;gap:7px;padding:10px 1px 0}
+#proModeApp .pro-classic-goal>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#proModeApp .pro-classic-goal>div>span{color:#9eafc1;font:800 8px ui-monospace,monospace;letter-spacing:1.2px}
+#proModeApp .pro-classic-goal strong{color:#e8eef5;font:700 11px ui-monospace,monospace}
+#proModeApp .pro-classic-goal strong small{color:#95a5b5;font-size:9px;font-weight:500}
+#proModeApp .pro-classic-goal>i{display:block;height:6px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.12)}
+#proModeApp .pro-classic-goal>i b{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--pro-accent),#9bb8c9);box-shadow:0 0 12px var(--gm-glow)}
+
+/* KPI row: same scan pattern as Classic, with Pro materials and spacing. */
+#proModeApp .pro-classic-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 15px}
+#proModeApp .pro-classic-stat{position:relative;display:grid;align-content:start;gap:5px;min-width:0;min-height:104px;padding:17px 19px;overflow:hidden;border:1px solid var(--gm-line);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.028),rgba(255,255,255,.008) 62%),#111820;box-shadow:0 12px 30px rgba(0,0,0,.15);transition:transform .18s ease,border-color .18s ease}
+#proModeApp .pro-classic-stat:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--pro-accent) 28%,var(--gm-line))}
+#proModeApp .pro-classic-stat>span{color:#aab7c5;font:800 9px ui-monospace,monospace;letter-spacing:1.45px}
+#proModeApp .pro-classic-stat>strong{display:block;margin-top:3px;color:#f2e9df;font:650 27px/1.1 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-1px;white-space:nowrap}
+#proModeApp .pro-classic-stat:first-child>strong{color:var(--pro-accent)}
+#proModeApp .pro-classic-stat>small{color:#9aa7b5;font-size:10.5px}
+#proModeApp .pro-daily-pyq-host{margin:0 0 15px}
+
+/* Bring task execution back to a clear, full-width primary section. */
+#proModeApp .pro-today-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;margin:0 0 16px}
+#proModeApp .pro-today-tasks,#proModeApp .pro-today-revisions{border-radius:18px}
+#proModeApp .pro-today-tasks .pro-card-head,#proModeApp .pro-today-revisions .pro-card-head{align-items:center;margin-bottom:12px}
+#proModeApp .pro-today-tasks .pro-card-head h2,#proModeApp .pro-today-revisions .pro-card-head h2{font-size:21px}
+#proModeApp .pro-today-tasks .pro-card-head p,#proModeApp .pro-today-revisions .pro-card-head p{font-size:11px}
+#proModeApp .pro-today-tasks .pro-task-row{min-height:65px;grid-template-columns:27px minmax(0,1fr) auto;padding:12px 8px;border:1px solid transparent;border-bottom:1px solid rgba(255,255,255,.065);border-radius:11px}
+#proModeApp .pro-today-tasks .pro-task-row:hover{background:rgba(255,255,255,.025);border-color:rgba(255,255,255,.07)}
+#proModeApp .pro-today-tasks .pro-task-row.is-done .pro-task-main strong{color:#84919e;text-decoration:line-through}
+#proModeApp .pro-task-duration{color:#aab6c4;font:9px ui-monospace,monospace;white-space:nowrap}
+#proModeApp .pro-task-complete-label{color:#92c5a7;font:9px ui-monospace,monospace;letter-spacing:.6px}
+#proModeApp .pro-today-tasks .pro-task-main strong{font-size:13px}
+#proModeApp .pro-today-tasks .pro-task-main small{font-size:9px}
+#proModeApp .pro-today-revisions .pro-revision-row{padding:13px 4px}
+
+/* Keep the best parts of the Pro dashboard further down, not competing with tasks. */
+#proModeApp .pro-analytics-grid{gap:13px;margin:0}
+#proModeApp .pro-analytics-grid>.pro-card{min-height:190px}
+#proModeApp .pro-analytics-grid .pro-card-head h2{font-size:19px}
+@media(max-width:1120px){
+ #proModeApp .pro-native-topbar .topbar-top{gap:12px}
+ #proModeApp .pro-nav button{padding-inline:9px;font-size:9px;letter-spacing:.075em}
+ #proModeApp .pro-content{padding-inline:28px}
+ #proModeApp .pro-classic-hero{grid-template-columns:minmax(0,1fr) minmax(250px,300px)}
+}
+@media(max-width:900px){
+ #proModeApp .pro-native-topbar .topbar-top{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:7px 12px;padding-top:9px!important}
+ #proModeApp .pro-brand-lockup{grid-column:1;grid-row:1}
+ #proModeApp .pro-header-tools{grid-column:2;grid-row:1}
+ #proModeApp .pro-nav{grid-column:1/-1;grid-row:2;justify-self:stretch!important;width:100%!important;justify-content:flex-start;overflow-x:auto!important;border:0;border-top:1px solid rgba(190,207,235,.10);border-radius:0;background:transparent;box-shadow:none;padding:5px 0 0}
+ #proModeApp .pro-nav button{flex:0 0 auto}
+ #proModeApp .pro-classic-hero{grid-template-columns:minmax(0,1fr) minmax(230px,280px);gap:20px}
+ #proModeApp .pro-classic-hero h1{font-size:clamp(38px,5vw,52px)}
+ #proModeApp .pro-classic-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ #proModeApp .pro-content{padding:22px 15px 38px}
+ #proModeApp .pro-classic-hero{grid-template-columns:1fr;gap:19px;padding:22px 20px}
+ #proModeApp .pro-classic-hero h1{font-size:40px;letter-spacing:-2px}
+ #proModeApp .pro-classic-hero-side{grid-template-columns:1fr;max-width:none}
+ #proModeApp .pro-classic-date{justify-self:start}
+ #proModeApp .pro-classic-stats{gap:8px}
+ #proModeApp .pro-classic-stat{min-height:96px;padding:13px}
+ #proModeApp .pro-classic-stat>strong{font-size:23px}
+ #proModeApp .pro-task-meta{grid-column:auto}
+ #proModeApp .pro-inline-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #proModeApp .pro-inline-form .pro-input:first-child,#proModeApp .pro-inline-form button{grid-column:1/-1}
+}
+@media(max-width:480px){
+ #proModeApp .pro-header-tools .pro-live-pill{display:none}
+ #proModeApp .pro-brand-type>strong{font-size:16px}
+ #proModeApp .pro-brand-type>small{font-size:8px}
+ #proModeApp .pro-classic-hero h1{font-size:35px}
+ #proModeApp .pro-classic-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #proModeApp .pro-today-tasks .pro-task-row{grid-template-columns:25px minmax(0,1fr)}
+ #proModeApp .pro-today-tasks .pro-task-meta{grid-column:2;justify-content:flex-start;flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){
+ #proModeApp .pro-classic-stat,#proModeApp .pro-classic-hero-cta{transition:none!important}
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -6383,25 +6506,25 @@ function proRenderHead(kicker,title,description,extra){
 function proRenderToday(){
  const today=todayKey(),tasks=proDayTasks(today),open=tasks.filter(t=>!t.done).sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority)),done=tasks.filter(t=>t.done).length;
  const revisions=proDueRevisions(today),dueRevisions=revisions.filter(p=>String(p.dueOn||today)<=today),seconds=daySeconds(today),goalSeconds=Math.max(1,(Number(state.goalHours)||7.5)*3600),pct=Math.min(100,Math.round(seconds/goalSeconds*100));
- const next=open[0],week=Array.from({length:7},(_,i)=>{const date=addDays(today,i-6);return {date,minutes:mins(daySeconds(date))}});
+ const next=open[0],planned=tasks.reduce((n,t)=>n+Math.max(0,Number(t.minutes)||0),0),week=Array.from({length:7},(_,i)=>{const date=addDays(today,i-6);return {date,minutes:mins(daySeconds(date))}});
  const weekTotal=week.reduce((a,x)=>a+x.minutes*60,0),maxWeek=Math.max(60,...week.map(x=>x.minutes));
  const subjectMinutes=SUBJECTS.slice(0,3).map(subject=>({subject,minutes:mins(subjectSeconds(today,subject))})),subjectMax=Math.max(1,...subjectMinutes.map(x=>x.minutes));
  const weeklyHtml=week.map(x=>'<div class="pro-week-day"><div class="pro-week-bar-wrap"><i class="pro-week-bar" style="height:'+Math.max(3,Math.round(x.minutes/maxWeek*100))+'%"></i></div><small>'+escapeHtml(fmtDate(x.date,{weekday:'short'}).slice(0,2))+'</small></div>').join('');
- const taskHtml=open.slice(0,7).map(t=>'<div class="pro-task-row"><button type="button" class="pro-task-check" data-pro-action="complete-task" data-task-id="'+escapeHtml(t.id)+'" aria-label="Mark task complete">✓</button><div class="pro-task-main"><strong>'+escapeHtml(t.title)+'</strong><small>'+escapeHtml(t.subject)+' · '+escapeHtml(String(t.kind||'Study'))+' · '+Math.max(5,Number(t.minutes)||60)+' MIN</small></div><div class="pro-task-meta"><span class="pro-tag">'+escapeHtml(String(t.priority||'normal').toUpperCase())+'</span><button type="button" class="pro-mini-button" data-pro-action="start-task" data-task-id="'+escapeHtml(t.id)+'">START</button></div></div>').join('');
+ const visibleTasks=proPrefs().proShowTasks===false?[]:(proPrefs().hideCompletedTasks?tasks.filter(t=>!t.done):tasks).slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||priorityRank(a.priority)-priorityRank(b.priority));
+ const taskHtml=visibleTasks.slice(0,10).map(t=>'<div class="pro-task-row '+(t.done?'is-done':'')+'"><button type="button" class="pro-task-check '+(t.done?'done':'')+'" data-pro-action="complete-task" data-task-id="'+escapeHtml(t.id)+'" aria-label="'+(t.done?'Mark task incomplete':'Mark task complete')+'">'+(t.done?'✓':'')+'</button><div class="pro-task-main"><strong>'+escapeHtml(t.title)+'</strong><small>'+escapeHtml(t.subject)+' · '+escapeHtml(String(t.kind||'Study'))+' · '+Math.max(5,Number(t.minutes)||60)+' MIN'+(t.actualSeconds?' · '+mins(t.actualSeconds)+'M TRACKED':'')+'</small></div><div class="pro-task-meta"><span class="pro-tag">'+escapeHtml(String(t.priority||'normal').toUpperCase())+'</span><span class="pro-task-duration">'+hhmm(Math.max(5,Number(t.minutes)||60))+'</span>'+(t.done?'<span class="pro-task-complete-label">COMPLETE</span>':'<button type="button" class="pro-mini-button" data-pro-action="start-task" data-task-id="'+escapeHtml(t.id)+'">START</button>')+'</div></div>').join('');
  const revisionHtml=dueRevisions.slice(0,5).map(p=>'<div class="pro-revision-row"><div><strong>'+escapeHtml(p.chapter)+'</strong><small>'+escapeHtml(p.subject)+' · DUE '+escapeHtml(fmtDate(p.dueOn||today,{month:'short',day:'numeric'}))+'</small></div><button type="button" class="pro-mini-button" data-pro-action="start-revision" data-revision-id="'+escapeHtml(p.id)+'">RECALL</button></div>').join('');
  const subjectHtml=subjectMinutes.map(x=>'<div class="pro-subject-line"><span>'+escapeHtml(x.subject)+'</span><div class="pro-subject-track"><i style="width:'+Math.round(x.minutes/subjectMax*100)+'%"></i></div><small>'+x.minutes+'m</small></div>').join('');
- let out=proRenderHead('YOUR STUDY DAY · JEE 2027','Today','A clear view of what matters now, what is complete, and where your next study block should go.','<div class="pro-date-chip">'+escapeHtml(fmtDate(today,{weekday:'long',month:'long',day:'numeric'}).toUpperCase())+'</div>');
- out+='<section class="pro-mission-layout"><div class="pro-card pro-mission-card"><div class="pro-mission-copy"><span class="pro-section-kicker">THE NEXT MOVE</span><h2>'+(next?'Make this block <em>count.</em>':'Your task list is clear. Keep the momentum.')+'</h2><p>'+(next?'Pick up <strong>'+escapeHtml(next.title)+'</strong>. Start the session and let Flow record the work.':'There are no open tasks scheduled for today. Use the planner to set up your next block.')+'</p><div class="pro-mission-meta"><span>'+(next?escapeHtml(next.subject.toUpperCase())+' · '+Math.max(5,Number(next.minutes)||60)+' MIN PLANNED':'TODAY’S PLAN')+'</span><span>'+(next?escapeHtml(String(next.priority||'normal').toUpperCase())+' PRIORITY':'READY FOR A FRESH START')+'</span></div><button type="button" class="pro-button" data-pro-action="start-next">'+(next?'START THIS BLOCK':'OPEN FOCUS STUDIO')+' <span>↗</span></button></div><div class="pro-mission-divider"></div><aside class="pro-goal-panel"><div class="pro-goal-dial" style="--progress:'+Math.round(pct*3.6)+'deg"><div><strong>'+pct+'%</strong><small>DAILY GOAL</small></div></div><div class="pro-goal-reading"><strong>'+proFormatHours(seconds)+'</strong><span>of '+Number(state.goalHours||7.5).toFixed(1)+' hours</span></div><div class="pro-goal-track"><i style="width:'+pct+'%"></i></div></aside></div></section>';
- out+='<section class="pro-stats-grid" aria-label="Study statistics"><article class="pro-stat"><div class="pro-stat-top">FOCUS TIME</div><strong class="pro-stat-value">'+proFormatHours(seconds)+'</strong><small class="pro-stat-foot">Recorded today</small></article><article class="pro-stat"><div class="pro-stat-top">TASKS COMPLETE</div><strong class="pro-stat-value">'+done+'<small> / '+tasks.length+'</small></strong><small class="pro-stat-foot">'+(tasks.length?Math.round(done/tasks.length*100):0)+'% of today’s list</small></article><article class="pro-stat"><div class="pro-stat-top">REVIEWS DUE</div><strong class="pro-stat-value">'+dueRevisions.length+'</strong><small class="pro-stat-foot">Due or overdue</small></article><article class="pro-stat"><div class="pro-stat-top">7-DAY FOCUS</div><strong class="pro-stat-value">'+proFormatHours(weekTotal)+'</strong><small class="pro-stat-foot">Rolling weekly total</small></article></section>';
-
+ const heroDate=fmtDate(today,{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase();
+ let out='<section class="pro-classic-hero"><div class="pro-classic-hero-copy"><span class="pro-classic-eyebrow"><i></i> JEE MAIN + ADVANCED · 2027</span><h1>Make <em>today count.</em></h1><p>'+(next?'You do not need a perfect day. Pick up <strong>'+escapeHtml(next.title)+'</strong> and make the next block count.':'You do not need a perfect day. You need one focused block. Use the planner to shape your next move.')+'</p></div><aside class="pro-classic-hero-side"><div class="pro-classic-date">'+escapeHtml(heroDate)+'</div><button type="button" class="pro-classic-hero-cta" data-pro-action="start-next"><span class="pro-classic-cta-icon">▶</span><span><strong>'+(next?'Start next task':'Start a focus session')+'</strong><small>'+(next?escapeHtml(next.title):'45 minutes · one clear target')+'</small></span><span class="pro-classic-cta-arrow">↗</span></button><div class="pro-classic-goal"><div><span>DAILY GOAL</span><strong>'+hhmm(mins(seconds))+' <small>of '+Number(state.goalHours||7.5).toFixed(1)+'h</small></strong></div><i><b style="width:'+pct+'%"></b></i></div></aside></section>';
+ out+='<section class="pro-classic-stats" aria-label="Study statistics"><article class="pro-classic-stat"><span>PLANNED</span><strong>'+hhmm(planned)+'</strong><small>Across '+tasks.length+' '+(tasks.length===1?'task':'tasks')+'</small></article><article class="pro-classic-stat"><span>TASKS DONE</span><strong>'+done+' / '+tasks.length+'</strong><small>Marked complete</small></article><article class="pro-classic-stat"><span>FOCUSED TIME</span><strong>'+hhmm(mins(seconds))+'</strong><small>Clocked sessions</small></article><article class="pro-classic-stat"><span>DAILY GOAL</span><strong>'+pct+'%</strong><small>Target '+Number(state.goalHours||7.5).toFixed(1)+'h</small></article></section>';
+ out+='<div id="proDailyPyqHost" class="pro-daily-pyq-host"></div>';
  const showTasks=proPrefs().proShowTasks!==false,showRevisions=proPrefs().proShowRevisions!==false;
  if(showTasks||showRevisions){
-  out+='<section class="pro-two-col">';
-  if(showTasks)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">EXECUTION</span><h2>Next actions</h2><p>'+open.length+' open '+(open.length===1?'task':'tasks')+' for today</p></div><button type="button" class="pro-mini-button" data-pro-action="nav-planner">PLAN WEEK ↗</button></div><div class="pro-task-list">'+(taskHtml||'<div class="pro-empty">No open tasks. Add one below or build a recovery plan.</div>')+'</div><form class="pro-inline-form" id="proAddTaskForm"><input class="pro-input" name="title" maxlength="100" placeholder="Add a task for today" required/><select class="pro-select" name="subject"><option>Physics</option><option>Chemistry</option><option>Maths</option></select><select class="pro-select" name="kind"><option>PYQs</option><option>Revision</option><option>Analysis</option><option>Plain task</option></select><input class="pro-input" name="minutes" type="number" min="5" max="600" step="5" value="'+Math.max(5,Number(state.preferences.defaultTaskMinutes)||60)+'" aria-label="Planned minutes"/><button class="pro-button" type="submit">ADD TASK</button></form></section>';
-  if(showRevisions)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">SPACED RECALL</span><h2>Revision radar</h2><p>Chapters waiting for another retrieval pass</p></div><span class="pro-tag">'+dueRevisions.length+' DUE</span></div>'+(revisionHtml||'<div class="pro-empty">Nothing is due right now. Your next recall will appear here.</div>')+'<div class="pro-panel-foot"><button type="button" class="pro-button-secondary" data-pro-action="nav-planner">OPEN STUDY PLANNER</button></div></section>';
+  out+='<section class="pro-today-workspace">';
+  if(showTasks)out+='<section class="pro-card pro-card-pad pro-today-tasks"><div class="pro-card-head"><div><span class="pro-section-kicker">TODAY · EXECUTION</span><h2>Today\'s tasks</h2><p>'+done+' of '+tasks.length+' done · '+hhmm(planned)+' planned · '+mins(seconds)+'m clocked</p></div><button type="button" class="pro-mini-button" data-pro-action="nav-planner">PLAN WEEK ↗</button></div><div class="pro-task-list">'+(taskHtml||'<div class="pro-empty">'+(showTasks?'No tasks scheduled. Add one below or build a recovery plan.':'Task list hidden in workspace settings.')+'</div>')+'</div>'+(showTasks?'<form class="pro-inline-form" id="proAddTaskForm"><input class="pro-input" name="title" maxlength="100" placeholder="Add a task for today" required/><select class="pro-select" name="subject"><option>Physics</option><option>Chemistry</option><option>Maths</option></select><select class="pro-select" name="kind"><option>PYQs</option><option>Revision</option><option>Analysis</option><option>Plain task</option></select><input class="pro-input" name="minutes" type="number" min="5" max="600" step="5" value="'+Math.max(5,Number(state.preferences.defaultTaskMinutes)||60)+'" aria-label="Planned minutes"/><button class="pro-button" type="submit">ADD TASK</button></form>':'')+'</section>';
+  if(showRevisions)out+='<section class="pro-card pro-card-pad pro-today-revisions"><div class="pro-card-head"><div><span class="pro-section-kicker">SPACED RECALL</span><h2>Revision queue</h2><p>Schedule a chapter once, then revisit it with spaced recall.</p></div><span class="pro-tag">'+dueRevisions.length+' DUE</span></div>'+(revisionHtml||'<div class="pro-empty">Nothing is due right now. Your next recall will appear here.</div>')+'<div class="pro-panel-foot"><button type="button" class="pro-button-secondary" data-pro-action="nav-planner">OPEN STUDY PLANNER</button></div></section>';
   out+='</section>';
  }
- out+='<div id="proDailyPyqHost" class="pro-daily-pyq-host"></div>';
  const showWeekly=proPrefs().proShowWeekly!==false,showSubjects=proPrefs().proShowSubjectBars!==false;
  if(showWeekly||showSubjects){
   out+='<section class="pro-analytics-grid">';
