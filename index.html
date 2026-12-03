@@ -4366,6 +4366,7 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 .pro-syllabus-chapter,.pro-syllabus-chapter strong,.pro-roadmap-item-copy,.pro-resource-copy strong,.pro-resource-copy p,.pro-lecture-row strong{min-width:0;overflow-wrap:anywhere}
 .matrix-panel,#challengeMatrix,.matrix-scroll{max-width:100%;min-width:0}
 #challengeMatrix,.matrix-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pro-focus-layout{grid-template-columns:minmax(0,1fr)!important}.pro-focus-main{width:100%;max-width:900px;margin:0 auto}
 .flow-room-mode-switch{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:-2px 0 16px;flex-wrap:wrap}
 .flow-room-mode-switch button{border:1px solid var(--pro-border);background:var(--pro-panel);color:var(--pro-muted);border-radius:999px;padding:10px 14px;font:800 10px ui-monospace,monospace;letter-spacing:.8px;cursor:pointer}
 .flow-room-mode-switch button.active{border-color:var(--pro-accent);background:color-mix(in srgb,var(--pro-accent) 14%,var(--pro-panel));color:var(--pro-text)}
@@ -4495,45 +4496,10 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 </form>
 <div class="mini-note"><span>Unfinished tasks can move forward one day.</span><span><button class="ghost" id="moveAllBtn">MOVE UNFINISHED TO NEXT DAY</button></span></div>
 </section>
-<section class="panel revision-panel">
-<div class="panel-head"><div><div class="revision-headline"><h2>Revision queue</h2><span class="revision-count" id="revisionCount">0 DUE</span></div><p>Schedule a chapter once, then revisit it with spaced recall.</p></div></div>
-<form class="revision-form" id="revisionForm">
-<select class="select" id="revisionSubject" name="subject" aria-label="Revision subject"><option>Physics</option><option>Chemistry</option><option>Maths</option></select>
-<select class="select" id="revisionChapter" name="chapter" aria-label="Revision chapter"></select>
-<button class="primary" type="submit">ADD CHAPTER</button>
-</form>
-<div class="revision-toolbar" role="group" aria-label="Filter revision queue">
- <div class="revision-filter-group">
-  <button type="button" data-revision-filter="all" class="active">ALL</button>
-  <button type="button" data-revision-filter="overdue">OVERDUE</button>
-  <button type="button" data-revision-filter="today">DUE TODAY</button>
-  <button type="button" data-revision-filter="upcoming">UPCOMING</button>
- </div>
- <span class="revision-filter-hint" id="revisionFilterHint">Showing due work and the next three reviews</span>
-</div>
-<div class="revision-week-load" id="revisionWeekLoad" aria-label="Revision workload for the next seven days"></div>
-<div class="revision-list" id="revisionList"><div class="empty">Add a chapter to start its revision cycle.</div></div>
-<div class="revision-footnote">Cycle: first recall today, then after 1, 3, 7 and 14 days. Use REVIEWED after closed-book recall. If you forgot it, choose REPEAT TOMORROW.</div>
-</section>
 <div class="week-overview">
 <section class="panel"><div class="panel-head"><div><h2>Last 7 days</h2><p>Tracked study time by day</p></div><span class="tiny" id="weekAverage">0H / DAY</span></div><div class="week-bars" id="weekBars"></div></section>
 </div>
 
-<section class="panel daily-report-panel" id="dailyPerformanceReport" aria-labelledby="dailyReportTitle">
- <div class="panel-head">
-  <div><div class="tiny">DAILY REVIEW</div><h2 id="dailyReportTitle">Daily performance report</h2><p id="dailyReportDate">A live summary of the selected study day.</p></div>
-  <span class="daily-report-badge" id="dailyReportBadge">IN PROGRESS</span>
- </div>
- <div class="daily-report-kpis" id="dailyReportStats"></div>
- <div class="daily-report-progress">
-  <div><span>DAILY GOAL</span><strong id="dailyReportGoalLabel">0%</strong></div>
-  <div class="daily-report-goal-track"><span id="dailyReportGoalBar"></span></div>
- </div>
- <div class="daily-report-grid">
-  <div><div class="tiny daily-report-subhead">SUBJECT PERFORMANCE</div><div id="dailyReportSubjects"></div></div>
-  <div><div class="tiny daily-report-subhead">TASK OUTCOME</div><div id="dailyReportTasks"></div><p class="daily-report-insight" id="dailyReportInsight"></p></div>
- </div>
-</section>
 </section>
 <section class="page" id="page-roadmap">
 <div class="roadmap-hero">
@@ -5433,6 +5399,7 @@ function validateBackupState(incoming){
 }
 async function importBackupFile(file,options={}){if(!file)return false;try{if(file.size>25*1024*1024)throw new Error('Backup is larger than 25 MB.');const parsed=JSON.parse(await file.text()),incoming=parsed?.state||parsed;validateBackupState(incoming);const taskCount=incoming.tasks.length,logCount=incoming.logs.length;if(!options.skipConfirm&&!confirm(`Restore backup from ${parsed.exportedAt||'an imported file'}?\n\n${taskCount} tasks · ${logCount} Flow logs\n\nYour current browser data will first be downloaded as a safety copy.`))return false;if(!options.skipSafetyBackup)downloadJsonBackup(state,`jee-tracker-before-restore-${todayKey()}.json`,{lectureProgress:readLectureProgress(),searchHistory:(()=>{try{return JSON.parse(localStorage.getItem('jee2027-search-history-v1')||'[]')}catch(e){return []}})()});const next={...defaultState(),...incoming};next.tasks=incoming.tasks;next.logs=incoming.logs;next.revisionPlans=Array.isArray(incoming.revisionPlans)?incoming.revisionPlans:[];next.tests=Array.isArray(incoming.tests)?incoming.tests:[];delete next.challengeChapterProgress;next.breakTimer=incoming.breakTimer&&Number(incoming.breakTimer.endsAt)>Date.now()?incoming.breakTimer:null;next.preferences={...defaultState().preferences,...(incoming.preferences||{})};if(!Array.isArray(next.preferences.revisionIntervals)||next.preferences.revisionIntervals.length!==4||next.preferences.revisionIntervals.some(v=>!Number.isInteger(Number(v))||Number(v)<1||Number(v)>120)||next.preferences.revisionIntervals.some((v,i,a)=>i>0&&Number(v)<=Number(a[i-1])))next.preferences.revisionIntervals=[1,3,7,14];next.preferences.autoPauseMinutes=Math.max(1,Math.min(30,Number(next.preferences.autoPauseMinutes)||2));if(!['classic','buzzer','facility'].includes(next.preferences.alarmSound))next.preferences.alarmSound='classic';next.preferences.backupReminderDays=[0,7,14,30].includes(Number(next.preferences.backupReminderDays))?Number(next.preferences.backupReminderDays):7;next.accountability={...defaultState().accountability,...(incoming.accountability||{})};if(!Number.isFinite(Number(next.accountability.intervalMinutes))||Number(next.accountability.intervalMinutes)<5||Number(next.accountability.intervalMinutes)>180)next.accountability.intervalMinutes=30;sanitizeLocalData(next);removeLegacyDailyPyqRows(next);state=next;if(Object.prototype.hasOwnProperty.call(parsed,'lectureProgress'))localStorage.setItem('jee2027-vinay-lecture-progress-v1',JSON.stringify(parsed.lectureProgress||{}));if(Array.isArray(parsed.searchHistory))localStorage.setItem('jee2027-search-history-v1',JSON.stringify(parsed.searchHistory.slice(0,8)));normalizeQuestionProgressRecords();state.goalHours=Math.max(1,Math.min(16,Number(state.goalHours)||7.5));applyPreferences();save();renderAll();renderSettings();if(state.activeSession?.status==='running'){if(options.preserveActiveSession)setFlowClockSnapshot(state.activeSession);else if(state.activeSession.runtimeId!==FLOW_RUNTIME_ID)recoverAbandonedSession()}ensureTimerInterval();if(!options.silent)toast(options.skipSafetyBackup?'Cloud data synced to this device.':'Backup restored. Your previous data was downloaded as a safety copy.');return true}catch(error){console.error(error);if(!options.silent)toast('Could not restore: '+error.message);return false}}
 function renderDailyPerformanceReport(){
+ if(!document.getElementById('dailyPerformanceReport'))return;
  const date=state.selectedDate||todayKey(),tasks=state.tasks.filter(task=>task.date===date&&(!task.dailyPyq||(dailyPyqEnabled()&&Number(task.pyqTarget)>0))),done=tasks.filter(task=>task.done).length,open=tasks.length-done,carry=tasks.filter(task=>!task.dailyPyq&&task.originalDate&&task.originalDate<date).length;
  const plannedSeconds=tasks.reduce((sum,task)=>sum+(Number(task.minutes)||0)*60,0),actualSeconds=daySeconds(date),goalSeconds=Math.max(1,(Number(state.goalHours)||7.5)*3600),goalPct=Math.round(actualSeconds/goalSeconds*100),planPct=plannedSeconds?Math.round(actualSeconds/plannedSeconds*100):0,completionPct=tasks.length?Math.round(done/tasks.length*100):0;
  const logs=subjectLogs(date),sessionCount=logs.length+(state.activeSession&&activeSessionSecondsForDate(date)>0?1:0);
@@ -6009,9 +5976,11 @@ function renderChallenge(){
 function renderAll(){ensureDayRollover(false);renderToday();renderRoadmap();renderCalendar();renderFlow();renderSyllabus();renderChallenge()}
 // Task creation and actions
 renderRevisionChapterOptions();
-document.getElementById('revisionSubject').addEventListener('change',renderRevisionChapterOptions);
+const revisionSubjectControl=document.getElementById('revisionSubject');
+if(revisionSubjectControl)revisionSubjectControl.addEventListener('change',renderRevisionChapterOptions);
 document.querySelectorAll('[data-revision-filter]').forEach(b=>b.addEventListener('click',()=>{state.preferences.revisionFilter=b.dataset.revisionFilter;save();renderRevisions()}));
-document.getElementById('revisionForm').addEventListener('submit',e=>{e.preventDefault();const form=new FormData(e.target),subject=String(form.get('subject')),chapter=(chapters[subject]||[])[Number(form.get('chapter'))];if(chapter)addRevisionPlan(subject,chapter)});
+const revisionFormControl=document.getElementById('revisionForm');
+if(revisionFormControl)revisionFormControl.addEventListener('submit',e=>{e.preventDefault();const form=new FormData(e.target),subject=String(form.get('subject')),chapter=(chapters[subject]||[])[Number(form.get('chapter'))];if(chapter)addRevisionPlan(subject,chapter)});
 const taskForm=document.getElementById('addTaskForm');taskForm.elements.minutes.value=state.preferences.defaultTaskMinutes||60;taskForm.addEventListener('submit',e=>{e.preventDefault();const f=new FormData(taskForm),title=String(f.get('title')).trim();if(!title)return;state.tasks.push({id:uid(),date:state.selectedDate||todayKey(),title,subject:f.get('subject'),kind:f.get('kind'),minutes:Math.max(5,Number(f.get('minutes'))||state.preferences.defaultTaskMinutes||60),priority:String(f.get('priority')||'normal'),notes:'',done:false});taskForm.reset();taskForm.elements.minutes.value=state.preferences.defaultTaskMinutes||60;save();renderToday();renderCalendar();renderAccountability();accountabilityTick();toast('Task added.')});
 document.querySelectorAll('[data-date-shift]').forEach(b=>b.addEventListener('click',()=>{state.selectedDate=addDays(todayKey(),Number(b.dataset.dateShift));save();renderToday();renderFlow()}));
 document.getElementById('todayStartCta').addEventListener('click',()=>{const chosen=state.tasks.filter(t=>t.date===(state.selectedDate||todayKey())&&!t.done).sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority))[0];if(chosen)startTimer(chosen.subject,chosen.id,chosen.title);else page('flow')});
@@ -6794,7 +6763,7 @@ function proRenderSharedSpace(){
  if(!flowRoomCurrent){
   if(!cloudUser){out+='<section class="flow-room-lobby"><div class="flow-room-lobby-hero"><span class="eyebrow">STUDY TOGETHER · FLOW ROOMS</span><h2>Make focus feel less lonely.</h2><p>Create a room for your study group. Everyone sees the same timer, shared checklist and chat while their own tracker data stays private.</p></div><div class="flow-room-lobby-forms"><section class="flow-room-lobby-card"><h3>Connect your account</h3><p>Shared rooms use your existing Google sign-in. Your personal tasks and study history are not exposed to other members.</p><button type="button" class="flow-room-action primary" data-flow-room-action="connect-google">CONTINUE WITH GOOGLE ↗</button><p class="flow-room-status">'+escapeHtml(flowRoomStatus||'Sign in once to create or join a room.')+'</p></section></div></section>';return out}
   const displayName=escapeHtml(flowRoomDefaultName());
-  out+='<section class="flow-room-lobby"><div class="flow-room-lobby-hero"><span class="eyebrow">YOUR SHARED STUDY ROOM</span><h2>Same room. Same clock. One study goal.</h2><p>Bring your group into a calm library space. Start a focus block, add tasks everyone can see and keep each other accountable through chat.</p></div><div class="flow-room-lobby-forms"><section class="flow-room-lobby-card"><h3>Create a room</h3><p>You become the room owner. Share the generated 8-character code with your group.</p><form class="flow-room-form" data-flow-room-form="create"><input name="roomName" maxlength="60" placeholder="Room name · e.g. JEE Evening Squad" required/><input name="displayName" maxlength="40" value="'+displayName+'" aria-label="Your display name" required/><button type="submit" class="primary" '+(flowRoomBusy?'disabled':'')+'>'+(flowRoomBusy?'PLEASE WAIT…':'CREATE SHARED ROOM ↗')+'</button></form></section><section class="flow-room-lobby-card"><h3>Join a room</h3><p>Enter the code shared by the room owner.</p><form class="flow-room-form" data-flow-room-form="join"><input name="inviteCode" maxlength="8" minlength="8" placeholder="8-CHARACTER ROOM CODE" autocapitalize="characters" required/><input name="displayName" maxlength="40" value="'+displayName+'" aria-label="Your display name" required/><button type="submit" '+(flowRoomBusy?'disabled':'')+'>JOIN ROOM ↗</button></form></section></div></section>';
+  out+='<section class="flow-room-lobby"><div class="flow-room-lobby-hero"><span class="eyebrow">YOUR SHARED STUDY ROOM</span><h2>Same room. Same clock. One study goal.</h2><p>Bring your group into a calm library space. Start a focus block, add tasks everyone can see and keep each other accountable through chat.</p></div><div class="flow-room-lobby-forms"><section class="flow-room-lobby-card"><h3>Create a room</h3><p>You become the room owner. Share the generated 12-character code with your group.</p><form class="flow-room-form" data-flow-room-form="create"><input name="roomName" maxlength="60" placeholder="Room name · e.g. JEE Evening Squad" required/><input name="displayName" maxlength="40" value="'+displayName+'" aria-label="Your display name" required/><button type="submit" class="primary" '+(flowRoomBusy?'disabled':'')+'>'+(flowRoomBusy?'PLEASE WAIT…':'CREATE SHARED ROOM ↗')+'</button></form></section><section class="flow-room-lobby-card"><h3>Join a room</h3><p>Enter the code shared by the room owner.</p><form class="flow-room-form" data-flow-room-form="join"><input name="inviteCode" maxlength="12" minlength="12" placeholder="12-CHARACTER ROOM CODE" autocapitalize="characters" required/><input name="displayName" maxlength="40" value="'+displayName+'" aria-label="Your display name" required/><button type="submit" '+(flowRoomBusy?'disabled':'')+'>JOIN ROOM ↗</button></form></section></div></section>';
   out+='<section class="flow-room-lobby-card" style="margin-top:14px"><div class="flow-room-widget-head"><strong>YOUR ROOMS</strong><button type="button" class="flow-room-action" data-flow-room-action="refresh-rooms">REFRESH</button></div>'+flowRoomRenderLobbyRooms()+'<p class="flow-room-status">'+escapeHtml(flowRoomStatus||'Rooms you have joined appear here on this device.')+'</p></section>';return out;
  }
  const room=flowRoomCurrent,online=flowRoomOnline(),timer=flowRoomRemaining(),status=flowRoomState?.timer_status||'idle',timerAction=status==='running'?'PAUSE GROUP TIMER':status==='paused'?'RESUME GROUP TIMER':'START GROUP TIMER';
@@ -6902,7 +6871,7 @@ function proRenderFocus(){
  if(!session)out+='<div class="pro-focus-controls"><button type="button" class="pro-button" data-pro-action="start-focus">START SESSION ↗</button></div>';
  else out+='<div class="pro-focus-controls">'+(paused?'<button type="button" class="pro-button" data-pro-action="resume-focus">RESUME FLOW</button>':'<button type="button" class="pro-button-secondary" data-pro-action="pause-focus">PAUSE SESSION</button>')+'<button type="button" class="pro-button-secondary" data-pro-action="stop-focus">STOP & SAVE</button></div>';
  out+='<div style="max-width:440px;margin:22px auto 0;padding-top:16px;border-top:1px solid var(--pro-border);text-align:left"><div class="pro-section-kicker">BREAK TIMER · NEVER COUNTS AS STUDY</div><div class="pro-focus-stat"><span id="proBreakStatus">'+(breakActive?'Break in progress':'Choose a short break')+'</span><strong id="proBreakClock">'+(breakActive?clock(Math.max(0,Math.ceil((state.breakTimer.endsAt-Date.now())/1000))).slice(3):'—')+'</strong></div><div class="pro-break-actions">'+[5,10,15].map(n=>'<button type="button" class="pro-button-secondary" data-pro-break="'+n+'">'+n+' MIN</button>').join('')+(breakActive?'<button type="button" class="pro-mini-button" data-pro-action="cancel-break">CANCEL</button>':'')+'</div></div></div>';
- out+='<aside class="pro-focus-side"><section class="pro-card"><span class="pro-section-kicker">SESSION STATUS</span><h2>'+(running?'Flow is running':paused?'Flow is paused':'Ready to focus')+'</h2><p class="pro-muted" style="font-size:11px;margin:6px 0 12px">'+(running?'Your active session is tracked by the original Flow engine.':paused?'Resume the same session when you are ready.':'Choose a subject and define one clear intention.')+'</p><div class="pro-focus-stat"><span>Today’s focus</span><strong>'+proFormatHours(daySeconds(todayKey()))+'</strong></div><div class="pro-focus-stat"><span>Open tasks today</span><strong>'+proDayTasks(todayKey()).filter(t=>!t.done).length+'</strong></div><div class="pro-focus-stat"><span>Session subject</span><strong>'+escapeHtml(subject)+'</strong></div></section><section class="pro-card"><span class="pro-section-kicker">FOCUS RULE</span><h2>One session. One target.</h2><p class="pro-muted" style="font-size:11px;line-height:1.7;margin:7px 0 0">Keep your current study material open. The Flow clock records active study time only; paused time and break time are excluded.</p></section></aside></section>';
+ out+='</section>';
  return out;
 }
 function proUpdateFocusLive(){
@@ -6976,7 +6945,7 @@ function proRenderRoadmap(){
  const summary=[['QPT PAPERS',qpt],['QFT PAPERS',qft],['QCT CHECKS',qct]];
  let out=proRenderHead('ROADMAP · YOUR EXAM EXECUTION SYSTEM','Roadmap','Your original QPT → QFT → QCT sequence, rebuilt for fast review. Every check is saved to the same tracker data as Classic Mode.','<div class="pro-date-chip">'+total.done+' / '+total.total+' CHECKS COMPLETE</div>');
  out+='<section class="pro-roadmap-overview"><div class="pro-roadmap-overall"><div class="pro-roadmap-overall-ring" style="--progress:'+Math.round(pct*3.6)+'deg"><strong>'+pct+'%</strong><small>OVERALL</small></div><div><span class="pro-section-kicker">PREPARATION PROGRESS</span><h2>'+total.done+' <small>/ '+total.total+'</small></h2><p>Across papers, full tests and chapter tests</p><div class="pro-roadmap-overall-track"><i style="width:'+pct+'%"></i></div></div></div><div class="pro-roadmap-kpis">'+summary.map(([name,x])=>'<div class="pro-roadmap-kpi"><span>'+name+'</span><strong>'+x.done+'<small> / '+x.total+'</small></strong><i><b style="width:'+x.pct+'%"></b></i><em>'+x.pct+'% COMPLETE</em></div>').join('')+'</div></section>';
- out+='<div class="pro-roadmap-toolbar"><div><span class="pro-section-kicker">SMART RECOVERY</span><strong>Rebuild a realistic next 7 days</strong><p>Move overdue tasks and due recall blocks into your available capacity.</p></div><button type="button" class="pro-button" data-pro-view="planner">OPEN ADAPTIVE PLANNER ↗</button></div><div class="pro-roadmap-groups">';
+ out+='<div class="pro-roadmap-groups">';
  out+=groups.map(group=>{
   const summary=roadmapTotals(group.keys);
   const body=group.keys.map((key,index)=>{
