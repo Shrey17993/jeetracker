@@ -303,7 +303,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .cal-day{background:#0d0d0f;border-color:#29292d;color:#ddd}
 .cal-day:hover,.cal-day.selected{background:#19191c;border-color:#77777d}
 @media(min-width:1500px){
-  main{padding-top:42px}
+  main{padding-top:0}
   .stats{gap:15px}
   .panel{padding:24px 26px}
   .grid{gap:18px}
@@ -829,7 +829,7 @@ main {
   width: 100%;
   max-width: none;
   margin: 0;
-  padding: clamp(24px, 2.6vw, 42px) 0 0 !important;
+  padding: 0 !important;
 }
 .page { width: 100%; max-width: none; }
 .hero, .section-head, .roadmap-hero, .syllabus-hero,
@@ -4277,7 +4277,8 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 </style>
 
 <style id="classic-scale-merged-pages">
-#page-merged{padding-top:0}
+#page-merged{padding-top:16px}
+#mainContent>.page{padding-top:16px!important}
 #page-merged #mergedClassicPages.pro-app{display:block;grid-template-columns:none;min-height:0;width:100%;max-width:none;padding:0;color:var(--text);background:transparent;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.58;letter-spacing:.005em}
 #page-merged #mergedClassicPages .pro-main{display:block;min-width:0}
 #page-merged #mergedClassicPages .pro-content{width:100%;max-width:1840px;margin:0 auto;padding:0 0 48px;font:inherit}
@@ -4547,7 +4548,7 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 </div>
 <section class="library-feature panel"><div class="library-feature-copy"><span class="library-feature-kicker">YOUR REFERENCE SHELF</span><h2>Study the concept.<br><em>Then sharpen it.</em></h2><p>Seven MathonGo resources open from their shared Google Drive links. Save the PDFs you use most; your saved list stays with your tracker.</p></div><div class="library-feature-side"><div class="library-feature-orbit">↗</div><div><b>7</b><span>SHARED PDFs</span></div><div><b>3</b><span>SUBJECTS</span></div><div><b>3</b><span>RESOURCE TYPES</span></div></div></section>
 <div class="library-tabs" role="tablist" aria-label="Study Library sections"><button type="button" class="library-tab active" data-library-tab="resources" aria-selected="true">RESOURCES <span>7 PDFs</span></button><button type="button" class="library-tab" data-library-tab="lectures" aria-selected="false">PHYSICS LECTURES <span>29 CHAPTERS</span></button></div>
-<div class="library-pane active" id="libraryResources"><div class="library-resource-toolbar"><input class="field" id="libraryResourceSearch" type="search" placeholder="Search MathonGo PDFs…" aria-label="Search library PDFs"/><button class="ghost" id="librarySavedFilter" type="button" aria-pressed="false">SHOW SAVED</button><span class="tiny" id="libraryBookmarkCount">0 SAVED</span></div><div id="libraryResourceCards"></div></div></div><div class="library-pane" id="libraryLectures" hidden>
+<div class="library-pane active" id="libraryResources"><div class="library-resource-toolbar"><input class="field" id="libraryResourceSearch" type="search" placeholder="Search MathonGo PDFs…" aria-label="Search library PDFs"/><button class="ghost" id="librarySavedFilter" type="button" aria-pressed="false">SHOW SAVED</button><span class="tiny" id="libraryBookmarkCount">0 SAVED</span></div><div id="libraryResourceCards"></div></div><div class="library-pane" id="libraryLectures" hidden>
 <section class="vu-hub" id="vinayUppalPhysicsHub">
   <div class="vu-hub-head">
     <div>
