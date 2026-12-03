@@ -2114,6 +2114,8 @@ footer{color:#858b95}
 
 /* First-visit Google setup guide */
 .google-guide-dialog{width:min(560px,calc(100vw - 28px));max-height:min(90vh,760px);overflow:auto}
+/* Non-modal onboarding: keep the setup card visible without making the app inert. */
+.google-guide-dialog[open]{position:fixed;inset:auto 20px 20px auto;margin:0;z-index:1000}
 .google-guide-content{padding:clamp(22px,5vw,34px)}
 .google-guide-topline{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
 .google-guide-label{font:800 11px ui-monospace,monospace;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase}
@@ -5039,6 +5041,9 @@ function subjectLogs(date){return state.logs.filter(x=>x.date===date)}
 function subjectSeconds(date,subject){return subjectLogs(date).filter(x=>x.subject===subject).reduce((a,x)=>a+x.seconds,0)+activeSessionSecondsForDate(date,subject)}
 function daySeconds(date){return subjectLogs(date).reduce((a,x)=>a+x.seconds,0)+activeSessionSecondsForDate(date)}
 function page(name){
+ // The first-visit setup guide must never trap users on the Today page.
+ const setupGuide=document.getElementById('googleGuideDialog');
+ if(setupGuide?.open)deferGoogleGuide();
  if(name!=='flow'&&document.body.classList.contains('flow-focus-mode')){
   document.body.classList.remove('flow-focus-mode');
   const focus=document.getElementById('flowFocusMode');
@@ -6057,7 +6062,7 @@ async function maybeShowGoogleGuide(){
  const savedCloud=cloudMeta();
  if(savedCloud?.userId&&savedCloud?.updatedAt){completeGoogleGuide();return}
  try{if(localStorage.getItem(GOOGLE_GUIDE_COMPLETE_KEY)==='1'||sessionStorage.getItem(GOOGLE_GUIDE_DISMISSED_KEY)==='1')return}catch(e){}
- if(typeof dialog.showModal==='function'&&!dialog.open)dialog.showModal();
+ if(typeof dialog.show==='function'&&!dialog.open)dialog.show();
 }
 function deferGoogleGuide(){
  try{sessionStorage.setItem(GOOGLE_GUIDE_DISMISSED_KEY,'1')}catch(e){}
