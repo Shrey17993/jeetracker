@@ -5925,7 +5925,6 @@ document.body.addEventListener('click',e=>{
  if(b.dataset.editLog)openLogEditor(b.dataset.editLog);
  if(b.dataset.deleteLog)deleteLogWithUndo(b.dataset.deleteLog);
  if(b.dataset.syllabusSubject){document.getElementById('subject-panel-'+b.dataset.syllabusSubject)?.scrollIntoView({behavior:'smooth',block:'start'})}
- if(b.dataset.nav){page(b.dataset.nav)}
 });
 document.body.addEventListener('change',e=>{const el=e.target;if(el.dataset.pyqTarget!==undefined||el.dataset.pyqSolved!==undefined){const date=el.dataset.pyqDate,subject=el.dataset.pyqSubject,task=state.tasks.find(item=>item.date===date&&item.dailyPyq&&item.subject===subject);if(task){if(el.dataset.pyqTarget!==undefined){task.pyqTarget=Math.max(0,Math.min(1000,Math.floor(Number(el.value)||0)));if(date>=todayKey())state.dailyPyqDefaults[subject]=task.pyqTarget;task.pyqSolved=Math.min(Number(task.pyqSolved)||0,task.pyqTarget)}else task.pyqSolved=Math.max(0,Math.min(Number(task.pyqTarget)||0,Math.floor(Number(el.value)||0)));task.done=task.pyqTarget>0&&task.pyqSolved>=task.pyqTarget;saveDailyPyqProgress();renderToday()}return;}if(el.dataset.syllabus!==undefined){state.syllabus[el.dataset.syllabus]=el.checked;save();renderSyllabus()}if(el.dataset.roadmapCheck){const [key,id]=el.dataset.roadmapCheck.split('|');const item=(state.roadmap[key]||[]).find(x=>x.id===id);if(item)item.done=el.checked;save();renderRoadmap()}if(el.dataset.matrixDone){const [year,key]=el.dataset.matrixDone.split('|');state.challenge[matrixDoneKey(year,key)]=el.checked;save();renderChallenge()}if(el.dataset.challenge!==undefined){state.challenge[el.dataset.challenge]=el.checked;save();renderChallenge()}if(el.dataset.mustdo){state.mustDo[el.dataset.mustdo]=el.checked;save();renderChallenge()}if(el.dataset.qnote){const cur=state.questionProgress[el.dataset.qnote]||{};if(el.value)cur.note=el.value;else delete cur.note;if(!Object.keys(cur).length)delete state.questionProgress[el.dataset.qnote];else state.questionProgress[el.dataset.qnote]=cur;save();toast('Question note saved.')}});
 // Add custom tasks to any QPT / QFT checklist.
@@ -6560,8 +6559,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})});
 window.addEventListener('pageshow',()=>{ensureDayRollover();if(state.activeSession?.status==='running')checkFlowSleepGap()});
 
-/* Pro Mode is an optional interface over the existing tracker state and Flow engine. */
-let proView='today',proCalendarCursor=new Date(new Date().getFullYear(),new Date().getMonth(),1),proPlanDraft=null,proLibraryQuery='',proSyllabusQuery='',proRoadmapOpenKey='';
+/* Shared advanced page renderers inside the Classic workspace. */
+let proView='today',proCalendarCursor=new Date(Number(state.monthCursor?.year)||new Date().getFullYear(),Number.isInteger(Number(state.monthCursor?.month))?Number(state.monthCursor.month):new Date().getMonth(),1),proPlanDraft=null,proLibraryQuery='',proSyllabusQuery='',proRoadmapOpenKey='';
 function proPrefs(){return state.preferences||(state.preferences={})}
 function proApplyAppearance(){
  const app=document.getElementById('mergedClassicPages');if(!app)return;const p=proPrefs();
@@ -6837,11 +6836,19 @@ if(proContent){
   }
   if(e.target.id==='proSyllabusSearch'){
    proSyllabusQuery=e.target.value.toLowerCase();
-   proContent.querySelectorAll('[data-pro-syllabus-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proSyllabusQuery)});
+   const caret=e.target.selectionStart;
+   renderProMode('syllabus',true);
+   const next=document.getElementById('proSyllabusSearch');
+   if(next){next.focus();next.setSelectionRange(caret,caret)}
+   return;
   }
   if(e.target.id==='proChallengeSearch'){
    challengeUI.chapterSearch=e.target.value;
-   proContent.querySelectorAll('.pro-challenge-workspace .chapter-nav-item').forEach(el=>{el.hidden=!el.innerText.toLowerCase().includes(challengeUI.chapterSearch.toLowerCase())});
+   const caret=e.target.selectionStart;
+   renderProMode('challenge',true);
+   const next=document.getElementById('proChallengeSearch');
+   if(next){next.focus();next.setSelectionRange(caret,caret)}
+   return;
   }
  });
  proContent.addEventListener('change',e=>{
@@ -6900,9 +6907,9 @@ if(proContent){
   if(action==='planner-preview'){proBuildPlannerPreview();return}
   if(action==='planner-apply'){proApplyPlannerPreview();return}
   if(action==='planner-clear'){proPlanDraft=null;renderProMode('planner');return}
-  if(action==='calendar-prev'){proCalendarCursor=new Date(proCalendarCursor.getFullYear(),proCalendarCursor.getMonth()-1,1);renderProMode('calendar');return}
-  if(action==='calendar-next'){proCalendarCursor=new Date(proCalendarCursor.getFullYear(),proCalendarCursor.getMonth()+1,1);renderProMode('calendar');return}
-  if(action==='calendar-today'){proCalendarCursor=new Date(new Date().getFullYear(),new Date().getMonth(),1);state.selectedDate=todayKey();save();renderProMode('calendar');return}
+  if(action==='calendar-prev'){proCalendarCursor=new Date(proCalendarCursor.getFullYear(),proCalendarCursor.getMonth()-1,1);state.monthCursor={year:proCalendarCursor.getFullYear(),month:proCalendarCursor.getMonth()};save();renderProMode('calendar');return}
+  if(action==='calendar-next'){proCalendarCursor=new Date(proCalendarCursor.getFullYear(),proCalendarCursor.getMonth()+1,1);state.monthCursor={year:proCalendarCursor.getFullYear(),month:proCalendarCursor.getMonth()};save();renderProMode('calendar');return}
+  if(action==='calendar-today'){proCalendarCursor=new Date(new Date().getFullYear(),new Date().getMonth(),1);state.monthCursor={year:proCalendarCursor.getFullYear(),month:proCalendarCursor.getMonth()};state.selectedDate=todayKey();save();renderProMode('calendar');return}
   if(action==='calendar-select'){state.selectedDate=button.dataset.date;save();renderProMode('calendar');return}
   if(action==='calendar-add-task'){
    const date=state.selectedDate||todayKey(),title=prompt('Task for '+fmtDate(date,{month:'short',day:'numeric'}));if(!title||!title.trim())return;
