@@ -11,7 +11,7 @@ A Windows system-tray companion for the JEE Tracker website.
 - Reads the saved account backup for today's unfinished tasks and PYQ targets, and checks the server's active-Flow heartbeat.
 - Plays a looping native Windows audio alarm when a 30-minute accountability reminder becomes due, including a reminder that elapsed while the PC was shut down or offline.
 - Escalates unmet daily PYQ targets: every 15 minutes from 6 p.m., every 10 minutes from 8 p.m., and every 5 minutes from 10 p.m. local time, provided Flow is off.
-- Opens an alarm window with Start Study, Snooze 5 min, and Skip This Reminder actions.
+- Opens an alarm window with Start Study, Snooze 5 min, and Skip This Reminder actions. Start Study and Open JEE Tracker launch the installed Brave browser directly, even if Windows' generic browser association points elsewhere.
 - Hides to the system tray when its window is closed; the poller continues running until the user quits the companion.
 
 The companion does not edit tasks, mark tasks complete, create Flow sessions, or change Flow timer state. Start Study opens the website; the user starts Flow there.
