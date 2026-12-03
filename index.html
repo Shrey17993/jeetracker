@@ -1807,6 +1807,11 @@ body.pro-mode-active #proModeApp .pro-native-topbar .nav{min-width:0}
 @media(max-width:650px){.pro-roadmap-kpis{grid-template-columns:1fr}.pro-roadmap-kpi{border-right:0;border-bottom:1px solid rgba(207,219,232,.08);padding:11px 14px}.pro-roadmap-kpi:last-child{border-bottom:0}.pro-roadmap-overall{gap:13px;padding:14px}.pro-roadmap-overall-ring{width:82px;height:82px}.pro-roadmap-syllabus{grid-template-columns:1fr}.pro-roadmap-toolbar{align-items:flex-start;flex-direction:column}.pro-roadmap-block-progress{width:75px}.pro-syllabus-subjects{grid-template-columns:1fr}.pro-syllabus-subject{border-right:0;border-bottom:1px solid rgba(207,219,232,.08)}.pro-syllabus-subject:last-child{border-bottom:0}.pro-syllabus-panel-head{align-items:flex-start;flex-direction:column}.pro-syllabus-relevant-list{grid-template-columns:1fr}.pro-challenge-overview{grid-template-columns:1fr}.pro-challenge-overview>div{border-right:0;border-bottom:1px solid rgba(207,219,232,.08)}.pro-challenge-overview>div:last-child{border-bottom:0}.pro-challenge-intro{align-items:flex-start;flex-direction:column}.pro-challenge-matrix .matrix-panel-head{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.pro-content>*{animation:none!important}.pro-card,.pro-button,.pro-mini-button{transition:none!important}}
 
+
+/* Defer painting of long Pro lists until they approach the viewport. */
+.pro-roadmap-group,.pro-syllabus-group,.pro-syllabus-relevant{content-visibility:auto;contain-intrinsic-size:auto 340px}
+.pro-challenge-matrix .matrix-panel-head,.pro-challenge-workspace .question-card{content-visibility:auto;contain-intrinsic-size:auto 260px}
+
 </style>
 
 <style id="experience-polish-v3">
@@ -5766,7 +5771,7 @@ if(proContent){
  });
  proContent.addEventListener('change',e=>{
   const target=e.target;
-  if(target.dataset.proSyllabus!==undefined){state.syllabus[target.dataset.proSyllabus]=target.checked;save();renderProMode('syllabus',true);return}
+  if(target.dataset.proSyllabus!==undefined){e.stopPropagation();state.syllabus[target.dataset.proSyllabus]=target.checked;save();renderProMode('syllabus',true);return}
   if(target.dataset.proRoadmapCheck){
    const [key,id]=target.dataset.proRoadmapCheck.split('|'),item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));
    if(item)item.done=target.checked;proRoadmapOpenKey=key;save();renderProMode('roadmap',true);return;
