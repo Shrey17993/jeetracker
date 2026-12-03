@@ -1472,7 +1472,7 @@ body.compact-mode .panel{padding:16px}
 
 /* PRO REDESIGN — backup-style top navigation + editorial workspace surfaces */
 
-body.pro-mode-active .shell{display:none!important}
+
 .pro-app{display:flex!important;flex-direction:column!important;min-height:100vh;background:#0b0d10!important;color:#eceff3!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
 .pro-sidebar{display:none!important}
 .pro-main{display:flex;flex-direction:column;min-width:0;width:100%;min-height:100vh}
@@ -1644,15 +1644,15 @@ body.pro-mode-active .shell{display:none!important}
 
 
 /* Final cascade guard: keep the workspace aligned to the original page grid. */
-body.pro-mode-active #mergedClassicPages .pro-content{width:100%;max-width:1680px;margin:0 auto;padding:34px clamp(24px,3vw,50px) 50px!important;box-sizing:border-box}
-body.pro-mode-active #mergedClassicPages .pro-native-topbar.topbar{padding-left:clamp(18px,2.6vw,42px)!important;padding-right:clamp(18px,2.6vw,42px)!important}
-body.pro-mode-active #mergedClassicPages .pro-native-topbar .topbar-top{width:100%;max-width:1680px;margin:0 auto}
-body.pro-mode-active #mergedClassicPages .pro-native-topbar .nav{min-width:0}
+
+
+
+
 @media(max-width:1180px){
- body.pro-mode-active #mergedClassicPages .pro-content{padding-left:24px!important;padding-right:24px!important}
+ 
 }
 @media(max-width:650px){
- body.pro-mode-active #mergedClassicPages .pro-content{padding:22px 14px 30px!important}
+ 
 }
 
 
@@ -3274,12 +3274,12 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 
 <style id="godmode-visual-overhaul">
 /* ------------------------------------------------------------------
-   GODMODE — full-viewport command environment
-   This stylesheet is scoped to #mergedClassicPages / body.pro-mode-active.
+   Merged Classic page styling
+   This stylesheet is scoped to #mergedClassicPages.
    Classic Mode styles are not modified.
 ------------------------------------------------------------------- */
 
-body.pro-mode-active .shell{display:none!important}
+
 body.pro-mode-active #mergedClassicPages{
  --pro-bg:#080b10;
  --pro-panel:#131b26;
@@ -3699,7 +3699,7 @@ body.pro-mode-active #mergedClassicPages{
 
 
 <style id="godmode-master-visual-system">
-/* GODMODE MASTER VISUAL SYSTEM — Pro only. Classic markup and styling are untouched. */
+/* CLASSIC MERGED PAGE VISUAL SYSTEM — Pro only. Classic markup and styling are untouched. */
 #mergedClassicPages{
  --gm-bg:#080b10;--gm-surface:#101720;--gm-surface-2:#151e29;--gm-surface-3:#1a2633;
  --gm-line:rgba(190,211,235,.13);--gm-line-strong:rgba(190,211,235,.22);
@@ -5304,7 +5304,7 @@ function openLogEditor(id){const log=state.logs.find(l=>String(l.id)===String(id
 function deleteLogWithUndo(id){const index=state.logs.findIndex(l=>String(l.id)===String(id));if(index<0)return;const [removed]=state.logs.splice(index,1);adjustLinkedTaskTime(removed,-(Number(removed.seconds)||0));save();renderFlow();renderToday();closeDialog('flowLogEditorDialog');toast('Study log deleted.','UNDO',()=>{state.logs.splice(Math.min(index,state.logs.length),0,removed);adjustLinkedTaskTime(removed,Number(removed.seconds)||0);save();renderFlow();renderToday();toast('Study log restored.')})}
 function openRoadmapEditor(key,id){const item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));if(!item)return;editingRoadmapKey=key;editingRoadmapId=id;document.getElementById('editRoadmapText').value=item.text||'';document.getElementById('roadmapEditorDialog').showModal()}
 function deleteRoadmapWithUndo(key,id){const items=state.roadmap[key]||[],index=items.findIndex(x=>String(x.id)===String(id));if(index<0)return;const [removed]=items.splice(index,1);save();renderRoadmap();closeDialog('roadmapEditorDialog');toast('Checklist item deleted.','UNDO',()=>{state.roadmap[key].splice(Math.min(index,state.roadmap[key].length),0,removed);save();renderRoadmap();toast('Checklist item restored.')})}
-function renderSettings(){const p=state.preferences||{};document.getElementById('settingDailyGoal').value=state.goalHours||p.dailyGoalHours||7.5;document.getElementById('settingDefaultMinutes').value=p.defaultTaskMinutes||60;document.getElementById('settingTaskSort').value=p.taskSort||'manual';document.getElementById('settingAccent').value=p.accent||'amber';document.getElementById('settingCompact').checked=!!p.compactMode;document.getElementById('settingDailyPyqEnabled').checked=p.dailyPyqEnabled!==false;document.getElementById('settingHideCompleted').checked=!!p.hideCompletedTasks;getRevisionIntervals().forEach((v,i)=>document.getElementById(`revisionInterval${i+1}`).value=v);document.getElementById('settingAlarmEnabled').checked=!!state.accountability.enabled;document.getElementById('settingAlarmInterval').value=state.accountability.intervalMinutes||30;document.getElementById('settingAlarmVolume').value=p.alarmVolume||70;document.getElementById('settingAlarmSound').value=['classic','buzzer','facility'].includes(p.alarmSound)?p.alarmSound:'classic';document.getElementById('settingTaskAlarm').checked=p.taskAlarm!==false;document.getElementById('settingAutoPauseMinutes').value=p.autoPauseMinutes||2;document.getElementById('settingBackupReminder').value=String(p.backupReminderDays??7);const proToggle=document.getElementById('settingProMode');if(proToggle)proToggle.checked=p.proMode===true;renderDataHealth();updateCloudSyncUi();renderBackgroundPushStatus()} 
+function renderSettings(){const p=state.preferences||{};document.getElementById('settingDailyGoal').value=state.goalHours||p.dailyGoalHours||7.5;document.getElementById('settingDefaultMinutes').value=p.defaultTaskMinutes||60;document.getElementById('settingTaskSort').value=p.taskSort||'manual';document.getElementById('settingAccent').value=p.accent||'amber';document.getElementById('settingCompact').checked=!!p.compactMode;document.getElementById('settingDailyPyqEnabled').checked=p.dailyPyqEnabled!==false;document.getElementById('settingHideCompleted').checked=!!p.hideCompletedTasks;getRevisionIntervals().forEach((v,i)=>document.getElementById(`revisionInterval${i+1}`).value=v);document.getElementById('settingAlarmEnabled').checked=!!state.accountability.enabled;document.getElementById('settingAlarmInterval').value=state.accountability.intervalMinutes||30;document.getElementById('settingAlarmVolume').value=p.alarmVolume||70;document.getElementById('settingAlarmSound').value=['classic','buzzer','facility'].includes(p.alarmSound)?p.alarmSound:'classic';document.getElementById('settingTaskAlarm').checked=p.taskAlarm!==false;document.getElementById('settingAutoPauseMinutes').value=p.autoPauseMinutes||2;document.getElementById('settingBackupReminder').value=String(p.backupReminderDays??7);renderDataHealth();updateCloudSyncUi();renderBackgroundPushStatus()} 
 function renderDataHealth(){const host=document.getElementById('dataHealth');if(!host)return;const p=state.preferences||{},lastSaved=p.lastSavedAt?new Date(p.lastSavedAt):null,lastBackup=p.lastBackupAt?new Date(p.lastBackupAt):null,days=Number(p.backupReminderDays??7);const valid=d=>d&&!Number.isNaN(d.getTime());let backupText='No backup downloaded yet.';if(valid(lastBackup))backupText=`Last backup downloaded ${lastBackup.toLocaleString()}.`;let dueText=days===0?'Automatic backup reminders are off.':!valid(lastBackup)?'Download your first backup now.':(Date.now()-lastBackup.getTime())>days*86400000?'A backup is due. Download one before your next large update.':`Next reminder in about ${Math.max(0,days-Math.floor((Date.now()-lastBackup.getTime())/86400000))} day(s).`;host.innerHTML=`<div><strong>Storage</strong> · ${storageAvailable?'Saved locally in this browser':'Browser storage unavailable'}</div><div><strong>Last save</strong> · ${valid(lastSaved)?lastSaved.toLocaleString():'Not recorded yet'}</div><div><strong>Backup</strong> · ${escapeHtml(backupText)}</div><div><strong>Reminder</strong> · ${escapeHtml(dueText)}</div>`;const note=document.getElementById('backupReminderStatus');if(note)note.textContent='Backups include tasks, dates, completion, revision cycles, Flow logs, question notes and statuses, QPT/QFT progress, preferences and watched Physics lectures. Restore validates the file and downloads a safety copy before replacing anything.'} 
 function saveSettingsFromForm(){
  const goal=Number(document.getElementById('settingDailyGoal').value),defaultMinutes=Number(document.getElementById('settingDefaultMinutes').value),intervals=[1,2,3,4].map(i=>Number(document.getElementById(`revisionInterval${i}`).value)),alarmInterval=Number(document.getElementById('settingAlarmInterval').value),autoPause=Number(document.getElementById('settingAutoPauseMinutes').value),backupDays=Number(document.getElementById('settingBackupReminder').value);
