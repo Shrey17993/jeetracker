@@ -2913,6 +2913,21 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 }
 
 </style>
+
+<style id="pro-mode-pyq-styles">
+.pro-daily-pyq-host{margin:0 0 14px}
+.pro-app .daily-pyq-panel{border-color:var(--pro-border)!important;background:linear-gradient(145deg,rgba(255,255,255,.035),transparent 60%),var(--pro-panel)!important;box-shadow:0 18px 45px rgba(0,0,0,.13)}
+.pro-app .daily-pyq-head h2{font:650 21px/1.2 Inter,ui-sans-serif,system-ui,sans-serif!important;color:var(--pro-text);letter-spacing:-.5px}
+.pro-app .daily-pyq-head p{color:var(--pro-muted);font-size:11px}
+.pro-app .daily-pyq-date{border-color:var(--pro-border);border-radius:9px;background:rgba(255,255,255,.025)}
+.pro-app .daily-pyq-card{border-color:var(--pro-border);border-radius:14px;background:rgba(255,255,255,.025)!important}
+.pro-app .daily-pyq-count strong{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--pro-text)}
+.pro-app .daily-pyq-track{background:rgba(255,255,255,.10)}
+.pro-app .daily-pyq-field>span{color:var(--pro-muted)}
+.pro-app .daily-pyq-foot{border-top-color:var(--pro-border);color:var(--pro-muted);font-size:10px}
+.pro-app .daily-pyq-stepper button{border-color:var(--pro-border);background:rgba(255,255,255,.04)}
+</style>
+
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -5154,6 +5169,7 @@ function proRenderToday(){
  let out=proRenderHead('COMMAND CENTRE · JEE MAIN + ADVANCED','Today','A live view of your study day. Tasks, Flow time and revision status are read from your existing tracker.','<div class="pro-date-chip">'+escapeHtml(fmtDate(today,{weekday:'long',month:'long',day:'numeric'}).toUpperCase())+'</div>');
  out+='<section class="pro-hero-grid"><div class="pro-card pro-hero-card"><div class="pro-hero-copy"><span class="pro-section-kicker">TODAY’S MISSION</span><h2 class="pro-hero-title">'+(next?'Build momentum with <span>one focused block.</span>':'Your plan is clear. Protect your <span>focus time.</span>')+'</h2><p>'+(next?'Next up: '+escapeHtml(next.title)+'. Start it in Focus Studio and let Flow track the session.':'No open tasks remain on today’s list. Use the planner to prepare the next study block.')+'</p><div class="pro-goal-row"><div class="pro-goal-track"><i style="width:'+pct+'%"></i></div><span class="pro-goal-label">'+pct+'% OF DAILY GOAL</span></div><button type="button" class="pro-button" data-pro-action="start-next">'+(next?'START NEXT BLOCK':'OPEN FOCUS STUDIO')+' ↗</button></div><div class="pro-orbit"><div class="pro-orbit-core">✦</div></div></div><section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">DAY AT A GLANCE</span><h2>Progress snapshot</h2></div><span class="pro-tag">LIVE</span></div><div class="pro-focus-stat"><span>Daily goal</span><strong>'+Number(state.goalHours||7.5).toFixed(1)+' hours</strong></div><div class="pro-focus-stat"><span>Focused today</span><strong>'+proFormatHours(seconds)+'</strong></div><div class="pro-focus-stat"><span>Tasks completed</span><strong>'+done+' / '+tasks.length+'</strong></div><div class="pro-focus-stat"><span>Reviews due</span><strong>'+dueRevisions.length+'</strong></div></section></section>';
  out+='<section class="pro-stats-grid"><article class="pro-card pro-stat"><div class="pro-stat-top">FOCUS TIME <span class="pro-stat-icon">◉</span></div><strong class="pro-stat-value">'+proFormatHours(seconds)+'</strong><small class="pro-stat-foot">Today · '+pct+'% of goal</small></article><article class="pro-card pro-stat"><div class="pro-stat-top">TASKS DONE <span class="pro-stat-icon">✓</span></div><strong class="pro-stat-value">'+done+'<small style="font-size:13px;color:var(--pro-muted)"> / '+tasks.length+'</small></strong><small class="pro-stat-foot">'+(tasks.length?Math.round(done/tasks.length*100):0)+'% completion</small></article><article class="pro-card pro-stat"><div class="pro-stat-top">REVISION QUEUE <span class="pro-stat-icon">↻</span></div><strong class="pro-stat-value">'+dueRevisions.length+'</strong><small class="pro-stat-foot">Due now or overdue</small></article><article class="pro-card pro-stat"><div class="pro-stat-top">WEEKLY FOCUS <span class="pro-stat-icon">▥</span></div><strong class="pro-stat-value">'+proFormatHours(week.reduce((a,x)=>a+x.minutes*60,0))+'</strong><small class="pro-stat-foot">Last 7 calendar days</small></article></section>';
+ out+='<div id="proDailyPyqHost" class="pro-daily-pyq-host"></div>';
  const showTasks=proPrefs().proShowTasks!==false,showRevisions=proPrefs().proShowRevisions!==false;
  if(showTasks||showRevisions){
   out+='<section class="pro-two-col">';
@@ -5261,12 +5277,24 @@ function proRenderCustomize(){
  out+='<section class="pro-card pro-setting-card"><span class="pro-section-kicker">DATA & WORKSPACE</span><h2>One source of truth</h2><p>Pro Mode uses the same saved tasks, revision plans, study logs, preferences and lecture progress as Classic Mode. Existing backup and Google sync controls remain in Classic Settings.</p><div class="pro-info-strip"><span>✓</span><span>Switching between workspaces does not create or migrate a second copy of your study data.</span></div></section></div>';
  return out;
 }
+function proMountDailyPyq(){
+ const host=document.getElementById('proDailyPyqHost');if(!host)return;
+ if(!dailyPyqEnabled()){host.hidden=true;host.innerHTML='';return}
+ try{
+  ensureDailyPyqTasks(todayKey());renderDailyPyqTracker(todayKey());
+  const source=document.querySelector('.shell .daily-pyq-panel');
+  if(!source||source.hidden){host.hidden=true;return}
+  const clone=source.cloneNode(true);clone.removeAttribute('id');
+  clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+  clone.hidden=false;host.hidden=false;host.innerHTML='';host.appendChild(clone);
+ }catch(error){console.error('Pro Daily PYQ mount failed',error);host.hidden=true}
+}
 function renderProMode(view){
  if(view)proView=view;const renderers={today:proRenderToday,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,customize:proRenderCustomize};if(!renderers[proView])proView='today';
  const titles={today:'Today command centre',planner:'Adaptive study planner',focus:'Focus studio',library:'Learning library',calendar:'Calendar',customize:'Workspace personalisation'};
  document.querySelectorAll('#proModeApp [data-pro-view]').forEach(b=>b.classList.toggle('active',b.dataset.proView===proView));
  const title=document.getElementById('proTopTitle');if(title)title.textContent=titles[proView]||'Pro workspace';
- const content=document.getElementById('proContent');if(content){content.innerHTML=renderers[proView]();if(proView!=='focus')content.scrollTop=0}
+ const content=document.getElementById('proContent');if(content){content.innerHTML=renderers[proView]();if(proView==='today')proMountDailyPyq();if(proView!=='focus')content.scrollTop=0}
  proApplyAppearance();proUpdateHeaderStatus();if(proView==='focus')proUpdateFocusLive();
 }
 function proUpdateHeaderStatus(){
@@ -5342,6 +5370,15 @@ if(proContent){
   if(action==='disable-pro'){proDisableMode();return}
  });
 }
+
+document.body.addEventListener('click',e=>{
+ if(!document.body.classList.contains('pro-mode-active'))return;
+ const button=e.target.closest('button[data-pyq-step]');if(button)renderProMode('today');
+});
+document.body.addEventListener('change',e=>{
+ if(!document.body.classList.contains('pro-mode-active'))return;
+ const el=e.target;if(el.dataset.pyqTarget!==undefined||el.dataset.pyqSolved!==undefined)renderProMode('today');
+});
 applyProMode();
 setInterval(()=>{if(proPrefs().proMode){proUpdateHeaderStatus();if(proView==='focus')proUpdateFocusLive()}},1000);
 
