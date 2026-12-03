@@ -1469,6 +1469,349 @@ body.pro-mode-active .shell,body.pro-mode-active>.skip-link{display:none!importa
 @media(max-width:820px){.pro-app{grid-template-columns:1fr}.pro-sidebar{position:relative;height:auto;min-height:0;padding:13px 15px 10px;border-right:0;border-bottom:1px solid var(--pro-border)}.pro-brand{padding:0 4px 12px}.pro-side-label,.pro-sidebar-spacer,.pro-sidebar-bottom{display:none}.pro-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.pro-nav::-webkit-scrollbar{display:none}.pro-nav-item{display:flex;flex:0 0 auto;width:auto;min-width:112px;padding:7px 9px;gap:7px}.pro-nav-item em{display:none}.pro-nav-icon{width:28px;height:28px;flex:none}.pro-nav-item strong{font-size:10px}.pro-nav-item small{font-size:9px}.pro-topbar{position:relative;min-height:62px;padding:9px 16px}.pro-content{padding:22px 16px 30px}.pro-footer{padding:13px 16px}}
 @media(max-width:620px){.pro-top-actions{gap:5px}.pro-live-pill{font-size:8px;padding:6px 8px}.pro-icon-button{width:32px;min-height:32px}.pro-top-classic{min-height:32px;padding:0 8px;font-size:9px}.pro-page-head{align-items:flex-start;flex-direction:column}.pro-date-chip{align-self:flex-start}.pro-hero-card{min-height:220px;padding:19px}.pro-orbit{right:-30px;opacity:.45}.pro-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pro-inline-form{grid-template-columns:repeat(2,minmax(0,1fr))}.pro-inline-form .pro-input:first-child,.pro-inline-form button{grid-column:1/-1}.pro-library-grid,.pro-lecture-list,.pro-setting-grid,.pro-settings-fields{grid-template-columns:1fr}.pro-calendar-card{padding:10px}.pro-cal-cell{min-height:62px;padding:6px 4px}.pro-cal-count{font-size:7px}.pro-week-chart{gap:5px}.pro-footer{font-size:8px}}
 
+
+/* PRO REDESIGN — backup-style top navigation + editorial workspace surfaces */
+body.pro-mode-active{background:#0b0d10!important;color:#eceff3!important}
+body.pro-mode-active .shell{display:none!important}
+.pro-app{display:flex!important;flex-direction:column!important;min-height:100vh;background:#0b0d10!important;color:#eceff3!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+.pro-sidebar{display:none!important}
+.pro-main{display:flex;flex-direction:column;min-width:0;width:100%;min-height:100vh}
+.pro-native-topbar.topbar{position:sticky;top:0;z-index:50;width:100%;height:auto;min-height:74px;padding:0 clamp(18px,2.6vw,42px);border-bottom:1px solid rgba(210,218,230,.11);background:rgba(12,14,18,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.pro-native-topbar .topbar-top{display:flex;align-items:center;flex-wrap:nowrap;gap:clamp(14px,2vw,30px);width:100%;max-width:1680px;min-height:74px;margin:0 auto;padding:0}
+.pro-native-topbar .brand{order:0;flex:0 0 auto;gap:10px;color:#f0f0ed;font:700 17px Georgia,serif;letter-spacing:-.2px}
+.pro-native-topbar .brand-mark{width:31px;height:31px;border-radius:9px;background:rgba(243,179,62,.07)}
+.pro-native-topbar .brand small{font:10px/1.2 ui-monospace,monospace;letter-spacing:1.2px;color:#838b96;margin-top:4px}
+.pro-native-topbar .nav{order:1;display:flex;align-items:center;justify-content:center;flex:1;min-width:0;gap:2px;overflow-x:auto;scrollbar-width:none}
+.pro-native-topbar .nav::-webkit-scrollbar{display:none}
+.pro-native-topbar .nav button{flex:0 0 auto;padding:27px 11px 24px;border:0;border-radius:0;background:transparent;color:#929ba7;font-size:11px;font-weight:750;letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+.pro-native-topbar .nav button:hover,.pro-native-topbar .nav button.active{color:#f2f2ee}
+.pro-native-topbar .nav button.active:after{height:2px;bottom:14px;left:10px;right:10px;background:var(--pro-accent,#f3b33e);border-radius:2px}
+.pro-native-topbar .header-tools{order:2;display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:0}
+.pro-header-tools .pro-live-pill{padding:6px 9px;border-radius:7px;background:rgba(255,255,255,.025);font-size:9px;letter-spacing:.45px}
+.pro-header-tools .pro-search-trigger{width:34px;height:34px;min-width:34px;padding:0;border:1px solid rgba(210,218,230,.14);border-radius:9px;background:rgba(255,255,255,.025);color:#aeb7c1;font-size:20px}
+.pro-header-tools .settings-icon{width:34px;height:34px;border-radius:9px}
+.pro-header-tools .pro-top-classic{height:34px;min-height:34px;padding:0 11px;border:1px solid rgba(210,218,230,.14);border-radius:9px;background:rgba(255,255,255,.025);color:#c6ced7;font-size:10px}
+.pro-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.pro-content{width:100%;max-width:1680px;margin:0 auto;padding:32px clamp(20px,3vw,48px) 48px;flex:1;min-width:0}
+.pro-footer{max-width:1680px;width:100%;margin:0 auto;padding:14px clamp(20px,3vw,48px);border-top:1px solid rgba(210,218,230,.08);color:#69727d;font:9px ui-monospace,monospace;letter-spacing:.9px}
+.pro-page-head{align-items:flex-end;margin:0 0 22px;padding-bottom:17px;border-bottom:1px solid rgba(210,218,230,.10)}
+.pro-page-head h1{margin:7px 0 0;color:#f2f3f4;font-size:clamp(34px,3.5vw,46px);font-weight:680;letter-spacing:-1.8px;line-height:1.06}
+.pro-page-head p{margin:9px 0 0;color:#9ba4af;font-size:13px;line-height:1.65}
+.pro-eyebrow{color:var(--pro-accent);font-size:9px;letter-spacing:1.6px}
+.pro-date-chip{padding:8px 11px;border:1px solid rgba(210,218,230,.13);border-radius:7px;background:rgba(255,255,255,.025);color:#b8c0c9;font-size:10px;letter-spacing:.8px}
+.pro-card{border:1px solid rgba(210,218,230,.105);border-radius:13px;background:#11151a;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.pro-card-pad{padding:21px}
+.pro-card-head{margin-bottom:15px;align-items:center}
+.pro-card-head h2,.pro-card h2{color:#edf0f3;font-size:17px;font-weight:680;letter-spacing:-.35px}
+.pro-card-head p{margin:5px 0 0;color:#818d9b;font-size:11.5px}
+.pro-section-kicker{color:#909aa6;font-size:9px;letter-spacing:1.45px}
+.pro-muted{color:#8e99a6}
+.pro-mission-layout{margin-bottom:20px}
+.pro-mission-card{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(230px,.42fr);align-items:center;gap:clamp(22px,4vw,62px);min-height:218px;padding:clamp(22px,3vw,36px);background:linear-gradient(112deg,rgba(243,179,62,.055),transparent 44%),#12171d}
+.pro-mission-copy{min-width:0;max-width:750px}
+.pro-mission-copy h2{max-width:720px;margin:10px 0 10px;font-size:clamp(27px,3vw,38px);font-weight:650;letter-spacing:-1.15px;line-height:1.17}
+.pro-mission-copy h2 em{color:var(--pro-accent);font-style:normal}
+.pro-mission-copy p{max-width:650px;margin:0;color:#a5aeb8;font-size:13px;line-height:1.7}
+.pro-mission-copy p strong{color:#eef1f4;font-weight:650}
+.pro-mission-meta{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0;color:#818d99;font:9px ui-monospace,monospace;letter-spacing:.7px}
+.pro-mission-card .pro-button{min-height:39px;padding:0 15px;font-size:10px}
+.pro-mission-divider{height:130px;background:rgba(210,218,230,.12)}
+.pro-goal-panel{display:grid;justify-items:center;align-content:center;gap:9px;padding:6px 0}
+.pro-goal-dial{display:grid;place-items:center;width:126px;height:126px;border-radius:50%;background:conic-gradient(var(--pro-accent) var(--progress),rgba(255,255,255,.075) 0);position:relative}
+.pro-goal-dial:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#12171d}
+.pro-goal-dial>div{position:relative;display:grid;justify-items:center;gap:2px}
+.pro-goal-dial strong{color:#f1f2f3;font:650 27px/1 ui-sans-serif,system-ui;letter-spacing:-1px}
+.pro-goal-dial small{color:#87929f;font:8px ui-monospace,monospace;letter-spacing:1px}
+.pro-goal-reading{display:flex;align-items:baseline;gap:6px}
+.pro-goal-reading strong{color:#e9edf1;font:600 15px ui-monospace,monospace}
+.pro-goal-reading span{color:#84909d;font-size:10px}
+.pro-goal-track{width:100%;max-width:180px;height:3px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.pro-goal-track i{display:block;height:100%;background:var(--pro-accent);border-radius:99px}
+.pro-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 20px;padding:13px 0;border-top:1px solid rgba(210,218,230,.11);border-bottom:1px solid rgba(210,218,230,.11)}
+.pro-stat{min-height:82px;padding:7px 22px;border:0;border-right:1px solid rgba(210,218,230,.10);border-radius:0;background:transparent;box-shadow:none}
+.pro-stat:first-child{padding-left:2px}.pro-stat:last-child{border-right:0}
+.pro-stat-top{color:#8d98a5;font-size:9px;letter-spacing:1.1px}
+.pro-stat-icon{display:none}
+.pro-stat-value{margin-top:8px;color:#f0f2f4;font-size:24px;font-weight:640;letter-spacing:-.8px}
+.pro-stat-value small{color:#818c98;font-size:12px;font-weight:500}
+.pro-stat-foot{margin-top:4px;color:#818b98;font-size:10px}
+.pro-daily-pyq-host{margin:0 0 18px}
+.pro-two-col{grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:14px;margin-bottom:18px}
+.pro-card-head h2{font-size:18px}
+.pro-task-row{grid-template-columns:25px minmax(0,1fr) auto;gap:12px;padding:14px 0;border-top:1px solid rgba(210,218,230,.075)}
+.pro-task-check{width:20px;height:20px;border-radius:6px;border-color:#53606d;color:#0c1115}
+.pro-task-check:hover{border-color:var(--pro-accent);background:rgba(243,179,62,.09)}
+.pro-task-main strong{font-size:13px;font-weight:620;color:#e6ebef}
+.pro-task-main small{margin-top:4px;color:#8b96a3;font-size:9px;letter-spacing:.25px}
+.pro-task-meta{gap:8px}
+.pro-tag{padding:4px 7px;border:1px solid rgba(210,218,230,.12);border-radius:5px;color:#9ca7b3;font-size:8px;letter-spacing:.6px}
+.pro-mini-button,.pro-button-secondary{min-height:32px;padding:7px 10px;border:1px solid rgba(210,218,230,.15);border-radius:7px;background:rgba(255,255,255,.025);color:#b9c2cc;font-size:9px;letter-spacing:.6px}
+.pro-mini-button:hover,.pro-button-secondary:hover{border-color:color-mix(in srgb,var(--pro-accent) 55%,transparent);background:rgba(243,179,62,.06);color:#f1f2f3;transform:none}
+.pro-button{min-height:36px;border-radius:7px;font-size:10px;letter-spacing:.7px}
+.pro-inline-form{grid-template-columns:minmax(130px,1.6fr) 118px 118px 94px auto;gap:7px;padding-top:15px;margin-top:12px;border-top:1px solid rgba(210,218,230,.1)}
+.pro-input,.pro-select{min-height:38px;border:1px solid rgba(210,218,230,.14);border-radius:7px;background:#0c1015;color:#e7ebef;font-size:11px}
+.pro-revision-row{padding:13px 0;border-top:1px solid rgba(210,218,230,.075)}
+.pro-revision-row strong{font-size:13px;font-weight:620;color:#e6ebef}
+.pro-revision-row small{color:#8a95a1;font-size:9px}
+.pro-panel-foot{margin-top:15px;padding-top:13px;border-top:1px solid rgba(210,218,230,.08)}
+.pro-empty{padding:24px 8px;color:#87929e;font-size:12px}
+.pro-analytics-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,.75fr);gap:14px;margin-bottom:16px}
+.pro-analytics-total{color:#d5dce4;font:11px ui-monospace,monospace}
+.pro-week-chart{height:132px;gap:12px;padding:12px 4px 0}
+.pro-week-bar-wrap{border-bottom:1px solid rgba(210,218,230,.1)}
+.pro-week-bar{width:min(25px,65%);border-radius:4px 4px 1px 1px;background:linear-gradient(180deg,var(--pro-accent),rgba(243,179,62,.24));box-shadow:none}
+.pro-week-day small{font-size:9px;color:#84909b}
+.pro-subject-bars{gap:16px;padding:4px 0 6px}
+.pro-subject-line{grid-template-columns:78px minmax(0,1fr) 36px;gap:10px}
+.pro-subject-line span{color:#c5cdd5;font-size:10px}
+.pro-subject-track{height:5px;background:rgba(255,255,255,.07)}
+.pro-subject-line small{color:#8b96a3;font-size:9px}
+.pro-focus-main{border-radius:15px;background:radial-gradient(500px 280px at 50% 0%,rgba(243,179,62,.07),transparent 72%),#12171d}
+.pro-focus-clock{color:#f2f3f4;font-size:clamp(54px,7vw,86px);font-weight:550;letter-spacing:-5px}
+.pro-focus-orb{width:54px;height:54px;border-radius:15px;background:rgba(243,179,62,.055)}
+.pro-focus-caption{font-size:10px;letter-spacing:1.4px}
+.pro-focus-side .pro-card{background:#11151a}
+.pro-calendar-layout{gap:16px}
+.pro-calendar-card,.pro-calendar-selected{background:#11151a}
+.pro-cal-cell{min-height:88px;border-radius:7px;background:rgba(255,255,255,.012)}
+.pro-cal-cell.selected{background:rgba(243,179,62,.075)}
+.pro-day-kpi{border-radius:7px;background:rgba(255,255,255,.018)}
+.pro-setting-grid{gap:14px}
+.pro-setting-card{padding:22px}
+.pro-setting-card h2{font-size:16px}
+.pro-setting-card>p{font-size:11.5px}
+.pro-resource-card{border-radius:10px}
+.pro-lecture-row{border-radius:7px;background:rgba(255,255,255,.015)}
+.pro-planner-toolbar,.pro-plan-day{border-radius:12px}
+.pro-button:focus-visible,.pro-button-secondary:focus-visible,.pro-mini-button:focus-visible,.pro-nav-item:focus-visible,.pro-native-topbar button:focus-visible{outline:2px solid var(--pro-accent);outline-offset:3px}
+.pro-app[data-glass="low"] .pro-card,.pro-app[data-glass="medium"] .pro-card,.pro-app[data-glass="high"] .pro-card{backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(max-width:1180px){
+ .pro-native-topbar.topbar{padding:0 18px}
+ .pro-native-topbar .topbar-top{gap:12px}
+ .pro-native-topbar .brand{font-size:15px}
+ .pro-native-topbar .nav button{padding-left:8px;padding-right:8px;font-size:10px}
+ .pro-header-tools{gap:5px}
+ .pro-header-tools .pro-live-pill{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+ .pro-content{padding-left:22px;padding-right:22px}
+}
+@media(max-width:940px){
+ .pro-native-topbar.topbar{position:sticky;padding:0 16px}
+ .pro-native-topbar .topbar-top{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:11px 0 0}
+ .pro-native-topbar .brand{grid-column:1;grid-row:1}
+ .pro-native-topbar .header-tools{grid-column:2;grid-row:1}
+ .pro-native-topbar .nav{grid-column:1/-1;grid-row:2;justify-content:flex-start;min-height:44px;margin:0;padding:0;overflow-x:auto;border-top:1px solid rgba(210,218,230,.08)}
+ .pro-native-topbar .nav button{padding:13px 10px 12px;font-size:10px}
+ .pro-native-topbar .nav button.active:after{bottom:5px}
+ .pro-hero-grid,.pro-two-col,.pro-focus-layout,.pro-calendar-layout{grid-template-columns:1fr}
+ .pro-mission-card{grid-template-columns:minmax(0,1fr) 1px 200px;gap:20px}
+ .pro-analytics-grid{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+ .pro-native-topbar .pro-live-pill{display:none}
+ .pro-native-topbar .topbar-top{gap:8px}
+ .pro-native-topbar .brand{font-size:14px}
+ .pro-native-topbar .brand small{font-size:9px}
+ .pro-native-topbar .header-tools{gap:5px}
+ .pro-header-tools .pro-search-trigger{display:none}
+ .pro-header-tools .pro-top-classic{padding:0 8px;font-size:9px}
+ .pro-native-topbar .nav button{padding:12px 9px 11px;font-size:9px}
+ .pro-content{padding:22px 14px 30px}
+ .pro-page-head{align-items:flex-start;flex-direction:column;gap:12px}
+ .pro-date-chip{align-self:flex-start}
+ .pro-mission-card{grid-template-columns:1fr;gap:18px;padding:20px}
+ .pro-mission-divider{width:100%;height:1px}
+ .pro-goal-panel{grid-template-columns:100px 1fr;justify-items:start;align-items:center;gap:7px 14px}
+ .pro-goal-dial{grid-row:span 2;width:94px;height:94px}
+ .pro-goal-dial:before{inset:6px}
+ .pro-goal-dial strong{font-size:22px}
+ .pro-goal-track{max-width:100%}
+ .pro-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 0}
+ .pro-stat{padding:10px 12px;border-bottom:1px solid rgba(210,218,230,.08)}
+ .pro-stat:nth-child(2){border-right:0}
+ .pro-stat:nth-child(3),.pro-stat:nth-child(4){border-bottom:0}
+ .pro-stat:first-child{padding-left:12px}
+ .pro-task-row{grid-template-columns:23px minmax(0,1fr);gap:9px}
+ .pro-task-meta{grid-column:2;justify-content:space-between}
+ .pro-inline-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pro-inline-form .pro-input:first-child,.pro-inline-form button{grid-column:1/-1}
+ .pro-library-grid,.pro-lecture-list,.pro-setting-grid,.pro-settings-fields{grid-template-columns:1fr}
+ .pro-calendar-card{padding:10px}
+ .pro-cal-cell{min-height:64px;padding:6px 4px}
+ .pro-cal-count{font-size:7px}
+ .pro-week-chart{gap:5px}
+ .pro-footer{font-size:8px}
+}
+
+
+/* Final cascade guard: keep the workspace aligned to the original page grid. */
+body.pro-mode-active #proModeApp .pro-content{width:100%;max-width:1680px;margin:0 auto;padding:34px clamp(24px,3vw,50px) 50px!important;box-sizing:border-box}
+body.pro-mode-active #proModeApp .pro-native-topbar.topbar{padding-left:clamp(18px,2.6vw,42px)!important;padding-right:clamp(18px,2.6vw,42px)!important}
+body.pro-mode-active #proModeApp .pro-native-topbar .topbar-top{width:100%;max-width:1680px;margin:0 auto}
+body.pro-mode-active #proModeApp .pro-native-topbar .nav{min-width:0}
+@media(max-width:1180px){
+ body.pro-mode-active #proModeApp .pro-content{padding-left:24px!important;padding-right:24px!important}
+}
+@media(max-width:650px){
+ body.pro-mode-active #proModeApp .pro-content{padding:22px 14px 30px!important}
+}
+
+
+/* Godmode visual and page systems */
+.pro-app{background-color:#090c10!important;background-image:radial-gradient(ellipse at 13% -15%,rgba(243,179,62,.085),transparent 42%),radial-gradient(ellipse at 92% 10%,rgba(90,132,176,.075),transparent 34%),linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px)!important;background-size:auto,auto,48px 48px,48px 48px!important}
+.pro-native-topbar .nav{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
+.pro-native-topbar .nav button{border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.pro-native-topbar .nav button.active{background:transparent!important;color:#f4f4f1!important}
+.pro-native-topbar .nav button.active:after{height:2px;bottom:14px;left:10px;right:10px;background:var(--pro-accent)!important}
+.pro-content>*{animation:proPageEnter .22s ease both}
+@keyframes proPageEnter{from{opacity:.68;transform:translateY(5px)}to{opacity:1;transform:none}}
+.pro-card{border-color:rgba(207,219,232,.12);background:linear-gradient(145deg,rgba(255,255,255,.028),transparent 55%),#11171e;transition:border-color .16s ease}
+.pro-card:hover{border-color:rgba(207,219,232,.19)}
+.pro-button,.pro-button-secondary,.pro-mini-button{transition:color .14s ease,border-color .14s ease,background-color .14s ease,transform .14s ease}
+.pro-button:active,.pro-button-secondary:active,.pro-mini-button:active{transform:translateY(1px)}
+.pro-page-head{position:relative}
+.pro-page-head:after{content:"";position:absolute;bottom:-1px;left:0;width:82px;height:2px;background:var(--pro-accent);opacity:.6}
+.pro-page-head h1{font-size:clamp(36px,3.8vw,48px);letter-spacing:-1.95px}
+.pro-page-head p{font-size:13px;max-width:780px}
+.pro-mission-card{background:radial-gradient(500px 280px at 90% 50%,rgba(243,179,62,.075),transparent 72%),linear-gradient(112deg,rgba(243,179,62,.055),transparent 44%),#121820}
+.pro-mission-card:before{content:"";position:absolute;left:0;top:24px;bottom:24px;width:2px;background:linear-gradient(transparent,var(--pro-accent),transparent);opacity:.8}
+.pro-goal-dial{box-shadow:0 0 42px rgba(243,179,62,.055)}
+.pro-stats-grid{background:linear-gradient(90deg,rgba(255,255,255,.014),transparent)}
+.pro-plan-days{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.pro-plan-day{background:linear-gradient(145deg,rgba(243,179,62,.035),transparent 62%),#11171e}
+.pro-plan-day-head{padding-bottom:10px;border-bottom:1px solid rgba(207,219,232,.09)}
+.pro-info-strip{border-radius:9px;background:rgba(104,145,183,.055);border-color:rgba(128,170,207,.16)}
+.pro-daily-pyq-host .daily-pyq-panel{border-color:rgba(207,219,232,.12)!important;border-radius:13px!important;background:#11171e!important;box-shadow:none!important}
+.pro-daily-pyq-host .daily-pyq-card{border-color:rgba(207,219,232,.11)!important;border-radius:9px!important;background:#0c1117!important}
+.pro-roadmap-overview,.pro-syllabus-overview{display:grid;grid-template-columns:minmax(220px,.55fr) minmax(0,1.45fr);gap:14px;margin-bottom:16px}
+.pro-roadmap-overall,.pro-syllabus-total{display:flex;align-items:center;gap:17px;padding:19px;border:1px solid rgba(207,219,232,.12);border-radius:12px;background:linear-gradient(145deg,rgba(243,179,62,.055),transparent 70%),#11171e}
+.pro-roadmap-overall-ring,.pro-syllabus-ring{width:98px;height:98px;flex:none;display:grid;place-items:center;position:relative;border-radius:50%;background:conic-gradient(var(--pro-accent) var(--progress),rgba(255,255,255,.075) 0)}
+.pro-roadmap-overall-ring:before,.pro-syllabus-ring:before{content:"";position:absolute;inset:7px;border-radius:50%;background:#11171e}
+.pro-roadmap-overall-ring strong,.pro-syllabus-ring strong{position:relative;color:#f1f4f6;font-size:23px}
+.pro-roadmap-overall-ring small{position:absolute;bottom:23px;color:#8994a0;font:8px ui-monospace,monospace}
+.pro-roadmap-overall h2,.pro-syllabus-total h2{margin:4px 0 0;color:#edf1f5;font-size:22px}
+.pro-roadmap-overall h2 small,.pro-syllabus-total h2 small{color:#8994a0;font:11px ui-monospace,monospace}
+.pro-roadmap-overall p,.pro-syllabus-total p{margin:4px 0 11px;color:#8d99a6;font-size:10px}
+.pro-roadmap-overall-track,.pro-roadmap-kpi i,.pro-roadmap-block-progress i,.pro-syllabus-subject i{display:block;height:4px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.08)}
+.pro-roadmap-overall-track{max-width:230px}
+.pro-roadmap-overall-track i,.pro-roadmap-kpi i b,.pro-roadmap-block-progress i b,.pro-syllabus-subject i b{display:block;height:100%;border-radius:99px;background:var(--pro-accent)}
+.pro-roadmap-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid rgba(207,219,232,.12);border-radius:12px;background:#11171e}
+.pro-roadmap-kpi{display:grid;align-content:center;gap:6px;padding:15px;border-right:1px solid rgba(207,219,232,.09)}
+.pro-roadmap-kpi:last-child{border-right:0}
+.pro-roadmap-kpi>span,.pro-syllabus-subject span{color:#8c98a4;font:9px ui-monospace,monospace;letter-spacing:1px}
+.pro-roadmap-kpi>strong,.pro-syllabus-subject strong{color:#edf1f5;font-size:21px;font-weight:650}
+.pro-roadmap-kpi>strong small{color:#7f8a96;font-size:11px}
+.pro-roadmap-kpi>em,.pro-syllabus-subject small{color:#7f8a96;font:8px ui-monospace,monospace;font-style:normal}
+.pro-roadmap-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 19px;margin-bottom:19px;border:1px solid rgba(207,219,232,.11);border-radius:10px;background:linear-gradient(90deg,rgba(243,179,62,.045),transparent 70%),#10161c}
+.pro-roadmap-toolbar strong{display:block;color:#e6ebef;font-size:12px}
+.pro-roadmap-toolbar p{margin:3px 0 0;color:#87929e;font-size:10px}
+.pro-roadmap-groups{display:grid;gap:22px}
+.pro-roadmap-group-head{display:flex;align-items:center;gap:13px;margin:0 0 10px}
+.pro-roadmap-group-head>span{display:grid;place-items:center;width:34px;height:34px;border:1px solid color-mix(in srgb,var(--pro-accent) 30%,transparent);border-radius:9px;color:var(--pro-accent);font:10px ui-monospace,monospace}
+.pro-roadmap-group-head h2{margin:0;color:#e9edf1;font-size:16px}
+.pro-roadmap-group-head p{margin:3px 0 0;color:#7f8b98;font-size:10px}
+.pro-roadmap-group-head>strong{margin-left:auto;color:#e0e6ec;font:15px ui-monospace,monospace}
+.pro-roadmap-block{border:1px solid rgba(207,219,232,.1);border-radius:9px;background:#10151b;overflow:hidden}
+.pro-roadmap-block+.pro-roadmap-block{margin-top:7px}
+.pro-roadmap-block summary{display:flex;align-items:center;gap:12px;min-height:62px;padding:11px 15px;list-style:none;cursor:pointer}
+.pro-roadmap-block summary::-webkit-details-marker{display:none}
+.pro-roadmap-chevron{color:var(--pro-accent);font-size:17px}
+.pro-roadmap-block-copy{display:grid;gap:3px}
+.pro-roadmap-block-copy strong{color:#dfe5eb;font-size:12px}
+.pro-roadmap-block-copy small{color:#818d99;font:8px ui-monospace,monospace}
+.pro-roadmap-block-progress{display:flex;align-items:center;gap:10px;width:110px;margin-left:auto}
+.pro-roadmap-block-progress i{flex:1}
+.pro-roadmap-block-progress em{color:#aab4be;font:9px ui-monospace,monospace;font-style:normal}
+.pro-roadmap-block-body{padding:0 15px 15px;border-top:1px solid rgba(207,219,232,.075)}
+.pro-roadmap-syllabus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:13px 0}
+.pro-roadmap-syllabus>div{display:grid;gap:4px;padding:9px;border:1px solid rgba(207,219,232,.075);border-radius:7px}
+.pro-roadmap-syllabus b{color:var(--pro-accent);font:9px ui-monospace,monospace}
+.pro-roadmap-syllabus span{color:#8e9aa7;font-size:9px;line-height:1.6}
+.pro-roadmap-checklist{display:grid}
+.pro-roadmap-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(207,219,232,.065)}
+.pro-roadmap-item label{display:flex;align-items:flex-start;gap:10px;min-width:0;cursor:pointer}
+.pro-roadmap-item input,.pro-syllabus-check input,.pro-syllabus-relevant-item input{position:absolute;opacity:0;pointer-events:none}
+.pro-roadmap-tick{width:17px;height:17px;flex:none;margin-top:1px;border:1px solid #536170;border-radius:5px;background:#0b1015}
+.pro-roadmap-item input:checked+.pro-roadmap-tick{background:var(--pro-accent);border-color:var(--pro-accent)}
+.pro-roadmap-item input:checked+.pro-roadmap-tick:after{content:"✓";display:block;color:#1c2024;text-align:center;font-size:12px;font-weight:900}
+.pro-roadmap-item-copy{color:#c8d0d8;font-size:11px;line-height:1.5}
+.pro-roadmap-item.is-done .pro-roadmap-item-copy{color:#788591;text-decoration:line-through}
+.pro-roadmap-item-actions{display:flex;gap:4px}
+.pro-roadmap-item-actions button{padding:4px 7px;border:1px solid rgba(207,219,232,.1);border-radius:5px;background:transparent;color:#74818e;font:8px ui-monospace,monospace;cursor:pointer}
+.pro-roadmap-add{display:flex;gap:7px;margin-top:10px;padding-top:12px;border-top:1px solid rgba(207,219,232,.08)}
+.pro-roadmap-add .pro-input{flex:1}
+.pro-syllabus-ring{width:88px;height:88px}
+.pro-syllabus-ring strong{font-size:20px}
+.pro-syllabus-subjects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid rgba(207,219,232,.11);border-radius:12px;background:#11171e}
+.pro-syllabus-subject{display:grid;align-content:center;gap:6px;padding:17px;border-right:1px solid rgba(207,219,232,.08)}
+.pro-syllabus-subject:last-child{border:0}
+.pro-syllabus-subject strong{font-size:22px}
+.pro-syllabus-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px}
+.pro-search-field{display:flex;align-items:center;gap:9px;width:min(440px,100%);padding:0 12px;border:1px solid rgba(207,219,232,.13);border-radius:8px;background:#0d1218;color:#8d99a5}
+.pro-search-field input{width:100%;height:39px;border:0;outline:0;background:transparent;color:#edf1f5;font-size:11px}
+.pro-syllabus-subject-panel{margin:0 0 18px;padding:18px;border:1px solid rgba(207,219,232,.1);border-radius:12px;background:#10161c}
+.pro-syllabus-panel-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:14px}
+.pro-syllabus-panel-head h2{margin:3px 0;color:#edf1f5;font-size:21px}
+.pro-syllabus-panel-head p{margin:0;color:#87929d;font-size:10px}
+.pro-syllabus-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pro-syllabus-group{min-width:0;padding:13px;border:1px solid rgba(207,219,232,.085);border-radius:8px;background:rgba(255,255,255,.012)}
+.pro-syllabus-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.pro-syllabus-group-head h3{margin:2px 0 0;color:#dfe5eb;font-size:13px}
+.pro-syllabus-group-head>strong{color:#d6dee6;font:11px ui-monospace,monospace}
+.pro-syllabus-grid{display:grid;grid-template-columns:var(--pro-syllabus-columns);min-width:0}
+.pro-syllabus-head,.pro-syllabus-row{display:grid;grid-template-columns:var(--pro-syllabus-columns);align-items:center;gap:5px}
+.pro-syllabus-head{padding:7px 4px;border-bottom:1px solid rgba(207,219,232,.1);color:#778390;font:8px ui-monospace,monospace;letter-spacing:.45px;text-align:center}
+.pro-syllabus-head span:first-child{text-align:left}
+.pro-syllabus-row{min-height:34px;padding:4px;border-bottom:1px solid rgba(207,219,232,.055)}
+.pro-syllabus-chapter{display:grid;gap:2px;min-width:0}
+.pro-syllabus-chapter strong{overflow:hidden;color:#bec8d2;font-size:9px;font-weight:560;text-overflow:ellipsis;white-space:nowrap}
+.pro-syllabus-chapter small{color:#768390;font:7px ui-monospace,monospace}
+.pro-syllabus-check{display:grid;place-items:center;width:100%;height:27px;cursor:pointer}
+.pro-syllabus-check span,.pro-syllabus-relevant-item>span{width:15px;height:15px;border:1px solid #52606e;border-radius:4px;background:#0b1016}
+.pro-syllabus-check.checked span{border-color:var(--pro-accent);background:var(--pro-accent)}
+.pro-syllabus-check.checked span:after,.pro-syllabus-relevant-item.checked>span:after{content:"✓";display:block;color:#1a2025;font-size:10px;font-weight:900;text-align:center}
+.pro-syllabus-relevant{margin-top:14px;padding:15px;border:1px solid rgba(243,179,62,.18);border-radius:9px;background:rgba(243,179,62,.025)}
+.pro-syllabus-relevant-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.pro-syllabus-relevant-item{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid rgba(207,219,232,.07);cursor:pointer}
+.pro-syllabus-relevant-item b{color:#b9c4ce;font-size:9px;font-weight:550}
+.pro-syllabus-relevant-item.checked b{color:#7e8a96;text-decoration:line-through}
+.pro-challenge-overview{display:grid;grid-template-columns:1.15fr .8fr 1fr;margin:0 0 23px;border:1px solid rgba(207,219,232,.12);border-radius:11px;background:#11171e}
+.pro-challenge-overview>div{display:grid;gap:5px;padding:15px 18px;border-right:1px solid rgba(207,219,232,.085)}
+.pro-challenge-overview>div:last-child{border:0}
+.pro-challenge-overview strong{color:#f0f2f4;font-size:22px;font-weight:650}
+.pro-challenge-overview strong small{color:#8995a1;font-size:10px;font-weight:450}
+.pro-challenge-overview small{color:#86919d;font-size:9px}
+.pro-challenge-overview i{height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.pro-challenge-overview i b{display:block;height:100%;background:var(--pro-accent)}
+.pro-challenge-intro,.pro-challenge-workspace-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.pro-challenge-intro h2{margin:3px 0;color:#e7edf2;font-size:18px}
+.pro-challenge-intro p{margin:4px 0 0;color:#8995a1;font-size:10px}
+.pro-challenge-matrix{margin-bottom:22px}
+.pro-challenge-matrix .matrix-panel-head{padding:17px 19px 12px}
+.pro-challenge-matrix .matrix-panel-head h2{font-size:20px}
+.pro-challenge-matrix .matrix-panel-head p,.pro-challenge-matrix .matrix-footnote{font-size:9px}
+.pro-challenge-matrix .matrix-scroll{max-height:590px;overflow:auto;overscroll-behavior:contain}
+.pro-challenge-matrix .pyq-matrix{min-width:720px}
+.pro-challenge-matrix .pyq-matrix th,.pro-challenge-matrix .pyq-matrix td{padding-top:3px;padding-bottom:3px}
+.pro-challenge-matrix .matrix-chapter-name button{font-size:11px}
+.pro-challenge-workspace-label{margin-top:24px;padding-bottom:9px;border-bottom:1px solid rgba(207,219,232,.1)}
+.pro-challenge-workspace-label>span:last-child{color:#75818d;font:8px ui-monospace,monospace;letter-spacing:.6px}
+.pro-challenge-workspace .challenge-workspace{grid-template-columns:minmax(205px,250px) minmax(0,1fr);gap:12px}
+.pro-challenge-workspace .chapter-rail,.pro-challenge-workspace .question-workspace{border-radius:9px;background:#11171e}
+.pro-challenge-workspace .chapter-rail{position:sticky;top:92px;align-self:start}
+.pro-challenge-workspace .question-workspace-head h2{font-size:20px}
+.pro-challenge-workspace .question-card{padding:15px}
+.pro-challenge-workspace .question-art{min-height:130px;max-height:640px}
+.pro-challenge-workspace .question-art img{max-height:610px}
+.pro-analytics-grid>.pro-card,.pro-library-grid>.pro-resource-card,.pro-plan-days>.pro-plan-day{content-visibility:auto;contain-intrinsic-size:auto 230px}
+@media(max-width:1020px){.pro-roadmap-overview,.pro-syllabus-overview{grid-template-columns:1fr}.pro-syllabus-groups{grid-template-columns:1fr}.pro-challenge-workspace .challenge-workspace{grid-template-columns:1fr}.pro-challenge-workspace .chapter-rail{position:static}.pro-challenge-workspace .chapter-nav-list{max-height:260px;overflow:auto}}
+@media(max-width:650px){.pro-roadmap-kpis{grid-template-columns:1fr}.pro-roadmap-kpi{border-right:0;border-bottom:1px solid rgba(207,219,232,.08);padding:11px 14px}.pro-roadmap-kpi:last-child{border-bottom:0}.pro-roadmap-overall{gap:13px;padding:14px}.pro-roadmap-overall-ring{width:82px;height:82px}.pro-roadmap-syllabus{grid-template-columns:1fr}.pro-roadmap-toolbar{align-items:flex-start;flex-direction:column}.pro-roadmap-block-progress{width:75px}.pro-syllabus-subjects{grid-template-columns:1fr}.pro-syllabus-subject{border-right:0;border-bottom:1px solid rgba(207,219,232,.08)}.pro-syllabus-subject:last-child{border-bottom:0}.pro-syllabus-panel-head{align-items:flex-start;flex-direction:column}.pro-syllabus-relevant-list{grid-template-columns:1fr}.pro-challenge-overview{grid-template-columns:1fr}.pro-challenge-overview>div{border-right:0;border-bottom:1px solid rgba(207,219,232,.08)}.pro-challenge-overview>div:last-child{border-bottom:0}.pro-challenge-intro{align-items:flex-start;flex-direction:column}.pro-challenge-matrix .matrix-panel-head{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.pro-content>*{animation:none!important}.pro-card,.pro-button,.pro-mini-button{transition:none!important}}
+
+
+/* Defer painting of long Pro lists until they approach the viewport. */
+.pro-roadmap-group,.pro-syllabus-group,.pro-syllabus-relevant{content-visibility:auto;contain-intrinsic-size:auto 340px}
+.pro-challenge-matrix .matrix-panel-head,.pro-challenge-workspace .question-card{content-visibility:auto;contain-intrinsic-size:auto 260px}
+
 </style>
 
 <style id="experience-polish-v3">
@@ -3527,31 +3870,33 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 <div class="toast" id="toast"></div>
 
 <div id="proModeApp" class="pro-app" hidden data-theme="graphite" data-density="comfortable" data-glass="medium" data-motion="moderate">
-  <aside class="pro-sidebar">
-    <div class="pro-brand"><span class="pro-brand-mark">✦</span><span><strong>JEE TRACKER</strong><small>PRO WORKSPACE · 2027</small></span></div>
-    <div class="pro-side-label">YOUR WORKSPACE</div>
-    <nav class="pro-nav" aria-label="Pro Mode navigation">
-      <button type="button" class="pro-nav-item active" data-pro-view="today"><span class="pro-nav-icon">◫</span><span><strong>Today</strong><small>Command centre</small></span><em>01</em></button>
-      <button type="button" class="pro-nav-item" data-pro-view="planner"><span class="pro-nav-icon">⌘</span><span><strong>Study planner</strong><small>Adaptive schedule</small></span><em>02</em></button>
-      <button type="button" class="pro-nav-item" data-pro-view="focus"><span class="pro-nav-icon">◉</span><span><strong>Focus studio</strong><small>Flow sessions</small></span><em>03</em></button>
-      <button type="button" class="pro-nav-item" data-pro-view="library"><span class="pro-nav-icon">▤</span><span><strong>Learning library</strong><small>Resources & lectures</small></span><em>04</em></button>
-      <button type="button" class="pro-nav-item" data-pro-view="calendar"><span class="pro-nav-icon">▦</span><span><strong>Calendar</strong><small>Plan & review</small></span><em>05</em></button>
-      <button type="button" class="pro-nav-item" data-pro-view="customize"><span class="pro-nav-icon">⚙</span><span><strong>Personalise</strong><small>Workspace settings</small></span><em>06</em></button>
-    </nav>
-    <div class="pro-sidebar-spacer"></div>
-    <div class="pro-sidebar-bottom">
-      <div class="pro-account-chip"><span class="pro-avatar">J</span><span><strong>JEE 2027</strong><small>MAIN + ADVANCED</small></span><i></i></div>
-      <button type="button" class="pro-classic-link" data-pro-exit>← Switch to Classic Mode</button>
-    </div>
-  </aside>
-  <section class="pro-main">
-    <header class="pro-topbar">
-      <div class="pro-top-heading"><span class="pro-top-kicker">PERSONAL STUDY SYSTEM</span><strong id="proTopTitle">Today command centre</strong></div>
-      <div class="pro-top-actions"><span class="pro-live-pill" id="proHeaderStatus"><i></i> READY · NO ACTIVE SESSION</span><button type="button" class="pro-icon-button" data-pro-view="customize" aria-label="Workspace settings" title="Workspace settings">⚙</button><button type="button" class="pro-top-classic" data-pro-exit>Classic</button></div>
+  <div class="pro-main">
+    <header class="topbar pro-native-topbar">
+      <div class="topbar-top">
+        <div class="brand"><span class="brand-mark">✦</span><span>JEE Tracker <small>2027 · MAIN + ADVANCED</small></span></div>
+        <nav aria-label="Main navigation" class="nav pro-nav">
+          <button class="active" type="button" data-pro-view="today" aria-current="page">Today</button>
+          <button type="button" data-pro-view="roadmap">Roadmap</button>
+          <button type="button" data-pro-view="calendar">Calendar</button>
+          <button type="button" data-pro-view="focus">Flow</button>
+          <button type="button" data-pro-view="syllabus">Syllabus</button>
+          <button type="button" data-pro-view="challenge">Challenge</button>
+          <button type="button" data-pro-view="library">Library</button>
+        </nav>
+        <div class="header-tools pro-header-tools">
+          <span class="pro-live-pill" id="proHeaderStatus"><i></i> READY · NO ACTIVE SESSION</span>
+          <button class="global-search-trigger pro-search-trigger" type="button" data-pro-action="global-search" aria-label="Search tracker" title="Search tracker">⌕</button>
+          <button class="settings-icon" type="button" data-pro-view="customize" title="Workspace settings" aria-label="Workspace settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.9.1l-.1.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.6-1l-.2.1-3-1.7.1-.2a1.7 1.7 0 0 0-.1-1.9l-.1-.1v-3.4l.2-.1a1.7 1.7 0 0 0 1-1.6l-.1-.2 1.7-3 .2.1a1.7 1.7 0 0 0 1.9-.1l.1-.1h3.4l.1.2a1.7 1.7 0 0 0 1.6 1l.2-.1 3 1.7-.1.2a1.7 1.7 0 0 0 .1 1.9l.1.1V15Z"/></svg>
+          </button>
+          <button type="button" class="pro-top-classic" data-pro-exit>Classic</button>
+        </div>
+      </div>
+      <span id="proTopTitle" class="pro-visually-hidden">Today command centre</span>
     </header>
     <main class="pro-content" id="proContent" tabindex="-1"></main>
     <footer class="pro-footer"><span>JEE TRACKER · PRO MODE</span><span>Progress stays in your existing tracker data</span></footer>
-  </section>
+  </div>
 </div>
 
 <script src="question-bank.js"></script>
@@ -5140,7 +5485,7 @@ window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='runnin
 window.addEventListener('pageshow',()=>{ensureDayRollover();if(state.activeSession?.status==='running')checkFlowSleepGap()});
 
 /* Pro Mode is an optional interface over the existing tracker state and Flow engine. */
-let proView='today',proCalendarCursor=new Date(new Date().getFullYear(),new Date().getMonth(),1),proPlanDraft=null,proLibraryQuery='';
+let proView='today',proCalendarCursor=new Date(new Date().getFullYear(),new Date().getMonth(),1),proPlanDraft=null,proLibraryQuery='',proSyllabusQuery='',proRoadmapOpenKey='';
 function proPrefs(){return state.preferences||(state.preferences={})}
 function proApplyAppearance(){
  const app=document.getElementById('proModeApp');if(!app)return;const p=proPrefs();
@@ -5161,24 +5506,30 @@ function proRenderToday(){
  const today=todayKey(),tasks=proDayTasks(today),open=tasks.filter(t=>!t.done).sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority)),done=tasks.filter(t=>t.done).length;
  const revisions=proDueRevisions(today),dueRevisions=revisions.filter(p=>String(p.dueOn||today)<=today),seconds=daySeconds(today),goalSeconds=Math.max(1,(Number(state.goalHours)||7.5)*3600),pct=Math.min(100,Math.round(seconds/goalSeconds*100));
  const next=open[0],week=Array.from({length:7},(_,i)=>{const date=addDays(today,i-6);return {date,minutes:mins(daySeconds(date))}});
- const maxWeek=Math.max(60,...week.map(x=>x.minutes)),subjectMinutes=SUBJECTS.slice(0,3).map(subject=>({subject,minutes:mins(subjectSeconds(today,subject))})),subjectMax=Math.max(1,...subjectMinutes.map(x=>x.minutes));
+ const weekTotal=week.reduce((a,x)=>a+x.minutes*60,0),maxWeek=Math.max(60,...week.map(x=>x.minutes));
+ const subjectMinutes=SUBJECTS.slice(0,3).map(subject=>({subject,minutes:mins(subjectSeconds(today,subject))})),subjectMax=Math.max(1,...subjectMinutes.map(x=>x.minutes));
  const weeklyHtml=week.map(x=>'<div class="pro-week-day"><div class="pro-week-bar-wrap"><i class="pro-week-bar" style="height:'+Math.max(3,Math.round(x.minutes/maxWeek*100))+'%"></i></div><small>'+escapeHtml(fmtDate(x.date,{weekday:'short'}).slice(0,2))+'</small></div>').join('');
  const taskHtml=open.slice(0,7).map(t=>'<div class="pro-task-row"><button type="button" class="pro-task-check" data-pro-action="complete-task" data-task-id="'+escapeHtml(t.id)+'" aria-label="Mark task complete">✓</button><div class="pro-task-main"><strong>'+escapeHtml(t.title)+'</strong><small>'+escapeHtml(t.subject)+' · '+escapeHtml(String(t.kind||'Study'))+' · '+Math.max(5,Number(t.minutes)||60)+' MIN</small></div><div class="pro-task-meta"><span class="pro-tag">'+escapeHtml(String(t.priority||'normal').toUpperCase())+'</span><button type="button" class="pro-mini-button" data-pro-action="start-task" data-task-id="'+escapeHtml(t.id)+'">START</button></div></div>').join('');
  const revisionHtml=dueRevisions.slice(0,5).map(p=>'<div class="pro-revision-row"><div><strong>'+escapeHtml(p.chapter)+'</strong><small>'+escapeHtml(p.subject)+' · DUE '+escapeHtml(fmtDate(p.dueOn||today,{month:'short',day:'numeric'}))+'</small></div><button type="button" class="pro-mini-button" data-pro-action="start-revision" data-revision-id="'+escapeHtml(p.id)+'">RECALL</button></div>').join('');
  const subjectHtml=subjectMinutes.map(x=>'<div class="pro-subject-line"><span>'+escapeHtml(x.subject)+'</span><div class="pro-subject-track"><i style="width:'+Math.round(x.minutes/subjectMax*100)+'%"></i></div><small>'+x.minutes+'m</small></div>').join('');
- let out=proRenderHead('COMMAND CENTRE · JEE MAIN + ADVANCED','Today','A live view of your study day. Tasks, Flow time and revision status are read from your existing tracker.','<div class="pro-date-chip">'+escapeHtml(fmtDate(today,{weekday:'long',month:'long',day:'numeric'}).toUpperCase())+'</div>');
- out+='<section class="pro-hero-grid"><div class="pro-card pro-hero-card"><div class="pro-hero-copy"><span class="pro-section-kicker">TODAY’S MISSION</span><h2 class="pro-hero-title">'+(next?'Build momentum with <span>one focused block.</span>':'Your plan is clear. Protect your <span>focus time.</span>')+'</h2><p>'+(next?'Next up: '+escapeHtml(next.title)+'. Start it in Focus Studio and let Flow track the session.':'No open tasks remain on today’s list. Use the planner to prepare the next study block.')+'</p><div class="pro-goal-row"><div class="pro-goal-track"><i style="width:'+pct+'%"></i></div><span class="pro-goal-label">'+pct+'% OF DAILY GOAL</span></div><button type="button" class="pro-button" data-pro-action="start-next">'+(next?'START NEXT BLOCK':'OPEN FOCUS STUDIO')+' ↗</button></div><div class="pro-orbit"><div class="pro-orbit-core">✦</div></div></div><section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">DAY AT A GLANCE</span><h2>Progress snapshot</h2></div><span class="pro-tag">LIVE</span></div><div class="pro-focus-stat"><span>Daily goal</span><strong>'+Number(state.goalHours||7.5).toFixed(1)+' hours</strong></div><div class="pro-focus-stat"><span>Focused today</span><strong>'+proFormatHours(seconds)+'</strong></div><div class="pro-focus-stat"><span>Tasks completed</span><strong>'+done+' / '+tasks.length+'</strong></div><div class="pro-focus-stat"><span>Reviews due</span><strong>'+dueRevisions.length+'</strong></div></section></section>';
- out+='<section class="pro-stats-grid"><article class="pro-card pro-stat"><div class="pro-stat-top">FOCUS TIME <span class="pro-stat-icon">◉</span></div><strong class="pro-stat-value">'+proFormatHours(seconds)+'</strong><small class="pro-stat-foot">Today · '+pct+'% of goal</small></article><article class="pro-card pro-stat"><div class="pro-stat-top">TASKS DONE <span class="pro-stat-icon">✓</span></div><strong class="pro-stat-value">'+done+'<small style="font-size:13px;color:var(--pro-muted)"> / '+tasks.length+'</small></strong><small class="pro-stat-foot">'+(tasks.length?Math.round(done/tasks.length*100):0)+'% completion</small></article><article class="pro-card pro-stat"><div class="pro-stat-top">REVISION QUEUE <span class="pro-stat-icon">↻</span></div><strong class="pro-stat-value">'+dueRevisions.length+'</strong><small class="pro-stat-foot">Due now or overdue</small></article><article class="pro-card pro-stat"><div class="pro-stat-top">WEEKLY FOCUS <span class="pro-stat-icon">▥</span></div><strong class="pro-stat-value">'+proFormatHours(week.reduce((a,x)=>a+x.minutes*60,0))+'</strong><small class="pro-stat-foot">Last 7 calendar days</small></article></section>';
+ let out=proRenderHead('YOUR STUDY DAY · JEE 2027','Today','A clear view of what matters now, what is complete, and where your next study block should go.','<div class="pro-date-chip">'+escapeHtml(fmtDate(today,{weekday:'long',month:'long',day:'numeric'}).toUpperCase())+'</div>');
+ out+='<section class="pro-mission-layout"><div class="pro-card pro-mission-card"><div class="pro-mission-copy"><span class="pro-section-kicker">THE NEXT MOVE</span><h2>'+(next?'Make the next block <em>count.</em>':'Your task list is clear. Keep the momentum.')+'</h2><p>'+(next?'Pick up <strong>'+escapeHtml(next.title)+'</strong>. Start the session and let Flow record the work.':'There are no open tasks scheduled for today. Use the planner to set up your next block.')+'</p><div class="pro-mission-meta"><span>'+(next?escapeHtml(next.subject.toUpperCase())+' · '+Math.max(5,Number(next.minutes)||60)+' MIN PLANNED':'TODAY’S PLAN')+'</span><span>'+(next?escapeHtml(String(next.priority||'normal').toUpperCase())+' PRIORITY':'READY FOR A FRESH START')+'</span></div><button type="button" class="pro-button" data-pro-action="start-next">'+(next?'START THIS BLOCK':'OPEN FOCUS STUDIO')+' <span>↗</span></button></div><div class="pro-mission-divider"></div><aside class="pro-goal-panel"><div class="pro-goal-dial" style="--progress:'+Math.round(pct*3.6)+'deg"><div><strong>'+pct+'%</strong><small>DAILY GOAL</small></div></div><div class="pro-goal-reading"><strong>'+proFormatHours(seconds)+'</strong><span>of '+Number(state.goalHours||7.5).toFixed(1)+' hours</span></div><div class="pro-goal-track"><i style="width:'+pct+'%"></i></div></aside></div></section>';
+ out+='<section class="pro-stats-grid" aria-label="Study statistics"><article class="pro-stat"><div class="pro-stat-top">FOCUS TIME</div><strong class="pro-stat-value">'+proFormatHours(seconds)+'</strong><small class="pro-stat-foot">Recorded today</small></article><article class="pro-stat"><div class="pro-stat-top">TASKS COMPLETE</div><strong class="pro-stat-value">'+done+'<small> / '+tasks.length+'</small></strong><small class="pro-stat-foot">'+(tasks.length?Math.round(done/tasks.length*100):0)+'% of today’s list</small></article><article class="pro-stat"><div class="pro-stat-top">REVIEWS DUE</div><strong class="pro-stat-value">'+dueRevisions.length+'</strong><small class="pro-stat-foot">Due or overdue</small></article><article class="pro-stat"><div class="pro-stat-top">7-DAY FOCUS</div><strong class="pro-stat-value">'+proFormatHours(weekTotal)+'</strong><small class="pro-stat-foot">Rolling weekly total</small></article></section>';
  out+='<div id="proDailyPyqHost" class="pro-daily-pyq-host"></div>';
  const showTasks=proPrefs().proShowTasks!==false,showRevisions=proPrefs().proShowRevisions!==false;
  if(showTasks||showRevisions){
   out+='<section class="pro-two-col">';
-  if(showTasks)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">EXECUTION QUEUE</span><h2>Next actions</h2><p>'+open.length+' open tasks scheduled for today</p></div><button type="button" class="pro-mini-button" data-pro-action="nav-planner">PLAN WEEK ↗</button></div><div class="pro-task-list">'+(taskHtml||'<div class="pro-empty">No open tasks for today. Add one below or build a recovery plan.</div>')+'</div><form class="pro-inline-form" id="proAddTaskForm"><input class="pro-input" name="title" maxlength="100" placeholder="Add a task for today" required/><select class="pro-select" name="subject"><option>Physics</option><option>Chemistry</option><option>Maths</option></select><select class="pro-select" name="kind"><option>PYQs</option><option>Revision</option><option>Analysis</option><option>Plain task</option></select><input class="pro-input" name="minutes" type="number" min="5" max="600" step="5" value="'+Math.max(5,Number(state.preferences.defaultTaskMinutes)||60)+'" aria-label="Planned minutes"/><button class="pro-button" type="submit">ADD</button></form></section>';
-  if(showRevisions)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">SPACED RECALL</span><h2>Revision radar</h2><p>Due and overdue chapters from your revision cycles</p></div><span class="pro-tag">'+dueRevisions.length+' DUE</span></div>'+(revisionHtml||'<div class="pro-empty">Nothing is due right now. Your next recall will appear here.</div>')+'<div style="padding-top:12px"><button type="button" class="pro-button-secondary" data-pro-action="nav-planner">OPEN ADAPTIVE PLANNER</button></div></section>';
+  if(showTasks)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">EXECUTION</span><h2>Next actions</h2><p>'+open.length+' open '+(open.length===1?'task':'tasks')+' for today</p></div><button type="button" class="pro-mini-button" data-pro-action="nav-planner">PLAN WEEK ↗</button></div><div class="pro-task-list">'+(taskHtml||'<div class="pro-empty">No open tasks. Add one below or build a recovery plan.</div>')+'</div><form class="pro-inline-form" id="proAddTaskForm"><input class="pro-input" name="title" maxlength="100" placeholder="Add a task for today" required/><select class="pro-select" name="subject"><option>Physics</option><option>Chemistry</option><option>Maths</option></select><select class="pro-select" name="kind"><option>PYQs</option><option>Revision</option><option>Analysis</option><option>Plain task</option></select><input class="pro-input" name="minutes" type="number" min="5" max="600" step="5" value="'+Math.max(5,Number(state.preferences.defaultTaskMinutes)||60)+'" aria-label="Planned minutes"/><button class="pro-button" type="submit">ADD TASK</button></form></section>';
+  if(showRevisions)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">SPACED RECALL</span><h2>Revision radar</h2><p>Chapters waiting for another retrieval pass</p></div><span class="pro-tag">'+dueRevisions.length+' DUE</span></div>'+(revisionHtml||'<div class="pro-empty">Nothing is due right now. Your next recall will appear here.</div>')+'<div class="pro-panel-foot"><button type="button" class="pro-button-secondary" data-pro-action="nav-planner">OPEN STUDY PLANNER</button></div></section>';
   out+='</section>';
  }
- if(proPrefs().proShowWeekly!==false)out+='<section class="pro-card pro-card-pad" style="margin-bottom:14px"><div class="pro-card-head"><div><span class="pro-section-kicker">CONSISTENCY</span><h2>Last 7 days</h2><p>Actual tracked study time, including active Flow time</p></div><strong style="font:11px ui-monospace,monospace;color:var(--pro-soft)">'+proFormatHours(week.reduce((a,x)=>a+x.minutes*60,0))+'</strong></div><div class="pro-week-chart">'+weeklyHtml+'</div></section>';
- if(proPrefs().proShowSubjectBars!==false)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">SUBJECT DISTRIBUTION</span><h2>Today by subject</h2><p>Based on recorded Flow sessions</p></div></div><div class="pro-subject-bars">'+subjectHtml+'</div></section>';
+ const showWeekly=proPrefs().proShowWeekly!==false,showSubjects=proPrefs().proShowSubjectBars!==false;
+ if(showWeekly||showSubjects){
+  out+='<section class="pro-analytics-grid">';
+  if(showWeekly)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">CONSISTENCY</span><h2>Last seven days</h2><p>Actual tracked study time, including active Flow time</p></div><strong class="pro-analytics-total">'+proFormatHours(weekTotal)+'</strong></div><div class="pro-week-chart">'+weeklyHtml+'</div></section>';
+  if(showSubjects)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">SUBJECT MIX</span><h2>Today by subject</h2><p>Recorded Flow time</p></div></div><div class="pro-subject-bars">'+subjectHtml+'</div></section>';
+  out+='</section>';
+ }
  return out;
 }
 function proBuildPlannerPreview(){
@@ -5218,7 +5569,7 @@ function proApplyPlannerPreview(){
   if(item.type==='move'){const task=state.tasks.find(t=>String(t.id)===String(item.taskId));if(task&&!task.done&&String(task.date)===String(item.from)){task.originalDate=task.originalDate||task.date;task.date=item.date;moved++}}
   else if(item.type==='revision'){const plan=(state.revisionPlans||[]).find(p=>String(p.id)===String(item.revisionId));const exists=state.tasks.some(t=>String(t.revisionPlanId||'')===String(item.revisionId));if(plan&&!plan.completed&&!exists){state.tasks.push({id:uid(),date:item.date,subject:item.subject||'Physics',kind:'Revision',title:item.title,minutes:item.minutes,priority:'normal',notes:'Created by the adaptive planner',done:false,revisionPlanId:item.revisionId});added++}}
  });
- proPlanDraft=null;save();renderAll();renderProMode('planner');toast('Plan applied · '+moved+' overdue tasks moved · '+added+' revision blocks added.');
+ proPlanDraft=null;save();renderProMode('planner',true);toast('Plan applied · '+moved+' overdue tasks moved · '+added+' revision blocks added.');
 }
 function proRenderFocus(){
  const session=state.activeSession,paused=session?.status==='paused',running=session?.status==='running',breakActive=state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now();
@@ -5289,26 +5640,112 @@ function proMountDailyPyq(){
   clone.hidden=false;host.hidden=false;host.innerHTML='';host.appendChild(clone);
  }catch(error){console.error('Pro Daily PYQ mount failed',error);host.hidden=true}
 }
-function renderProMode(view){
- if(view)proView=view;const renderers={today:proRenderToday,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,customize:proRenderCustomize};if(!renderers[proView])proView='today';
- const titles={today:'Today command centre',planner:'Adaptive study planner',focus:'Focus studio',library:'Learning library',calendar:'Calendar',customize:'Workspace personalisation'};
- document.querySelectorAll('#proModeApp [data-pro-view]').forEach(b=>b.classList.toggle('active',b.dataset.proView===proView));
+
+function proRenderRoadmap(){
+ ensureRoadmapDefaults();
+ const qpt=roadmapTotals(roadmapOrder.QPT),qft=roadmapTotals(roadmapOrder.QFT),qct=roadmapTotals(roadmapOrder.QCT);
+ const total={done:qpt.done+qft.done+qct.done,total:qpt.total+qft.total+qct.total},pct=total.total?Math.round(total.done/total.total*100):0;
+ const groups=[{title:'Question paper tests',sub:'Paper-wise preparation and analysis',keys:roadmapOrder.QPT,number:'01'},{title:'Full-length tests',sub:'Full-paper execution and post-test review',keys:roadmapOrder.QFT,number:'02'},{title:'Chapter tests',sub:'Targeted chapter-level testing',keys:roadmapOrder.QCT,number:'03'}];
+ const summary=[['QPT PAPERS',qpt],['QFT PAPERS',qft],['QCT CHECKS',qct]];
+ let out=proRenderHead('ROADMAP · YOUR EXAM EXECUTION SYSTEM','Roadmap','Your original QPT → QFT → QCT sequence, rebuilt for fast review. Every check is saved to the same tracker data as Classic Mode.','<div class="pro-date-chip">'+total.done+' / '+total.total+' CHECKS COMPLETE</div>');
+ out+='<section class="pro-roadmap-overview"><div class="pro-roadmap-overall"><div class="pro-roadmap-overall-ring" style="--progress:'+Math.round(pct*3.6)+'deg"><strong>'+pct+'%</strong><small>OVERALL</small></div><div><span class="pro-section-kicker">PREPARATION PROGRESS</span><h2>'+total.done+' <small>/ '+total.total+'</small></h2><p>Across papers, full tests and chapter tests</p><div class="pro-roadmap-overall-track"><i style="width:'+pct+'%"></i></div></div></div><div class="pro-roadmap-kpis">'+summary.map(([name,x])=>'<div class="pro-roadmap-kpi"><span>'+name+'</span><strong>'+x.done+'<small> / '+x.total+'</small></strong><i><b style="width:'+x.pct+'%"></b></i><em>'+x.pct+'% COMPLETE</em></div>').join('')+'</div></section>';
+ out+='<div class="pro-roadmap-toolbar"><div><span class="pro-section-kicker">SMART RECOVERY</span><strong>Rebuild a realistic next 7 days</strong><p>Move overdue tasks and due recall blocks into your available capacity.</p></div><button type="button" class="pro-button" data-pro-view="planner">OPEN ADAPTIVE PLANNER ↗</button></div><div class="pro-roadmap-groups">';
+ out+=groups.map(group=>{
+  const summary=roadmapTotals(group.keys);
+  const body=group.keys.map((key,index)=>{
+   const items=state.roadmap[key]||[],done=items.filter(x=>x.done).length,rate=items.length?Math.round(done/items.length*100):0,label=key==='QCT-Chapters'?'CHAPTER TEST CHECKLIST':key.replace('-',' · '),syllabus=qptSyllabi[key];
+   const syllabusHtml=syllabus?'<div class="pro-roadmap-syllabus">'+Object.entries(syllabus).map(([subject,topics])=>'<div><b>'+escapeHtml(subject)+'</b><span>'+topics.map(escapeHtml).join(' · ')+'</span></div>').join('')+'</div>':'';
+   return '<details class="pro-roadmap-block" data-pro-roadmap-block="'+escapeHtml(key)+'" '+(proRoadmapOpenKey===key||(!proRoadmapOpenKey&&group.number==='01'&&index===0)?'open':'')+'><summary><span class="pro-roadmap-chevron">⌄</span><span class="pro-roadmap-block-copy"><strong>'+escapeHtml(label)+'</strong><small>'+items.length+' CHECKS · '+done+' COMPLETE</small></span><span class="pro-roadmap-block-progress"><i><b style="width:'+rate+'%"></b></i><em>'+rate+'%</em></span></summary><div class="pro-roadmap-block-body">'+syllabusHtml+'<div class="pro-roadmap-checklist">'+items.map(item=>'<div class="pro-roadmap-item '+(item.done?'is-done':'')+'"><label><input type="checkbox" data-pro-roadmap-check="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'" '+(item.done?'checked':'')+'/><span class="pro-roadmap-tick"></span><span class="pro-roadmap-item-copy">'+escapeHtml(item.text)+'</span></label><span class="pro-roadmap-item-actions"><button type="button" data-pro-roadmap-edit="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'">EDIT</button><button type="button" data-pro-roadmap-delete="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'">×</button></span></div>').join('')+'</div><form class="pro-roadmap-add" data-pro-roadmap-add="'+escapeHtml(key)+'"><input class="pro-input" name="item" maxlength="140" placeholder="Add a checklist item…" required/><button class="pro-button-secondary" type="submit">ADD ITEM +</button></form></div></details>';
+  }).join('');
+  return '<section class="pro-roadmap-group"><div class="pro-roadmap-group-head"><span>'+group.number+'</span><div><h2>'+group.title+'</h2><p>'+group.sub+'</p></div><strong>'+summary.done+'<small> / '+summary.total+'</small></strong></div>'+body+'</section>';
+ }).join('')+'</div>';
+ return out;
+}
+function proRenderSyllabus(){
+ const subjects=['Chemistry','Maths'],allKeys=[];
+ subjects.forEach(subject=>{const fields=syllabusFields(subject);chapters[subject].forEach((_,i)=>fields.forEach(f=>allKeys.push(syllabusKey(subject,i,f.key))));if(subject==='Chemistry')inorganicMostRelevant.forEach((_,i)=>allKeys.push('Chemistry-mostRelevant-'+i))});
+ const done=allKeys.filter(k=>!!state.syllabus[k]).length,pct=allKeys.length?Math.round(done/allKeys.length*100):0;
+ let out=proRenderHead('SYLLABUS COMMAND · THEORY, PYQS, NCERT','Syllabus','Track chapter readiness across theory, must-do PYQs and NCERT. These checks use your existing syllabus progress, not a duplicate checklist.','<div class="pro-date-chip">'+done+' / '+allKeys.length+' CHECKS</div>');
+ out+='<section class="pro-syllabus-overview"><div class="pro-syllabus-total"><div class="pro-syllabus-ring" style="--progress:'+Math.round(pct*3.6)+'deg"><strong>'+pct+'%</strong></div><div><span class="pro-section-kicker">TOTAL SYLLABUS COVERAGE</span><h2>'+done+' <small>/ '+allKeys.length+'</small></h2><p>Completion across all tracked subjects</p></div></div><div class="pro-syllabus-subjects">'+subjects.map(subject=>{
+  const fields=syllabusFields(subject),keys=[];chapters[subject].forEach((_,i)=>fields.forEach(f=>keys.push(syllabusKey(subject,i,f.key))));if(subject==='Chemistry')inorganicMostRelevant.forEach((_,i)=>keys.push('Chemistry-mostRelevant-'+i));
+  const n=keys.filter(k=>!!state.syllabus[k]).length,p=keys.length?Math.round(n/keys.length*100):0;
+  return '<div class="pro-syllabus-subject"><span>'+subject.toUpperCase()+'</span><strong>'+p+'%</strong><i><b style="width:'+p+'%"></b></i><small>'+n+' / '+keys.length+' CHECKS</small></div>';
+ }).join('')+'</div></section>';
+ out+='<div class="pro-syllabus-toolbar"><label class="pro-search-field"><span>⌕</span><input id="proSyllabusSearch" type="search" placeholder="Find a chapter or unit…" value="'+escapeHtml(proSyllabusQuery)+'"/></label><span class="pro-tag">2 SUBJECTS · CHAPTER-WISE</span></div>';
+ subjects.forEach(subject=>{
+  const fields=syllabusFields(subject),groups=syllabusLayouts[subject].flat();
+  const groupsHtml=groups.map(group=>{
+   const rows=group.chapters.map(name=>({name,index:chapters[subject].indexOf(name)})).filter(x=>x.index>=0),visible=rows.filter(x=>!proSyllabusQuery||x.name.toLowerCase().includes(proSyllabusQuery));if(!visible.length)return '';
+   const columns='minmax(0,1fr) repeat('+fields.length+',minmax(70px,82px))';
+   const html=visible.map(row=>{
+    const n=fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length;
+    return '<div class="pro-syllabus-row" data-pro-syllabus-item data-search="'+escapeHtml(row.name.toLowerCase())+'"><div class="pro-syllabus-chapter"><strong>'+escapeHtml(row.name)+'</strong><small>'+escapeHtml(chapterCoverage(subject,row.name).label)+' · '+n+'/'+fields.length+'</small></div>'+fields.map(f=>{const key=syllabusKey(subject,row.index,f.key),checked=!!state.syllabus[key];return '<label class="pro-syllabus-check '+(checked?'checked':'')+'" title="'+escapeHtml(f.label.replace(/<br>/g,' '))+' · '+escapeHtml(row.name)+'"><input type="checkbox" data-pro-syllabus="'+escapeHtml(key)+'" '+(checked?'checked':'')+'/><span></span></label>'}).join('')+'</div>';
+   }).join('');
+   const groupDone=rows.reduce((n,row)=>n+fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length,0),groupTotal=rows.length*fields.length;
+   return '<section class="pro-syllabus-group"><div class="pro-syllabus-group-head"><div><span class="pro-section-kicker">'+subject.toUpperCase()+'</span><h3>'+escapeHtml(group.title)+'</h3></div><strong>'+groupDone+'<small> / '+groupTotal+'</small></strong></div><div class="pro-syllabus-grid" style="--pro-syllabus-columns:'+columns+'"><div class="pro-syllabus-head"><span>CHAPTER</span>'+fields.map(f=>'<span>'+f.label.replace(/<br>/g,' ')+'</span>').join('')+'</div>'+html+'</div></section>';
+  }).join('');
+  out+='<section class="pro-syllabus-subject-panel"><div class="pro-syllabus-panel-head"><div><span class="pro-section-kicker">JEE 2027 · CHAPTER READINESS</span><h2>'+subject+'</h2><p>'+chapters[subject].length+' chapters · '+fields.length+' completion checks per chapter</p></div><span class="pro-tag">'+(subject==='Chemistry'?'NCERT INCLUDED':'THEORY + PYQS')+'</span></div><div class="pro-syllabus-groups">'+groupsHtml+'</div>';
+  if(subject==='Chemistry'){
+   const n=inorganicMostRelevant.filter((_,i)=>!!state.syllabus['Chemistry-mostRelevant-'+i]).length;
+   out+='<section class="pro-syllabus-relevant"><div class="pro-syllabus-group-head"><div><span class="pro-section-kicker">INORGANIC · PRIORITY RECALL</span><h3>Most Relevant NCERT points</h3></div><strong>'+n+'<small> / '+inorganicMostRelevant.length+'</small></strong></div><div class="pro-syllabus-relevant-list">'+inorganicMostRelevant.map((item,i)=>{const key='Chemistry-mostRelevant-'+i,checked=!!state.syllabus[key];return '<label class="pro-syllabus-relevant-item '+(checked?'checked':'')+'" data-pro-syllabus-item data-search="'+escapeHtml(item.toLowerCase())+'"><input type="checkbox" data-pro-syllabus="'+key+'" '+(checked?'checked':'')+'/><span></span><b>'+escapeHtml(item)+'</b></label>'}).join('')+'</div></section>';
+  }
+  out+='</section>';
+ });
+ return out;
+}
+function proRenderChallenge(){
+ const packs=questionBank.packs,all=challengeYears.flatMap(y=>packQuestions(packs[y]));
+ const solved=challengeStatusCount(all,'solved'),revisit=all.filter(q=>['review','incorrect'].includes(questionProgress(q.id).status)).length;
+ const total=all.length,matrixTotal=allMatrixRows.length*challengeYears.length+mustDo.length;
+ const matrixDone=allMatrixRows.reduce((n,row)=>n+challengeYears.filter(y=>!!state.challenge[matrixDoneKey(y,row.key)]).length,0)+mustDo.filter(x=>!!state.mustDo[x.id]).length;
+ return proRenderHead('EDUNITI PYQ LIBRARY · PHYSICS','Challenge','The original question bank, chapter matrix, saved attempt status, notes and official keys—now inside the Pro workspace.','<div class="pro-date-chip">'+solved+' / '+total+' SOLVED</div>')+
+ '<section class="pro-challenge-overview"><div><span class="pro-section-kicker">QUESTION BANK PROGRESS</span><strong>'+Math.round(solved/Math.max(1,total)*100)+'%</strong><small>'+solved+' questions solved of '+total+'</small><i><b style="width:'+Math.round(solved/Math.max(1,total)*100)+'%"></b></i></div><div><span class="pro-section-kicker">REVISIT QUEUE</span><strong>'+revisit+'</strong><small>Flagged or incorrect questions</small></div><div><span class="pro-section-kicker">CHAPTER CHECKLIST</span><strong>'+matrixDone+' <small>/ '+matrixTotal+'</small></strong><small>Completed matrix checks</small></div></section>'+
+ '<div class="pro-challenge-intro"><div><span class="pro-section-kicker">01 · CHAPTER MATRIX</span><h2>Choose your next question set</h2><p>Track a paper by chapter, mark must-do sets, then open the original questions.</p></div><span class="pro-tag">'+challengeYears.length+' YEAR PACKS</span></div>'+
+ '<div id="proChallengeMatrixHost"></div><div class="pro-challenge-workspace-label"><span class="pro-section-kicker">02 · QUESTION WORKSPACE</span><span>ORIGINAL QUESTION · OPTIONS · OFFICIAL KEY · SOLUTION LINK</span></div><div id="proChallengeWorkspaceHost"></div>';
+}
+function proMountChallenge(){
+ const m=document.getElementById('proChallengeMatrixHost'),w=document.getElementById('proChallengeWorkspaceHost');if(!m||!w)return;
+ try{
+  renderChallenge();
+  const src=document.querySelector('#page-challenge .matrix-panel'),ws=document.querySelector('#page-challenge #challengeWorkspace');
+  if(!src||!ws)throw new Error('Challenge source workspace is unavailable.');
+  const matrix=src.cloneNode(true),workspace=ws.cloneNode(true);
+  [matrix,workspace].forEach(root=>{root.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));root.removeAttribute('id')});
+  matrix.classList.add('pro-challenge-matrix');workspace.classList.add('pro-challenge-workspace');
+  const search=workspace.querySelector('.chapter-search-wrap input');if(search){search.id='proChallengeSearch';search.value=challengeUI.chapterSearch||''}
+  m.replaceChildren(matrix);w.replaceChildren(workspace);
+ }catch(error){console.error('Pro Challenge mount failed',error);m.innerHTML='<div class="pro-empty">The question workspace could not be mounted. Open Challenge in Classic Mode to continue.</div>'}
+}
+
+function renderProMode(view,keepScroll=false){
+ const oldView=proView,oldScroll=window.scrollY;if(view)proView=view;
+ const renderers={today:proRenderToday,roadmap:proRenderRoadmap,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,syllabus:proRenderSyllabus,challenge:proRenderChallenge,customize:proRenderCustomize};
+ if(!renderers[proView])proView='today';
+ const titles={today:'Today command centre',roadmap:'Roadmap',planner:'Adaptive planner',focus:'Flow',library:'Study library',calendar:'Calendar',syllabus:'Syllabus',challenge:'Challenge',customize:'Workspace settings'};
+ const active=proView==='planner'?'roadmap':proView;
+ document.querySelectorAll('#proModeApp .pro-nav [data-pro-view]').forEach(b=>{const on=b.dataset.proView===active;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  const title=document.getElementById('proTopTitle');if(title)title.textContent=titles[proView]||'Pro workspace';
- const content=document.getElementById('proContent');if(content){content.innerHTML=renderers[proView]();if(proView==='today')proMountDailyPyq();if(proView!=='focus')content.scrollTop=0}
+ const content=document.getElementById('proContent');
+ if(content){content.innerHTML=renderers[proView]();if(proView==='today')proMountDailyPyq();if(proView==='challenge')proMountChallenge()}
  proApplyAppearance();proUpdateHeaderStatus();if(proView==='focus')proUpdateFocusLive();
+ if(keepScroll)window.scrollTo({top:oldScroll,behavior:'instant'});else if(view&&oldView!==proView)window.scrollTo({top:0,behavior:'instant'});
 }
 function proUpdateHeaderStatus(){
  const pill=document.getElementById('proHeaderStatus');if(!pill)return;const session=state.activeSession;
- pill.classList.toggle('is-active',!!session&&session.status==='running');pill.innerHTML='<i></i> '+(session?'FLOW '+String(session.status).toUpperCase()+' · '+escapeHtml(session.subject||'STUDY'):'READY · NO ACTIVE SESSION');
+ const active=!!session&&session.status==='running',label=session?'FLOW '+String(session.status).toUpperCase()+' · '+String(session.subject||'STUDY'):'READY · NO ACTIVE SESSION';
+ if(pill.dataset.statusLabel===label)return;
+ pill.dataset.statusLabel=label;pill.classList.toggle('is-active',active);pill.innerHTML='<i></i> '+escapeHtml(label);
 }
 function applyProMode(){
  const enabled=proPrefs().proMode===true,app=document.getElementById('proModeApp');document.body.classList.toggle('pro-mode-active',enabled);if(app)app.hidden=!enabled;
  if(enabled){proApplyAppearance();renderProMode(proView||'today')}
 }
 function proDisableMode(){
- state.preferences.proMode=false;const toggle=document.getElementById('settingProMode');if(toggle)toggle.checked=false;save();applyProMode();page('settings');renderSettings();toast('Switched back to Classic Mode. Your study data is unchanged.');
+ state.preferences.proMode=false;const toggle=document.getElementById('settingProMode');if(toggle)toggle.checked=false;save();applyProMode();renderAll();page('settings');renderSettings();toast('Switched back to Classic Mode. Your study data is unchanged.');
 }
 document.querySelectorAll('#proModeApp [data-pro-view]').forEach(b=>b.addEventListener('click',()=>renderProMode(b.dataset.proView)));
+
+document.querySelector('#proModeApp [data-pro-action="global-search"]')?.addEventListener('click',()=>document.getElementById('globalSearchTrigger')?.click());
 document.querySelectorAll('#proModeApp [data-pro-exit]').forEach(b=>b.addEventListener('click',proDisableMode));
 const settingProMode=document.getElementById('settingProMode');
 if(settingProMode)settingProMode.addEventListener('change',()=>{
@@ -5317,28 +5754,54 @@ if(settingProMode)settingProMode.addEventListener('change',()=>{
 const proContent=document.getElementById('proContent');
 if(proContent){
  proContent.addEventListener('submit',e=>{
+  if(e.target.matches('[data-pro-roadmap-add]')){
+   e.preventDefault();const key=e.target.dataset.proRoadmapAdd,value=String(new FormData(e.target).get('item')||'').trim();if(!value)return;
+   state.roadmap[key]=state.roadmap[key]||[];state.roadmap[key].push({id:uid(),text:value.slice(0,140),done:false});proRoadmapOpenKey=key;save();renderProMode('roadmap',true);toast('Checklist item added.');return;
+  }
   if(e.target.id==='proAddTaskForm'){
    e.preventDefault();const form=new FormData(e.target),title=String(form.get('title')||'').trim();if(!title)return;
    state.tasks.push({id:uid(),date:todayKey(),title,subject:String(form.get('subject')||'Physics'),kind:String(form.get('kind')||'PYQs'),minutes:Math.max(5,Math.min(600,Number(form.get('minutes'))||60)),priority:'normal',notes:'',done:false});
-   save();renderAll();renderProMode('today');toast('Task added to today.');
+   save();renderProMode('today',true);toast('Task added to today.');
   }
  });
  proContent.addEventListener('input',e=>{
-  if(e.target.id==='proLibrarySearch'){proLibraryQuery=e.target.value.toLowerCase();proContent.querySelectorAll('[data-pro-library-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proLibraryQuery)})}
+  if(e.target.id==='proLibrarySearch'){
+  if(e.target.id==='proSyllabusSearch'){proSyllabusQuery=e.target.value.toLowerCase();proContent.querySelectorAll('[data-pro-syllabus-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proSyllabusQuery)})}
+  if(e.target.id==='proChallengeSearch'){challengeUI.chapterSearch=e.target.value;proContent.querySelectorAll('.pro-challenge-workspace .chapter-nav-item').forEach(el=>{el.hidden=!el.innerText.toLowerCase().includes(challengeUI.chapterSearch.toLowerCase())})}proLibraryQuery=e.target.value.toLowerCase();proContent.querySelectorAll('[data-pro-library-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proLibraryQuery)})}
  });
  proContent.addEventListener('change',e=>{
-  const target=e.target;if(!target.dataset.proPref)return;
+  const target=e.target;
+  if(target.dataset.proSyllabus!==undefined){e.stopPropagation();state.syllabus[target.dataset.proSyllabus]=target.checked;save();renderProMode('syllabus',true);return}
+  if(target.dataset.proRoadmapCheck){
+   const [key,id]=target.dataset.proRoadmapCheck.split('|'),item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));
+   if(item)item.done=target.checked;proRoadmapOpenKey=key;save();renderProMode('roadmap',true);return;
+  }
+  if(target.closest('.pro-challenge-workspace,.pro-challenge-matrix')&&(target.dataset.matrixDone||target.dataset.mustdo||target.dataset.challenge!==undefined||target.dataset.qnote)){
+   queueMicrotask(()=>{if(proPrefs().proMode&&proView==='challenge')renderProMode('challenge',true)});
+  }
+  if(!target.dataset.proPref)return;
   const key=target.dataset.proPref,value=target.type==='checkbox'?target.checked:target.value;
   if(key==='proPlannerCapacity')state.preferences[key]=Math.max(1,Math.min(16,Number(value)||Number(state.goalHours)||7.5));else state.preferences[key]=value;
   if(key==='accent')applyPreferences();save();proApplyAppearance();
   if(key.startsWith('proShow'))renderProMode('customize');
  });
  proContent.addEventListener('click',e=>{
+  const challengeButton=e.target.closest('.pro-challenge-workspace [data-challenge-year],.pro-challenge-workspace [data-challenge-pack],.pro-challenge-workspace [data-challenge-chapter],.pro-challenge-workspace [data-challenge-question],.pro-challenge-workspace [data-challenge-filter],.pro-challenge-workspace [data-open-pack-chapter],.pro-challenge-workspace [data-q-status],.pro-challenge-workspace [data-q-id],.pro-challenge-workspace [data-reveal-question],.pro-challenge-workspace [data-question-step],.pro-challenge-workspace [data-mustdo-chapter],.pro-challenge-workspace [data-challenge],.pro-challenge-workspace [data-mustdo],.pro-challenge-matrix [data-challenge-year],.pro-challenge-matrix [data-open-pack-chapter]');
+  if(challengeButton){queueMicrotask(()=>{if(proPrefs().proMode&&proView==='challenge')renderProMode('challenge',true)});return}
+  const roadmapSummary=e.target.closest('.pro-roadmap-block > summary');
+  if(roadmapSummary){const details=roadmapSummary.parentElement;queueMicrotask(()=>{proRoadmapOpenKey=details.open?(details.dataset.proRoadmapBlock||''):''});return}
+  const roadmapAction=e.target.closest('[data-pro-roadmap-edit],[data-pro-roadmap-delete]');
+  if(roadmapAction){
+   const [key,id]=(roadmapAction.dataset.proRoadmapEdit||roadmapAction.dataset.proRoadmapDelete||'').split('|'),item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));if(!item)return;
+   if(roadmapAction.dataset.proRoadmapEdit){const next=prompt('Edit checklist item',item.text);if(next&&next.trim()){item.text=next.trim().slice(0,140);proRoadmapOpenKey=key;save();renderProMode('roadmap',true);toast('Checklist item updated.')}}
+   else if(confirm('Delete this roadmap checklist item?')){state.roadmap[key]=state.roadmap[key].filter(x=>String(x.id)!==String(id));proRoadmapOpenKey=key;save();renderProMode('roadmap',true);toast('Checklist item removed.')}
+   return;
+  }
   const pageButton=e.target.closest('[data-pro-view]');if(pageButton){renderProMode(pageButton.dataset.proView);return}
   const subject=e.target.closest('[data-pro-subject]');if(subject){flowSubject=subject.dataset.proSubject;renderProMode('focus');return}
   const breakButton=e.target.closest('[data-pro-break]');if(breakButton){startFlowBreak(Number(breakButton.dataset.proBreak));renderProMode('focus');return}
   const button=e.target.closest('[data-pro-action]');if(!button)return;const action=button.dataset.proAction;
-  if(action==='complete-task'){const task=state.tasks.find(t=>String(t.id)===String(button.dataset.taskId));if(task){task.done=!task.done;save();renderAll();renderProMode(proView)}return}
+  if(action==='complete-task'){const task=state.tasks.find(t=>String(t.id)===String(button.dataset.taskId));if(task){task.done=!task.done;save();renderProMode(proView,true)}return}
   if(action==='start-task'){const task=state.tasks.find(t=>String(t.id)===String(button.dataset.taskId));if(task){startTimer(task.subject,task.id,task.title);renderProMode('focus')}return}
   if(action==='start-revision'){const plan=(state.revisionPlans||[]).find(p=>String(p.id)===String(button.dataset.revisionId));if(plan){startTimer(plan.subject,null,'Revision · '+plan.chapter);renderProMode('focus')}return}
   if(action==='start-next'){const task=proDayTasks(todayKey()).filter(t=>!t.done).sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority))[0];if(task)startTimer(task.subject,task.id,task.title);renderProMode('focus');return}
