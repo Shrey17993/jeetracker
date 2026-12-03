@@ -6912,20 +6912,13 @@ if(proContent){
    try{localStorage.setItem('jee2027-vinay-lecture-progress-v1',JSON.stringify(watched));window.dispatchEvent(new Event('jee-tracker-localdata-change'));window.dispatchEvent(new Event('jee-tracker-cloud-applied'))}catch(err){toast('Could not save lecture progress in this browser.')}
    renderProMode('library');return;
   }
-  if(action==='disable-pro'){proDisableMode();return}
  });
 }
 
-document.body.addEventListener('click',e=>{
- if(!document.body.classList.contains('pro-mode-active'))return;
- const button=e.target.closest('button[data-pyq-step]');if(button)renderProMode('today');
-});
-document.body.addEventListener('change',e=>{
- if(!document.body.classList.contains('pro-mode-active'))return;
- const el=e.target;if(el.dataset.pyqTarget!==undefined||el.dataset.pyqSolved!==undefined)renderProMode('today');
-});
-applyProMode();
-setInterval(()=>{if(proPrefs().proMode){proUpdateHeaderStatus();if(proView==='focus')proUpdateFocusLive()}},1000);
+setInterval(()=>{
+ const merged=document.getElementById('page-merged');
+ if(merged?.classList.contains('active')&&proView==='focus')proUpdateFocusLive();
+},1000);
 
 })();
 </script>
