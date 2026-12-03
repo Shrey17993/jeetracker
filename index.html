@@ -6838,8 +6838,17 @@ if(proContent){
  });
  proContent.addEventListener('input',e=>{
   if(e.target.id==='proLibrarySearch'){
-  if(e.target.id==='proSyllabusSearch'){proSyllabusQuery=e.target.value.toLowerCase();proContent.querySelectorAll('[data-pro-syllabus-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proSyllabusQuery)})}
-  if(e.target.id==='proChallengeSearch'){challengeUI.chapterSearch=e.target.value;proContent.querySelectorAll('.pro-challenge-workspace .chapter-nav-item').forEach(el=>{el.hidden=!el.innerText.toLowerCase().includes(challengeUI.chapterSearch.toLowerCase())})}proLibraryQuery=e.target.value.toLowerCase();proContent.querySelectorAll('[data-pro-library-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proLibraryQuery)})}
+   proLibraryQuery=e.target.value.toLowerCase();
+   proContent.querySelectorAll('[data-pro-library-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proLibraryQuery)});
+  }
+  if(e.target.id==='proSyllabusSearch'){
+   proSyllabusQuery=e.target.value.toLowerCase();
+   proContent.querySelectorAll('[data-pro-syllabus-item]').forEach(el=>{el.hidden=!String(el.dataset.search||'').includes(proSyllabusQuery)});
+  }
+  if(e.target.id==='proChallengeSearch'){
+   challengeUI.chapterSearch=e.target.value;
+   proContent.querySelectorAll('.pro-challenge-workspace .chapter-nav-item').forEach(el=>{el.hidden=!el.innerText.toLowerCase().includes(challengeUI.chapterSearch.toLowerCase())});
+  }
  });
  proContent.addEventListener('change',e=>{
   const target=e.target;
