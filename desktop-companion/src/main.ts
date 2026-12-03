@@ -1,7 +1,6 @@
 import './style.css';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { openUrl } from '@tauri-apps/plugin-opener';
 import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart';
 
 type Task = { id: string; title: string; subject: string; minutes: number; kind: string; priority: string };
@@ -60,13 +59,24 @@ pairButton.addEventListener('click', async () => {
   } catch (error) { pairMessage.textContent = String(error); }
   finally { pairButton.disabled = false; }
 });
-el<HTMLButtonElement>('openTracker').addEventListener('click', async () => openUrl('https://jeetracker-fawn.vercel.app/'));
+el<HTMLButtonElement>('openTracker').addEventListener('click', async () => {
+  try { await invoke('open_study_url'); }
+  catch (error) { el<HTMLElement>('syncStatus').textContent = 'Could not open Brave: ' + String(error); }
+});
 el<HTMLButtonElement>('testAlarm').addEventListener('click', async () => invoke('test_alarm'));
 el<HTMLButtonElement>('startStudy').addEventListener('click', async () => {
-  if (!isTestAlarm) await invoke('respond_to_alarm', { ackAction: 'started', minutes: 0 });
-  else await invoke('stop_alarm');
-  hideAlarm();
-  await openUrl('https://jeetracker-fawn.vercel.app/');
+  try { await invoke('open_study_url'); }
+  catch (error) {
+    el<HTMLElement>('alarmDescription').textContent = 'Could not open Brave: ' + String(error);
+    return;
+  }
+  try {
+    if (!isTestAlarm) await invoke('respond_to_alarm', { ackAction: 'started', minutes: 0 });
+    else await invoke('stop_alarm');
+    hideAlarm();
+  } catch (error) {
+    el<HTMLElement>('alarmDescription').textContent = 'Brave opened, but the reminder response failed: ' + String(error);
+  }
 });
 el<HTMLButtonElement>('snoozeAlarm').addEventListener('click', async () => {
   if (!isTestAlarm) await invoke('respond_to_alarm', { ackAction: 'snooze', minutes: 5 });
