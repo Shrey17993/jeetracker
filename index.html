@@ -1656,7 +1656,7 @@ body.compact-mode .panel{padding:16px}
 }
 
 
-/* Godmode visual and page systems */
+/* Merged Classic page styling */
 .pro-app{background-color:#090c10!important;background-image:radial-gradient(ellipse at 13% -15%,rgba(243,179,62,.085),transparent 42%),radial-gradient(ellipse at 92% 10%,rgba(90,132,176,.075),transparent 34%),linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px)!important;background-size:auto,auto,48px 48px,48px 48px!important}
 .pro-native-topbar .nav{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
 .pro-native-topbar .nav button{border-radius:0!important;background:transparent!important;box-shadow:none!important}
@@ -3272,7 +3272,7 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 </style>
 
 
-<style id="godmode-visual-overhaul">
+<style id="classic-merged-page-visual-overhaul">
 /* ------------------------------------------------------------------
    Merged Classic page styling
    This stylesheet is scoped to #mergedClassicPages.
@@ -3280,7 +3280,8 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 ------------------------------------------------------------------- */
 
 
-body.pro-mode-active #mergedClassicPages{
+/* No full-screen mode switch: merged pages remain inside Classic. */
+#mergedClassicPages{
  --pro-bg:#080b10;
  --pro-panel:#131b26;
  --pro-panel-strong:#182331;
@@ -3698,7 +3699,7 @@ body.pro-mode-active #mergedClassicPages{
 </style>
 
 
-<style id="godmode-master-visual-system">
+<style id="classic-merged-page-visual-system">
 /* CLASSIC MERGED PAGE VISUAL SYSTEM — Pro only. Classic markup and styling are untouched. */
 #mergedClassicPages{
  --gm-bg:#080b10;--gm-surface:#101720;--gm-surface-2:#151e29;--gm-surface-3:#1a2633;
@@ -4150,7 +4151,7 @@ body.pro-mode-active #mergedClassicPages{
 }
 </style>
 
-<style id="godmode-composition-correction">
+<style id="classic-merged-page-composition">
 /* Re-centre Pro around the visual composition that made Classic effective. */
 #mergedClassicPages .pro-native-topbar{min-height:78px;padding:0 clamp(16px,3vw,54px);background:rgba(11,13,16,.88);border-bottom:1px solid rgba(255,255,255,.075);box-shadow:0 10px 30px rgba(0,0,0,.12)}
 #mergedClassicPages .pro-native-topbar .topbar-top{min-height:78px;display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center;gap:clamp(14px,2vw,32px);padding:10px 0!important;position:relative}
@@ -5002,7 +5003,7 @@ if(!['classic','buzzer','facility'].includes(state.preferences.alarmSound))state
  if(!['compact','comfortable','spacious'].includes(state.preferences.proDensity))state.preferences.proDensity='comfortable';
  if(!['low','medium','high'].includes(state.preferences.proGlass))state.preferences.proGlass='medium';
  if(!['moderate','reduced'].includes(state.preferences.proMotion))state.preferences.proMotion='moderate';
- state.preferences.proMode=state.preferences.proMode===true;
+
  state.preferences.proPlannerCapacity=Math.max(1,Math.min(16,Number(state.preferences.proPlannerCapacity)||state.goalHours||7.5));
  state.preferences.proLibraryBookmarks=Array.isArray(state.preferences.proLibraryBookmarks)?state.preferences.proLibraryBookmarks.filter(x=>typeof x==='string').slice(0,200):[];
 state.accountability={enabled:true,intervalMinutes:30,nextAt:null,lastAlertAt:null,...(state.accountability||{})};
@@ -6859,7 +6860,7 @@ if(proContent){
    save();renderProMode('challenge',true);return;
   }
   if(target.closest('.pro-challenge-workspace')&&(target.dataset.challenge!==undefined||target.dataset.qnote)){
-   queueMicrotask(()=>{if(proPrefs().proMode&&proView==='challenge')renderProMode('challenge',true)});
+   queueMicrotask(()=>{if(proView==='challenge'&&document.getElementById('page-merged')?.classList.contains('active'))renderProMode('challenge',true)});
   }
   if(!target.dataset.proPref)return;
   const key=target.dataset.proPref,value=target.type==='checkbox'?target.checked:target.value;
@@ -6869,7 +6870,7 @@ if(proContent){
  });
  proContent.addEventListener('click',e=>{
   const challengeButton=e.target.closest('.pro-challenge-workspace [data-challenge-year],.pro-challenge-workspace [data-challenge-pack],.pro-challenge-workspace [data-challenge-chapter],.pro-challenge-workspace [data-challenge-question],.pro-challenge-workspace [data-challenge-filter],.pro-challenge-workspace [data-open-pack-chapter],.pro-challenge-workspace [data-q-status],.pro-challenge-workspace [data-q-id],.pro-challenge-workspace [data-reveal-question],.pro-challenge-workspace [data-question-step],.pro-challenge-workspace [data-mustdo-chapter],.pro-challenge-workspace [data-challenge],.pro-challenge-workspace [data-mustdo],.pro-challenge-matrix [data-challenge-year],.pro-challenge-matrix [data-open-pack-chapter]');
-  if(challengeButton){queueMicrotask(()=>{if(proPrefs().proMode&&proView==='challenge')renderProMode('challenge',true)});return}
+  if(challengeButton){queueMicrotask(()=>{if(proView==='challenge'&&document.getElementById('page-merged')?.classList.contains('active'))renderProMode('challenge',true)});return}
   const roadmapSummary=e.target.closest('.pro-roadmap-block > summary');
   if(roadmapSummary){const details=roadmapSummary.parentElement;queueMicrotask(()=>{proRoadmapOpenKey=details.open?(details.dataset.proRoadmapBlock||''):''});return}
   const roadmapAction=e.target.closest('[data-pro-roadmap-edit],[data-pro-roadmap-delete]');
