@@ -6203,7 +6203,18 @@ if(proContent){
    const [key,id]=target.dataset.proRoadmapCheck.split('|'),item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));
    if(item)item.done=target.checked;proRoadmapOpenKey=key;save();renderProMode('roadmap',true);return;
   }
-  if(target.closest('.pro-challenge-workspace,.pro-challenge-matrix')&&(target.dataset.matrixDone||target.dataset.mustdo||target.dataset.challenge!==undefined||target.dataset.qnote)){
+  if(target.closest('.pro-challenge-matrix')&&target.dataset.matrixDone){
+   e.stopPropagation();
+   const [year,key]=target.dataset.matrixDone.split('|');
+   state.challenge[matrixDoneKey(year,key)]=target.checked;
+   save();renderProMode('challenge',true);return;
+  }
+  if(target.closest('.pro-challenge-matrix')&&target.dataset.mustdo){
+   e.stopPropagation();
+   state.mustDo[target.dataset.mustdo]=target.checked;
+   save();renderProMode('challenge',true);return;
+  }
+  if(target.closest('.pro-challenge-workspace')&&(target.dataset.challenge!==undefined||target.dataset.qnote)){
    queueMicrotask(()=>{if(proPrefs().proMode&&proView==='challenge')renderProMode('challenge',true)});
   }
   if(!target.dataset.proPref)return;
