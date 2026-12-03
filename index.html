@@ -1642,6 +1642,19 @@ body.pro-mode-active .shell{display:none!important}
  .pro-footer{font-size:8px}
 }
 
+
+/* Final cascade guard: keep the workspace aligned to the original page grid. */
+body.pro-mode-active #proModeApp .pro-content{width:100%;max-width:1680px;margin:0 auto;padding:34px clamp(24px,3vw,50px) 50px!important;box-sizing:border-box}
+body.pro-mode-active #proModeApp .pro-native-topbar.topbar{padding-left:clamp(18px,2.6vw,42px)!important;padding-right:clamp(18px,2.6vw,42px)!important}
+body.pro-mode-active #proModeApp .pro-native-topbar .topbar-top{width:100%;max-width:1680px;margin:0 auto}
+body.pro-mode-active #proModeApp .pro-native-topbar .nav{min-width:0}
+@media(max-width:1180px){
+ body.pro-mode-active #proModeApp .pro-content{padding-left:24px!important;padding-right:24px!important}
+}
+@media(max-width:650px){
+ body.pro-mode-active #proModeApp .pro-content{padding:22px 14px 30px!important}
+}
+
 </style>
 
 <style id="experience-polish-v3">
