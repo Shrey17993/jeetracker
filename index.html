@@ -8625,198 +8625,13 @@ function flowRoomDefaultName(){const meta=cloudUser?.user_metadata||{};return fl
 function flowRoomInitials(name){return String(name||'Student').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'S'}
 function flowRoomClock(seconds){const s=Math.max(0,Math.floor(Number(seconds)||0));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%3600%60).padStart(2,'0')}
 
-let flowRoomAudioState=null,flowRoomAudioControllerId='',flowRoomAudioPlayer=null,flowRoomAudioPlayerReady=false,flowRoomAudioPlaylistLoaded=false,flowRoomAudioMuted=(()=>{try{return localStorage.getItem('jee-flow-room-audio-muted')!=='false'}catch(e){return true}})(),flowRoomAudioApiPromise=null,flowRoomAudioSuppressPlayerEventsUntil=0,flowRoomAudioLastBroadcastAt=0;
-const FLOW_ROOM_AUDIO_CHANNEL_ID='UCzcX5F2v0b2iwsCdWKBw00A';
-const FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST='UUzcX5F2v0b2iwsCdWKBw00A';
-function flowRoomAudioMarkup(){
- return '<section class="flow-room-widget flow-room-audio-card flow-room-audio-unavailable"><div class="flow-room-audio-heading"><div><span class="flow-room-audio-kicker">SHARED SOUNDTRACK · FLOW STATE STUDIO</span><strong>Room audio</strong><small>Audio only · one shared track and independent mute controls</small></div><span class="flow-room-audio-live is-pending"><i></i><b>AUDIO SOURCE NEEDED</b></span></div><div class="flow-room-audio-unavailable-row"><span class="flow-room-audio-symbol" aria-hidden="true">♫</span><div><strong>Audio-only playback is ready for a direct source</strong><p>Connect an official audio stream or file from the creator. Then everyone can listen to the same track, while muting stays private to each device.</p></div></div><div class="flow-room-audio-footnote"><span>NO VIDEO PLAYER</span><a class="flow-room-audio-channel-link" href="https://www.youtube.com/@theFlowStateStudio" target="_blank" rel="noopener noreferrer">FLOW STATE STUDIO ↗</a></div></section>';
-}
-function flowRoomAudioEnsureDock(){
- let dock=document.getElementById('flowRoomAudioPersistentDock');
- if(dock)return dock;
- dock=document.createElement('div');dock.id='flowRoomAudioPersistentDock';dock.className='flow-room-audio-persistent-dock';
- const player=document.createElement('div');player.id='flowRoomAudioYoutube';dock.appendChild(player);document.body.appendChild(dock);
- return dock;
-}
-function flowRoomAudioBeforeRender(){
- const dock=document.getElementById('flowRoomAudioPersistentDock');
- if(dock&&dock.parentNode!==document.body)document.body.appendChild(dock);
- if(dock){dock.style.display='block';dock.style.position='fixed';dock.style.left='-10000px';dock.style.top='0';dock.style.zIndex='-1';}
-}
-function flowRoomAudioAfterRender(){
- const mount=document.getElementById('flowRoomAudioPlayerMount');
- if(!mount){
-  const dock=document.getElementById('flowRoomAudioPersistentDock');
-  if(dock){dock.style.display='none';if(flowRoomAudioPlayerReady){flowRoomAudioSuppressPlayerEventsUntil=Date.now()+2500;try{flowRoomAudioPlayer.pauseVideo()}catch(e){}}}
-  return;
- }
- const dock=flowRoomAudioEnsureDock();
- dock.style.display='block';dock.style.position='relative';dock.style.left='auto';dock.style.top='auto';dock.style.zIndex='auto';
- mount.replaceChildren(dock);
- flowRoomAudioEnsurePlayer();
- flowRoomAudioUpdateUi();
- if(flowRoomAudioState)setTimeout(()=>flowRoomAudioApplyState(flowRoomAudioState),180);
-}
-function flowRoomAudioLoadApi(){
- if(window.YT?.Player)return Promise.resolve(window.YT);
- if(flowRoomAudioApiPromise)return flowRoomAudioApiPromise;
- flowRoomAudioApiPromise=new Promise((resolve,reject)=>{
-  const previous=window.onYouTubeIframeAPIReady;
-  window.onYouTubeIframeAPIReady=()=>{
-   try{if(typeof previous==='function')previous()}catch(error){console.warn('Existing YouTube API callback failed',error)}
-   if(window.YT?.Player)resolve(window.YT);else reject(new Error('The YouTube player API did not initialise.'));
-  };
-  let script=document.querySelector('script[src*="youtube.com/iframe_api"]');
-  if(!script){
-   script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;
-   script.onerror=()=>reject(new Error('Could not load the YouTube player. Check your connection or browser extensions.'));
-   document.head.appendChild(script);
-  }
- });
- return flowRoomAudioApiPromise;
-}
-function flowRoomAudioEnsurePlayer(){
- if(flowRoomAudioPlayer||document.getElementById('flowRoomAudioYoutube')?.dataset.playerLoading==='true')return;
- const target=document.getElementById('flowRoomAudioYoutube');if(!target)return;
- target.dataset.playerLoading='true';
- flowRoomAudioLoadApi().then(YT=>{
-  if(flowRoomAudioPlayer)return;
-  flowRoomAudioPlayer=new YT.Player('flowRoomAudioYoutube',{
-   width:'360',height:'203',
-   playerVars:{controls:1,rel:0,playsinline:1,iv_load_policy:3,enablejsapi:1,origin:location.origin},
-   events:{
-    onReady:event=>{
-     flowRoomAudioPlayer=event.target;flowRoomAudioPlayerReady=true;
-     try{flowRoomAudioPlayer.setVolume(70);if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else flowRoomAudioPlayer.unMute();flowRoomAudioPlayer.cuePlaylist({list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,listType:'playlist',index:0});flowRoomAudioPlaylistLoaded=true}catch(error){console.warn('Flow room playlist could not be queued',error)}
-     flowRoomAudioUpdateUi();
-     if(flowRoomAudioState)flowRoomAudioApplyState(flowRoomAudioState);
-    },
-    onStateChange:event=>{
-     flowRoomAudioUpdateUi();
-     if(Date.now()<flowRoomAudioSuppressPlayerEventsUntil||!flowRoomCurrent||!cloudUser?.id)return;
-     const YTState=window.YT?.PlayerState||{};
-     if(event.data===YTState.PLAYING)flowRoomAudioPublishCurrent('playing').catch(error=>console.warn('Room audio sync failed',error));
-     else if(event.data===YTState.PAUSED||event.data===YTState.ENDED)flowRoomAudioPublishCurrent('paused').catch(error=>console.warn('Room audio sync failed',error));
-    },
-    onError:event=>{
-     const status=document.getElementById('flowRoomAudioStatus');
-     if(status)status.textContent='VIDEO UNAVAILABLE · SKIP TO ANOTHER MIX';
-     console.warn('Flow State Studio video could not be embedded',event.data);
-    }
-   }
-  });
- }).catch(error=>{
-  const mount=document.getElementById('flowRoomAudioPlayerMount');
-  if(mount)mount.innerHTML='<div class="flow-room-audio-loading">'+escapeHtml(error.message||'YouTube player unavailable.')+'</div>';
- });
-}
-function flowRoomAudioUpdateUi(){
- const title=document.getElementById('flowRoomAudioTitle'),status=document.getElementById('flowRoomAudioStatus'),mute=document.getElementById('flowRoomAudioMuteButton'),muteStatus=document.getElementById('flowRoomAudioMuteStatus');
- let videoTitle='Choose any mix from the channel playlist';
- try{videoTitle=flowRoomAudioPlayer?.getVideoData?.()?.title||flowRoomAudioState?.title||videoTitle}catch(e){}
- if(title)title.textContent=videoTitle;
- if(status)status.textContent=flowRoomAudioState?.status==='playing'?'PLAYING FOR THE ROOM':'READY · ROOM PLAYBACK PAUSED';
- if(mute)mute.textContent=flowRoomAudioMuted?'UNMUTE ON THIS DEVICE':'MUTE ON THIS DEVICE';
- if(muteStatus)muteStatus.textContent=flowRoomAudioMuted?'MUTED ON THIS DEVICE':'SOUND ON THIS DEVICE';
-}
-function flowRoomAudioBuildSnapshot(status){
- const player=flowRoomAudioPlayer,playlist=player?.getPlaylist?.()||[];
- let index=Number(player?.getPlaylistIndex?.());
- if(!Number.isFinite(index)||index<0)index=0;
- let video={};try{video=player?.getVideoData?.()||{}}catch(e){}
- const videoId=video.video_id||playlist[index]||flowRoomAudioState?.videoId||'';
- return {roomId:flowRoomCurrent?.id||'',playlistId:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,videoId,index,status,positionSeconds:Math.max(0,Number(player?.getCurrentTime?.())||0),updatedAtMs:Date.now(),controllerId:cloudUser?.id||'',title:video.title||flowRoomAudioState?.title||''};
-}
-async function flowRoomAudioPublishCurrent(status){
- if(!flowRoomCurrent||!flowRoomChannel||!cloudUser?.id||!flowRoomAudioPlayerReady)return false;
- const snapshot=flowRoomAudioBuildSnapshot(status);
- flowRoomAudioState=snapshot;flowRoomAudioControllerId=cloudUser.id;flowRoomAudioLastBroadcastAt=Date.now();
- try{
-  await flowRoomChannel.send({type:'broadcast',event:'room-audio',payload:snapshot});
-  await flowRoomChannel.track(flowRoomMyPresence());
-  flowRoomAudioUpdateUi();return true;
- }catch(error){console.warn('Shared room audio could not be broadcast',error);return false}
-}
-function flowRoomAudioApplyState(snapshot){
- if(!snapshot||!flowRoomAudioPlayerReady||!flowRoomAudioPlayer)return;
- const player=flowRoomAudioPlayer,index=Math.max(0,Math.floor(Number(snapshot.index)||0));
- const elapsed=snapshot.status==='playing'?Math.max(0,(Date.now()-Number(snapshot.updatedAtMs||Date.now()))/1000):0;
- const target=Math.max(0,Number(snapshot.positionSeconds)||0)+elapsed;
- const seekAndSet=()=>{
-  try{
-   if(snapshot.status==='playing'){
-    const current=Math.max(0,Number(player.getCurrentTime())||0);
-    if(Math.abs(current-target)>3)player.seekTo(target,true);
-    player.playVideo();
-   }else{
-    player.pauseVideo();
-    player.seekTo(target,true);
-   }
-  }catch(error){console.warn('Could not align room audio playback',error)}
- };
- flowRoomAudioSuppressPlayerEventsUntil=Date.now()+4500;
- try{
-  if(flowRoomAudioMuted)player.mute();
-  const list=player.getPlaylist?.()||[];
-  if(!flowRoomAudioPlaylistLoaded||!list.length){
-   if(snapshot.status==='playing')player.loadPlaylist({list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,listType:'playlist',index,startSeconds:target});
-   else player.cuePlaylist({list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,listType:'playlist',index,startSeconds:target});
-   flowRoomAudioPlaylistLoaded=true;
-   setTimeout(seekAndSet,1100);return;
-  }
-  const currentIndex=Number(player.getPlaylistIndex?.());
-  if(!Number.isFinite(currentIndex)||currentIndex!==index){player.playVideoAt(index);setTimeout(seekAndSet,900)}
-  else seekAndSet();
- }catch(error){console.warn('Could not apply shared room audio state',error)}
-}
-function flowRoomAudioReceive(snapshot){
- if(!snapshot||snapshot.roomId!==flowRoomCurrent?.id)return;
- if(flowRoomAudioState&&Number(snapshot.updatedAtMs)<=Number(flowRoomAudioState.updatedAtMs||0))return;
- flowRoomAudioState=snapshot;flowRoomAudioControllerId=snapshot.controllerId||'';
- flowRoomAudioApplyState(snapshot);flowRoomAudioUpdateUi();
-}
-function flowRoomAudioSyncFromPresence(){
- if(!flowRoomCurrent)return;
- const candidates=(flowRoomPresence||[]).map(p=>p?.room_audio).filter(snapshot=>snapshot&&snapshot.roomId===flowRoomCurrent.id);
- candidates.sort((a,b)=>Number(b.updatedAtMs||0)-Number(a.updatedAtMs||0));
- if(candidates[0]){flowRoomAudioReceive(candidates[0]);return}
- if(flowRoomAudioState?.controllerId&&flowRoomAudioState.status==='playing'){
-  const controllerStillHere=(flowRoomPresence||[]).some(p=>p?.user_id===flowRoomAudioState.controllerId);
-  if(!controllerStillHere){flowRoomAudioState={...flowRoomAudioState,status:'paused',positionSeconds:flowRoomAudioBuildSnapshot('paused').positionSeconds,updatedAtMs:Date.now()};flowRoomAudioSuppressPlayerEventsUntil=Date.now()+3000;try{flowRoomAudioPlayer?.pauseVideo()}catch(e){}flowRoomAudioUpdateUi()}
- }
-}
-async function flowRoomAudioControl(action){
- if(action==='mute'){
-  flowRoomAudioMuted=!flowRoomAudioMuted;
-  try{localStorage.setItem('jee-flow-room-audio-muted',flowRoomAudioMuted?'true':'false')}catch(e){}
-  if(flowRoomAudioPlayerReady){try{if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else{flowRoomAudioPlayer.unMute();flowRoomAudioPlayer.setVolume(70)}}catch(e){}}
-  flowRoomAudioUpdateUi();return;
- }
- if(!flowRoomCurrent||!flowRoomAudioPlayerReady||!flowRoomAudioPlayer)throw new Error('The Flow State Studio player is still loading. Try again in a moment.');
- if(action==='play'){
-  if(!(flowRoomAudioPlayer.getPlaylist?.()||[]).length){flowRoomAudioPlayer.loadPlaylist({list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,listType:'playlist',index:0});flowRoomAudioPlaylistLoaded=true}
-  else flowRoomAudioPlayer.playVideo();
-  flowRoomAudioControllerId=cloudUser?.id||'';setTimeout(()=>flowRoomAudioPublishCurrent('playing'),900);return;
- }
- if(action==='pause'){flowRoomAudioSuppressPlayerEventsUntil=0;flowRoomAudioPlayer.pauseVideo();flowRoomAudioControllerId=cloudUser?.id||'';setTimeout(()=>flowRoomAudioPublishCurrent('paused'),350);return}
- if(action==='next'||action==='previous'){
-  if(!(flowRoomAudioPlayer.getPlaylist?.()||[]).length)flowRoomAudioPlayer.cuePlaylist({list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,listType:'playlist',index:0});
-  else if(action==='next')flowRoomAudioPlayer.nextVideo();else flowRoomAudioPlayer.previousVideo();
-  flowRoomAudioControllerId=cloudUser?.id||'';setTimeout(()=>flowRoomAudioPublishCurrent('playing'),900);return;
- }
-}
-function flowRoomAudioResetRoom(){
- flowRoomAudioState=null;flowRoomAudioControllerId='';flowRoomAudioLastBroadcastAt=0;
- if(flowRoomAudioPlayerReady){flowRoomAudioSuppressPlayerEventsUntil=Date.now()+3500;try{flowRoomAudioPlayer.pauseVideo()}catch(e){}}
- flowRoomAudioUpdateUi();
-}
+let flowRoomAudioState=null;
+function flowRoomAudioResetRoom(){flowRoomAudioState=null}
 
 function flowRoomMyPresence(){
  const session=state.activeSession,breakActive=!!(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()),stopped=!session&&!breakActive&&flowRoomStoppedAt>0,last=flowRoomStoppedSnapshot||{};
  const studyStatus=breakActive?'break':session?.status==='running'?'studying':session?.status==='paused'?'paused':stopped?'stopped':'ready';
- const presence={user_id:cloudUser?.id||'',display_name:flowRoomDefaultName(),study_status:studyStatus,subject:session?.subject||last.subject||flowSubject||'Physics',label:session?.label||last.label||'',elapsed_seconds:session?elapsedSession():stopped?Math.max(0,Number(last.elapsed_seconds)||0):0,updated_at_ms:Date.now(),break_ends_at:breakActive?Number(state.breakTimer.endsAt):null,stopped_at_ms:stopped?flowRoomStoppedAt:null};
- if(flowRoomAudioState&&flowRoomAudioState.controllerId===cloudUser?.id)presence.room_audio=flowRoomAudioState;
- return presence;
+ return {user_id:cloudUser?.id||'',display_name:flowRoomDefaultName(),study_status:studyStatus,subject:session?.subject||last.subject||flowSubject||'Physics',label:session?.label||last.label||'',elapsed_seconds:session?elapsedSession():stopped?Math.max(0,Number(last.elapsed_seconds)||0):0,updated_at_ms:Date.now(),break_ends_at:breakActive?Number(state.breakTimer.endsAt):null,stopped_at_ms:stopped?flowRoomStoppedAt:null};
 }
 function flowRoomPresenceSeconds(p){const base=Math.max(0,Number(p?.elapsed_seconds)||0);return p?.study_status==='studying'&&Number(p?.updated_at_ms)>0?base+Math.max(0,Math.floor((Date.now()-Number(p.updated_at_ms))/1000)):base}
 function flowRoomOnline(){
@@ -9026,8 +8841,7 @@ async function flowRoomOpen(roomId,roomData=null){
  await Promise.all([flowRoomLoadMembers(),flowRoomLoadTasks(),flowRoomLoadMessages()]);
  flowRoomMessages=flowRoomMessages.map(m=>({...m,display_name:flowRoomMessageName(m.user_id)}));
  flowRoomChannel=cloudClient.channel('flow-room:'+room.id,{config:{private:false,presence:{key:user.id},broadcast:{self:false,ack:true}}});
- flowRoomChannel.on('presence',{event:'sync'},()=>{flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();flowRoomAudioSyncFromPresence();flowRoomRefreshPresenceUi()})
-  .on('broadcast',{event:'room-audio'},event=>flowRoomAudioReceive(event?.payload))
+ flowRoomChannel.on('presence',{event:'sync'},()=>{flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();flowRoomRefreshPresenceUi()})
   .on('broadcast',{event:'member-removed'},event=>flowRoomHandleMemberRemoved(event?.payload).catch(error=>console.warn('Room removal notice could not be handled',error)))
   .on('broadcast',{event:'room-refresh'},async event=>{
    const kind=event?.payload?.kind;
@@ -9038,7 +8852,7 @@ async function flowRoomOpen(roomId,roomData=null){
    if(status==='SUBSCRIBED'){
     flowRoomStatus='Live updates connected';flowRoomPresenceLastSentAt=0;
     try{await flowRoomSyncMyPresence(true)}catch(e){}
-    flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();flowRoomAudioSyncFromPresence();
+    flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();
    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')flowRoomStatus='Room data is saved; live updates are reconnecting.';
    else if(status==='CLOSED')flowRoomStatus='Room updates disconnected.';
    flowRoomRefreshPresenceUi();
@@ -9707,7 +9521,6 @@ if(proContent){
 setInterval(()=>{
  const now=Date.now(),merged=document.getElementById('page-merged');
  if(document.visibilityState!=='hidden'&&flowRoomChannel&&now-flowRoomPresenceLastSentAt>12000)flowRoomSyncMyPresence().catch(()=>{});
- if(flowRoomCurrent&&flowRoomChannel&&flowRoomAudioState?.controllerId===cloudUser?.id&&flowRoomAudioState.status==='playing'&&flowRoomAudioPlayerReady&&flowRoomAudioPlayer&&now-flowRoomAudioLastBroadcastAt>=12000)flowRoomAudioPublishCurrent('playing').catch(()=>{});
  if(merged?.classList.contains('active')&&proView==='focus'&&document.visibilityState!=='hidden'){
   proUpdateFocusLive();
   if(flowRoomViewMode==='shared'){updateFlowRoomMyTimerDom();updateFlowRoomMemberTimersDom()}
