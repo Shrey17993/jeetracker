@@ -7365,9 +7365,17 @@ function elapsedSession(){
  const start=typeof startValue==='number'?startValue:Date.parse(startValue);
  return saved+(Number.isFinite(start)?Math.max(0,(Date.now()-start)/1000):0);
 }
+function flowActualDate(record){
+ const raw=record?.startedAt??record?.started_at;
+ if(raw!==undefined&&raw!==null&&raw!==''){
+  let stamp=typeof raw==='number'?raw:(/^\d{10,13}$/.test(String(raw).trim())?Number(raw):Date.parse(raw));
+  if(Number.isFinite(stamp)){if(stamp>0&&stamp<100000000000)stamp*=1000;const d=new Date(stamp);if(!Number.isNaN(d.getTime()))return keyOf(d)}
+ }
+ return String(record?.date||record?.dateKey||record?.startedDate||todayKey());
+}
 function activeSessionSecondsForDate(date,subject){
  const session=state.activeSession;if(!session)return 0;
- const sessionDate=String(session.date||session.dateKey||session.startedDate||todayKey());
+ const sessionDate=flowActualDate(session);
  if(date&&sessionDate!==date)return 0;
  if(subject&&session.subject!==subject)return 0;
  return elapsedSession();
@@ -7407,7 +7415,7 @@ function startTimer(subject=flowSubject||'Physics',taskId=null,label=''){
  if(state.activeSession)return false;
  const now=Date.now(),chosen=String(subject||'Physics');
  flowSubject=chosen;
- state.activeSession={id:uid(),date:state.selectedDate||todayKey(),subject:chosen,taskId:taskId||null,label:String(label||'').trim(),status:'running',startedAt:now,segmentStartedAt:now,elapsedSeconds:0,lastHeartbeatAt:now,lastClockWallAt:now};
+ state.activeSession={id:uid(),date:todayKey(),subject:chosen,taskId:taskId||null,label:String(label||'').trim(),status:'running',startedAt:now,segmentStartedAt:now,elapsedSeconds:0,lastHeartbeatAt:now,lastClockWallAt:now};
  save();ensureTimerInterval();
  if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus')renderProMode('focus',true);
  return true;
@@ -7426,7 +7434,7 @@ function resumeTimer(){
 }
 function stopTimer(){
  const session=state.activeSession;if(!session)return 0;
- const seconds=Math.max(0,Math.floor(elapsedSession())),date=String(session.date||todayKey());
+ const seconds=Math.max(0,Math.floor(elapsedSession())),date=flowActualDate(session);
  if(seconds>0)state.logs.push({id:uid(),date,subject:String(session.subject||'Physics'),label:String(session.label||'Focus session'),seconds,startedAt:session.startedAt||Date.now(),manual:false,taskId:session.taskId||null});
  state.activeSession=null;
  if(flowTimerIntervalHandle){clearInterval(flowTimerIntervalHandle);flowTimerIntervalHandle=null}
@@ -7436,7 +7444,7 @@ function stopTimer(){
  if(seconds>0)toast('Study session saved · '+Math.floor(seconds/60)+' min');
  return seconds;
 }
-function subjectLogs(date){return state.logs.filter(x=>x.date===date)}
+function subjectLogs(date){return state.logs.filter(x=>flowActualDate(x)===date)}
 function subjectSeconds(date,subject){return subjectLogs(date).filter(x=>x.subject===subject).reduce((a,x)=>a+(Number(x.seconds)||0),0)+activeSessionSecondsForDate(date,subject)}
 function daySeconds(date){return subjectLogs(date).reduce((a,x)=>a+(Number(x.seconds)||0),0)+activeSessionSecondsForDate(date)}
 function dailyPyqEnabled(){return state.preferences?.dailyPyqEnabled!==false}
