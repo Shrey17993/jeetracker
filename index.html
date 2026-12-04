@@ -10155,8 +10155,8 @@ body *,body *::before,body *::after{
 .flow-room-audio-current>span{color:#8793a0;font:800 8px ui-monospace,monospace;letter-spacing:1px}
 .flow-room-audio-current strong{overflow:hidden;color:#e8edf3;font-size:13px;line-height:1.4;text-overflow:ellipsis}
 .flow-room-audio-current small{color:#8592a0;font-size:10px;line-height:1.55}
-.flow-room-audio-controls{display:flex;flex-wrap:wrap;gap:7px}
-.flow-room-audio-controls button{min-height:33px;padding:7px 10px;border:1px solid rgba(255,255,255,.11);border-radius:8px;background:rgba(255,255,255,.035);color:#d5dce5;font:800 8px ui-monospace,monospace;letter-spacing:.45px;cursor:pointer;transition:background .14s,border-color .14s}
+.flow-room-audio-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.flow-room-audio-controls button{width:100%;min-width:0;min-height:33px;padding:7px 8px;white-space:nowrap;border:1px solid rgba(255,255,255,.11);border-radius:8px;background:rgba(255,255,255,.035);color:#d5dce5;font:800 8px ui-monospace,monospace;letter-spacing:.45px;cursor:pointer;transition:background .14s,border-color .14s}
 .flow-room-audio-controls button:hover{border-color:rgba(215,170,82,.45);background:rgba(215,170,82,.08)}
 .flow-room-audio-controls .flow-room-audio-primary{border-color:rgba(215,170,82,.35);background:rgba(215,170,82,.13);color:#f2c979}
 .flow-room-audio-controls .flow-room-audio-mute{border-color:rgba(131,185,239,.25);color:#b3d0ec}
@@ -10164,7 +10164,7 @@ body *,body *::before,body *::after{
 .flow-room-audio-footnote span:first-child{color:#b4c3d0}
 .flow-room-audio-channel-link{width:max-content;max-width:100%;color:#d7ad58;font:800 8px ui-monospace,monospace;letter-spacing:.65px;text-decoration:none}
 .flow-room-audio-channel-link:hover{text-decoration:underline}
-@media(max-width:860px){.flow-room-audio-body{grid-template-columns:1fr}.flow-room-audio-player-slot{width:200px;min-width:200px;height:200px;min-height:200px}.flow-room-audio-heading{align-items:flex-start;flex-direction:column}.flow-room-audio-footnote{align-items:flex-start;flex-direction:column;gap:4px}.flow-room-audio-load>div{flex-direction:column}.flow-room-audio-load button{width:max-content}}
+@media(max-width:680px){.flow-room-audio-body{grid-template-columns:1fr}.flow-room-audio-player-slot{width:200px;min-width:200px;height:200px;min-height:200px}.flow-room-audio-heading{align-items:flex-start;flex-direction:column}.flow-room-audio-footnote{align-items:flex-start;flex-direction:column;gap:4px}.flow-room-audio-load>div{flex-direction:column}.flow-room-audio-load button{width:max-content}.flow-room-audio-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 
 .flow-room-audio-unavailable{padding:16px 18px}
