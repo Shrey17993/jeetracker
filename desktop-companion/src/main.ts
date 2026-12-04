@@ -109,6 +109,14 @@ startupToggle.addEventListener('change', async () => {
 listen<AlarmEvent>('alarm-fired', event => showAlarm(event.payload));
 listen<SyncEvent>('companion-sync', event => {
   const sync = event.payload;
+  // A Flow session started after an alarm became due must silence the
+  // companion immediately on the next server poll. Keep explicit test alarms intact.
+  if (sync.active_flow && !isTestAlarm) {
+    void invoke('stop_alarm').catch(error => {
+      el<HTMLElement>('syncStatus').textContent = 'Could not silence the alarm during Flow: ' + String(error);
+    });
+    hideAlarm();
+  }
   if (sync.connected) {
     setConnected(true);
     el<HTMLElement>('pendingCount').textContent = String(sync.pending_count);
