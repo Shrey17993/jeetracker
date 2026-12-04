@@ -8550,6 +8550,8 @@ function proApplyPlannerPreview(){
 
 let flowRoomViewMode=(()=>{try{return localStorage.getItem('jee-flow-room-view')==='shared'?'shared':'personal'}catch(e){return'personal'}})();
 let flowRoomCurrent=null,flowRoomMemberships=[],flowRoomDiscoverableRooms=[],flowRoomMembers=[],flowRoomPresence=[],flowRoomTasks=[],flowRoomMessages=[],flowRoomChannel=null;
+let flowRoomScreenSharers=[],flowRoomScreenStream=null,flowRoomScreenHeartbeat=null,flowRoomScreenStatus='Choose SHARE MY SCREEN while Flow is running.',flowRoomScreenBusy=false;
+const flowRoomScreenPeers=new Map(),flowRoomScreenRemoteStreams=new Map(),flowRoomScreenPendingIce=new Map();
 let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomPresenceLastSentAt=0,flowRoomStoppedAt=0,flowRoomStoppedSnapshot=null;
 function flowRoomModeSwitch(active){return '<div class="flow-room-mode-switch"><button type="button" class="'+(active==='personal'?'active':'')+'" data-flow-room-mode="personal">PERSONAL FLOW</button><button type="button" class="'+(active==='shared'?'active':'')+'" data-flow-room-mode="shared">STUDY TOGETHER ↗</button></div>'}
 function flowRoomDefaultName(){const meta=cloudUser?.user_metadata||{};return flowRoomDisplayName||meta.full_name||meta.name||(cloudUser?.email?cloudUser.email.split('@')[0]:'Student')}
@@ -8592,7 +8594,153 @@ function flowRoomRefreshPresenceUi(){const roster=document.getElementById('flowR
 function flowRoomSyncMyPresence(force=false){
  if(!flowRoomChannel||!cloudUser?.id)return Promise.resolve(false);
  const now=Date.now();if(!force&&now-flowRoomPresenceLastSentAt<12000)return Promise.resolve(false);
+
  return flowRoomChannel.track(flowRoomMyPresence()).then(()=>{flowRoomPresenceLastSentAt=now;return true}).catch(error=>{console.warn('Shared Flow presence update failed',error);return false});
+}
+function flowRoomScreenPeerKey(ownerId,peerId){return String(ownerId)+'>'+String(peerId)}
+function flowRoomScreenPeerClose(ownerId,peerId){
+ const key=flowRoomScreenPeerKey(ownerId,peerId),pc=flowRoomScreenPeers.get(key);
+ if(pc){pc.onicecandidate=null;pc.ontrack=null;pc.onconnectionstatechange=null;try{pc.close()}catch(e){}flowRoomScreenPeers.delete(key)}
+ flowRoomScreenPendingIce.delete(key);
+ if(ownerId!==cloudUser?.id)flowRoomScreenRemoteStreams.delete(ownerId);
+}
+function flowRoomScreenAttachVideos(){
+ document.querySelectorAll('[data-flow-room-screen-video]').forEach(video=>{
+  const owner=video.dataset.flowRoomScreenVideo,stream=owner===cloudUser?.id?flowRoomScreenStream:flowRoomScreenRemoteStreams.get(owner)||null;
+  if(video.srcObject!==stream)video.srcObject=stream;
+  const placeholder=video.parentElement?.querySelector('.flow-room-screen-video-placeholder');
+  if(placeholder)placeholder.style.display=stream?'none':'grid';
+  if(stream&&video.paused)video.play().catch(()=>{});
+ });
+}
+function flowRoomScreenRender(){
+ if(proView==='focus'&&flowRoomViewMode==='shared'&&document.getElementById('page-merged')?.classList.contains('active'))flowRoomRenderIfVisible(true);
+}
+function flowRoomScreenMarkup(){
+ const active=flowRoomScreenSharers.filter(x=>x?.user_id),mine=active.some(x=>x.user_id===cloudUser?.id);
+ const running=state.activeSession?.status==='running'&&!(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()),count=active.length;
+ const cards=active.map(share=>{
+  const self=share.user_id===cloudUser?.id,id=String(share.user_id).replace(/[^a-z0-9_-]/gi,''),name=share.display_name||flowRoomMessageName(share.user_id);
+  return '<article class="flow-room-screen-card '+(self?'is-own':'')+'"><div class="flow-room-screen-card-head"><div><strong>'+escapeHtml(name)+(self?' · YOU':'')+'</strong><small>'+(self?'YOUR ENTIRE SCREEN':'LIVE DESKTOP SHARE')+'</small></div><span class="flow-room-screen-live"><i></i> LIVE</span></div><div class="flow-room-screen-video-wrap"><video autoplay playsinline muted data-flow-room-screen-video="'+escapeHtml(id)+'"></video><span class="flow-room-screen-video-placeholder">Connecting to screen…</span></div>'+(self?'<div class="flow-room-screen-card-foot"><span>Selected screen only · audio off</span><button type="button" data-flow-room-action="stop-screen-share">STOP SHARING</button></div>':'<div class="flow-room-screen-card-foot"><span>Shared live by '+escapeHtml(name)+'</span><span>VIDEO ONLY</span></div>')+'</article>';
+ }).join('');
+ let action='';
+ if(mine)action='<button type="button" class="flow-room-screen-primary" data-flow-room-action="stop-screen-share">STOP SHARING</button>';
+ else if(running)action='<button type="button" class="flow-room-screen-primary" data-flow-room-action="share-screen" '+(count>=2||flowRoomScreenBusy?'disabled':'')+'>'+(flowRoomScreenBusy?'OPENING SCREEN PICKER…':count>=2?'2 SHARES IN USE':'SHARE MY SCREEN ↗')+'</button>';
+ else action='<span class="flow-room-screen-locked">START FLOW TO SHARE</span>';
+ return '<section class="flow-room-screen-share-panel"><div class="flow-room-screen-heading"><div><span class="flow-room-screen-eyebrow">LIVE DESKTOP WINDOWS</span><strong>Study screens</strong><small>Up to two people can share their entire screen at once. Video only; no system audio.</small></div><div class="flow-room-screen-heading-actions"><span class="flow-room-screen-count">'+count+' / 2 SHARING</span>'+action+'</div></div>'+(cards?'<div class="flow-room-screen-grid">'+cards+'</div>':'<div class="flow-room-screen-empty"><span class="flow-room-screen-empty-icon">▣</span><div><strong>No screens shared yet</strong><small>Start Flow to share automatically, or use SHARE MY SCREEN while your timer is running. Choose “Entire Screen” in the browser picker.</small></div></div>')+'<div class="flow-room-screen-status" id="flowRoomScreenStatus">'+escapeHtml(flowRoomScreenStatus)+'</div></section>';
+}
+function flowRoomScreenSetStatus(message){
+ flowRoomScreenStatus=String(message||'');const el=document.getElementById('flowRoomScreenStatus');if(el)el.textContent=flowRoomScreenStatus;
+}
+async function flowRoomScreenBroadcast(payload){
+ if(!flowRoomChannel||!flowRoomCurrent||!cloudUser?.id)return;
+ try{await flowRoomChannel.send({type:'broadcast',event:'screen-control',payload:{...payload,roomId:flowRoomCurrent.id,from:cloudUser.id}})}catch(error){console.warn('Screen-share room update failed',error)}
+}
+async function flowRoomScreenSignal(to,ownerId,kind,extra={}){
+ if(!flowRoomChannel||!cloudUser?.id||!to)return;
+ await flowRoomChannel.send({type:'broadcast',event:'screen-signal',payload:{roomId:flowRoomCurrent?.id,from:cloudUser.id,to,ownerId,kind,...extra}});
+}
+async function flowRoomScreenRefreshShares(render=true){
+ if(!flowRoomCurrent||!cloudClient)return [];
+ const cutoff=new Date(Date.now()-120000).toISOString();
+ const {data,error}=await cloudClient.from('flow_room_screen_shares').select('room_id,user_id,display_name,started_at,heartbeat_at').eq('room_id',flowRoomCurrent.id).gt('heartbeat_at',cutoff).order('started_at',{ascending:true});
+ if(error)throw error;flowRoomScreenSharers=data||[];if(render)flowRoomScreenRender();return flowRoomScreenSharers;
+}
+async function flowRoomScreenFlushIce(key,pc){
+ const pending=flowRoomScreenPendingIce.get(key)||[];flowRoomScreenPendingIce.delete(key);
+ for(const candidate of pending){try{await pc.addIceCandidate(candidate)}catch(error){console.warn('Could not add a screen-share ICE candidate',error)}}
+}
+function flowRoomScreenMakePeer(ownerId,peerId){
+ const key=flowRoomScreenPeerKey(ownerId,peerId);let pc=flowRoomScreenPeers.get(key);if(pc)return pc;
+ pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});flowRoomScreenPeers.set(key,pc);
+ pc.onicecandidate=event=>{if(event.candidate)flowRoomScreenSignal(peerId,ownerId,'ice',{candidate:event.candidate.toJSON()}).catch(()=>{})};
+ pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))flowRoomScreenPeerClose(ownerId,peerId)};
+ if(ownerId===cloudUser?.id&&flowRoomScreenStream){
+  flowRoomScreenStream.getTracks().forEach(track=>{
+   const sender=pc.addTrack(track,flowRoomScreenStream);
+   try{const params=sender.getParameters();params.encodings=params.encodings||[{}];params.encodings[0].maxBitrate=700000;sender.setParameters(params).catch(()=>{})}catch(e){}
+  });
+ }else{
+  pc.ontrack=event=>{
+   const stream=event.streams?.[0]||new MediaStream([event.track]);flowRoomScreenRemoteStreams.set(ownerId,stream);flowRoomScreenAttachVideos();
+   flowRoomScreenSetStatus('Receiving '+flowRoomMessageName(ownerId)+'’s shared screen.');
+  };
+ }
+ return pc;
+}
+async function flowRoomScreenConnectViewers(){
+ if(!flowRoomScreenStream||!flowRoomCurrent||!cloudUser?.id)return;
+ const viewers=flowRoomOnline().filter(p=>p.user_id&&p.user_id!==cloudUser.id);
+ for(const viewer of viewers){
+  const key=flowRoomScreenPeerKey(cloudUser.id,viewer.user_id);if(flowRoomScreenPeers.has(key))continue;
+  try{const pc=flowRoomScreenMakePeer(cloudUser.id,viewer.user_id),offer=await pc.createOffer();await pc.setLocalDescription(offer);await flowRoomScreenSignal(viewer.user_id,cloudUser.id,'offer',{description:pc.localDescription.toJSON()})}
+  catch(error){console.warn('Could not start a screen-share connection',error);flowRoomScreenPeerClose(cloudUser.id,viewer.user_id)}
+ }
+}
+async function flowRoomScreenHandleSignal(message){
+ if(!message||message.roomId!==flowRoomCurrent?.id||message.to!==cloudUser?.id||!message.from||message.from===cloudUser.id)return;
+ const ownerId=String(message.ownerId||''),from=String(message.from),kind=message.kind;
+ if(!ownerId||!flowRoomMembers.some(m=>m.user_id===from))return;
+ if(kind==='offer'){
+  if(ownerId!==from||!flowRoomScreenSharers.some(s=>s.user_id===ownerId))return;
+  const pc=flowRoomScreenMakePeer(ownerId,cloudUser.id);await pc.setRemoteDescription(message.description);
+  await flowRoomScreenFlushIce(flowRoomScreenPeerKey(ownerId,cloudUser.id),pc);
+  const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+  await flowRoomScreenSignal(from,ownerId,'answer',{description:pc.localDescription.toJSON()});return;
+ }
+ const key=ownerId===cloudUser.id?flowRoomScreenPeerKey(ownerId,from):flowRoomScreenPeerKey(ownerId,cloudUser.id),pc=flowRoomScreenPeers.get(key);if(!pc)return;
+ if(kind==='answer'&&ownerId===cloudUser.id){await pc.setRemoteDescription(message.description);await flowRoomScreenFlushIce(key,pc)}
+ else if(kind==='ice'&&message.candidate){
+  if(pc.remoteDescription){try{await pc.addIceCandidate(message.candidate)}catch(error){console.warn('Could not add a screen-share ICE candidate',error)}}
+  else{const list=flowRoomScreenPendingIce.get(key)||[];list.push(message.candidate);flowRoomScreenPendingIce.set(key,list)}
+ }
+}
+async function flowRoomScreenStartShare(){
+ if(flowRoomScreenStream)return true;
+ if(!flowRoomCurrent||!flowRoomChannel||!cloudUser?.id)throw new Error('Open a shared study room before sharing your screen.');
+ if(state.activeSession?.status!=='running'||(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()))throw new Error('Start or resume your Flow timer before sharing.');
+ if(!navigator.mediaDevices?.getDisplayMedia)throw new Error('This browser does not support screen sharing. Open the room in Brave or Chrome.');
+ // getDisplayMedia must be called before awaited network work to preserve the browser's user gesture.
+ const capturePromise=navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1600},height:{ideal:900},frameRate:{ideal:15,max:15}},audio:false,preferCurrentTab:false,selfBrowserSurface:'exclude',monitorTypeSurfaces:'include',systemAudio:'exclude'});
+ flowRoomScreenBusy=true;flowRoomScreenSetStatus('Choose “Entire Screen” in the browser picker.');flowRoomScreenRender();let stream=null,claimed=false;
+ try{
+  stream=await capturePromise;
+  const {data,error}=await cloudClient.rpc('claim_flow_room_screen_share',{p_room_id:flowRoomCurrent.id,p_display_name:flowRoomDefaultName()});if(error)throw error;
+  if(!data?.ok){flowRoomScreenSharers=data?.sharers||[];throw new Error('Two people are already sharing in this room. Stop one share before starting yours.')}
+  claimed=true;flowRoomScreenStream=stream;flowRoomScreenSharers=data.sharers||[];
+  const track=stream.getVideoTracks()[0];
+  if(track)track.addEventListener('ended',()=>{if(flowRoomScreenStream===stream)flowRoomScreenStopShare('Screen sharing ended from the browser').catch(()=>{})},{once:true});
+  flowRoomScreenHeartbeat=setInterval(async()=>{
+   if(!flowRoomScreenStream||!flowRoomCurrent)return;
+   try{const result=await cloudClient.rpc('claim_flow_room_screen_share',{p_room_id:flowRoomCurrent.id,p_display_name:flowRoomDefaultName()});if(result.error)throw result.error;if(result.data?.ok)flowRoomScreenSharers=result.data.sharers||[]}
+   catch(error){flowRoomScreenSetStatus('Screen-share connection is reconnecting…');console.warn('Screen-share heartbeat failed',error)}
+  },15000);
+  await flowRoomScreenBroadcast({action:'started'});flowRoomScreenSetStatus('Your entire-screen video is live in this room.');flowRoomScreenRender();await flowRoomScreenConnectViewers();return true;
+ }catch(error){
+  if(stream)stream.getTracks().forEach(track=>{try{track.stop()}catch(e){}});
+  if(claimed&&flowRoomCurrent)try{await cloudClient.rpc('release_flow_room_screen_share',{p_room_id:flowRoomCurrent.id})}catch(e){}
+  if(error?.name==='NotAllowedError'||error?.name==='AbortError'){flowRoomScreenSetStatus('Screen selection cancelled. Your Flow timer is still running.');return false}
+  flowRoomScreenSetStatus(error.message||'Could not start screen sharing.');throw error;
+ }finally{flowRoomScreenBusy=false;flowRoomScreenRender()}
+}
+async function flowRoomScreenStopShare(reason='Screen sharing stopped'){
+ const stream=flowRoomScreenStream,roomId=flowRoomCurrent?.id,userId=cloudUser?.id;
+ if(!stream&&!flowRoomScreenSharers.some(s=>s.user_id===userId))return false;
+ flowRoomScreenStream=null;if(flowRoomScreenHeartbeat){clearInterval(flowRoomScreenHeartbeat);flowRoomScreenHeartbeat=null}
+ if(stream)stream.getTracks().forEach(track=>{try{track.stop()}catch(e){}});
+ for(const key of [...flowRoomScreenPeers.keys()])if(key.startsWith(String(userId)+'>'))flowRoomScreenPeerClose(userId,key.slice(String(userId).length+1));
+ if(roomId&&userId&&cloudClient){try{await cloudClient.rpc('release_flow_room_screen_share',{p_room_id:roomId})}catch(error){console.warn('Could not release the screen-share slot',error)}}
+ flowRoomScreenSharers=flowRoomScreenSharers.filter(s=>s.user_id!==userId);
+ await flowRoomScreenBroadcast({action:'stopped',userId});flowRoomScreenSetStatus(reason);flowRoomScreenRender();return true;
+}
+async function flowRoomScreenHandleControl(message){
+ if(!message||message.roomId!==flowRoomCurrent?.id||message.from===cloudUser?.id)return;
+ if(message.action==='stopped'&&message.userId){
+  flowRoomScreenPeerClose(message.userId,cloudUser.id);flowRoomScreenRemoteStreams.delete(message.userId);
+  await flowRoomScreenRefreshShares(false);flowRoomScreenSetStatus(flowRoomMessageName(message.userId)+' stopped sharing.');flowRoomScreenRender();
+ }else if(message.action==='started'){
+  await flowRoomScreenRefreshShares(false);flowRoomScreenRender();if(flowRoomScreenStream)await flowRoomScreenConnectViewers();
+ }
 }
 function flowRoomMyTimerMarkup(){
  const session=state.activeSession,running=session?.status==='running',paused=session?.status==='paused',breakActive=!!(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()),stopped=!session&&!breakActive&&flowRoomStoppedAt>0;
