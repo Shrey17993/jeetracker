@@ -6999,8 +6999,7 @@ document.getElementById('timerToggle').addEventListener('click',()=>{if(state.ac
 document.getElementById('timerPause').addEventListener('click',()=>{if(state.activeSession?.status==='paused')resumeTimer();else pauseTimer()});
 document.querySelectorAll('[data-flow-break]').forEach(b=>b.addEventListener('click',()=>startFlowBreak(Number(b.dataset.flowBreak))));
 document.getElementById('cancelFlowBreak').addEventListener('click',cancelFlowBreak);
-accountabilityInterval=setInterval(accountabilityTick,15000);
-accountabilityTick();
+if(typeof accountabilityTick==='function'){accountabilityInterval=setInterval(accountabilityTick,15000);accountabilityTick();}
 document.getElementById('manualTimeForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),m=Number(f.get('minutes'));if(!m||m<1)return;const logDate=String(f.get('date')||state.flowLogDate||todayKey());state.flowLogDate=logDate;state.logs.push({id:uid(),date:logDate,subject:f.get('subject'),label:String(f.get('note')||'Manual study block').trim(),seconds:m*60,startedAt:Date.now(),manual:true});save();e.target.reset();renderFlow();renderToday();toast('Manual time added.')});document.getElementById('goalHours').addEventListener('change',e=>{state.goalHours=Math.max(1,Math.min(16,Number(e.target.value)||7.5));state.preferences.dailyGoalHours=state.goalHours;save();renderFlow();renderToday();if(typeof renderSettings==='function')renderSettings()});
 // Syllabus search
 document.getElementById('chapterSearch').addEventListener('input',renderSyllabus);
