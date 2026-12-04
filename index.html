@@ -6650,8 +6650,9 @@ function chapterCoverage(subject,name){
 }
 
 function renderSyllabus(){
+ ensureJeeMainSyllabusMigration();
  const search=(document.getElementById('chapterSearch')?.value||'').trim().toLowerCase();
- const subjectNames=['Chemistry','Maths'];
+ const subjectNames=['Physics','Chemistry','Maths'];
  const all=subjectNames.flatMap(subject=>{
   const fields=syllabusFields(subject);
   return chapters[subject].flatMap((name,index)=>fields.map(f=>({key:syllabusKey(subject,index,f.key)})));
@@ -6685,7 +6686,7 @@ function renderSyllabus(){
    const countDone=rows.reduce((n,row)=>n+fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length,0);
    const countTotal=rows.length*fields.length;
    let card=`<section class="syllabus-group-card"><div class="syllabus-group-heading"><div><span class="syllabus-group-kicker">${subject.toUpperCase()}</span><h3>${group.title}</h3></div><span class="syllabus-group-progress">${countDone}/${countTotal}</span></div><div class="syllabus-grid">${header}${body}</div></section>`;
-   if(subject==='Chemistry'&&group.title==='Inorganic Chemistry'&&!search){
+   if(subject==='Chemistry'&&group.title.startsWith('JEE MAIN 2027')&&!search){
     const relevantDone=inorganicMostRelevant.filter((_,i)=>state.syllabus[`Chemistry-mostRelevant-${i}`]).length;
     card+=`<section class="most-relevant-panel"><div class="most-relevant-head"><div><span class="relevant-kicker">INORGANIC · PRIORITY RECALL</span><h3>Most Relevant</h3><p>High-value NCERT facts, trends and recurring concepts to keep active.</p></div><span class="relevant-progress">${relevantDone}/${inorganicMostRelevant.length}</span></div><div class="relevant-list">${inorganicMostRelevant.map((item,i)=>{const key=`Chemistry-mostRelevant-${i}`,checked=!!state.syllabus[key];return `<label class="relevant-item ${checked?'checked':''}"><input type="checkbox" data-syllabus="${key}" ${checked?'checked':''}><span class="relevant-check">${checked?'✓':''}</span><span>${escapeHtml(item)}</span></label>`}).join('')}</div></section>`;
    }
@@ -7952,7 +7953,8 @@ function proRenderRoadmap(){
  return out;
 }
 function proRenderSyllabus(){
- const subjects=['Chemistry','Maths'],allKeys=[];
+ ensureJeeMainSyllabusMigration();
+ const subjects=['Physics','Chemistry','Maths'],allKeys=[];
  subjects.forEach(subject=>{const fields=syllabusFields(subject);chapters[subject].forEach((_,i)=>fields.forEach(f=>allKeys.push(syllabusKey(subject,i,f.key))));if(subject==='Chemistry')inorganicMostRelevant.forEach((_,i)=>allKeys.push('Chemistry-mostRelevant-'+i))});
  const done=allKeys.filter(k=>!!state.syllabus[k]).length,pct=allKeys.length?Math.round(done/allKeys.length*100):0;
  let out=proRenderHead('SYLLABUS COMMAND · THEORY, PYQS, NCERT','Syllabus','Track chapter readiness across theory, must-do PYQs and NCERT. These checks use your existing syllabus progress, not a duplicate checklist.','<div class="pro-date-chip">'+done+' / '+allKeys.length+' CHECKS</div>');
