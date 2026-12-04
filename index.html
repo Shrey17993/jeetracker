@@ -7611,29 +7611,18 @@ function chooseGlobalSearch(index){const item=globalSearchItems[index];if(!item)
 }
 document.getElementById('globalSearchTrigger').addEventListener('click',openGlobalSearch);document.getElementById('closeGlobalSearch').addEventListener('click',()=>globalSearchDialog.close());globalSearchInput.addEventListener('input',()=>renderGlobalSearch(globalSearchInput.value));globalSearchResults.addEventListener('click',e=>{const recent=e.target.closest('[data-search-recent]');if(recent){globalSearchInput.value=recent.dataset.searchRecent;renderGlobalSearch(globalSearchInput.value);globalSearchInput.focus();return}const b=e.target.closest('[data-global-search-index]');if(b)chooseGlobalSearch(Number(b.dataset.globalSearchIndex))});globalSearchInput.addEventListener('keydown',e=>{if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;e.preventDefault();const buttons=[...globalSearchResults.querySelectorAll('[data-global-search-index]')];if(!buttons.length)return;if(e.key==='ArrowDown')globalSearchActive=(globalSearchActive+1)%buttons.length;if(e.key==='ArrowUp')globalSearchActive=(globalSearchActive-1+buttons.length)%buttons.length;if(e.key==='Enter'){chooseGlobalSearch(globalSearchActive);return}buttons.forEach((b,i)=>b.classList.toggle('active',i===globalSearchActive));buttons[globalSearchActive].scrollIntoView({block:'nearest'})});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openGlobalSearch();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='0'){e.preventDefault();state.selectedDate=todayKey();save();page('today');renderToday()}});
 
-// Keep a running session visible if the app is re-opened.
-recoverAbandonedSession();
-if(state.activeSession?.status==='running')ensureTimerInterval();
+// Initialize the active application without invoking retired Classic renderers.
+// The visible Today page remains its existing Classic markup; the six merged
+// workspaces are rendered on demand by renderProMode().
 applyPreferences();
-ensureDayRollover(false);
-renderToday();
-if(typeof renderSettings==='function')renderSettings();
-// The visible Today workspace is ready immediately. Hydrate dormant Classic
-// pages during idle time so their fallback views remain fully usable without
-// competing with the first paint.
-const hydrateDormantClassicPages=()=>{
- renderRoadmap();renderCalendar();renderFlow();renderSyllabus();renderChallenge();
-};
-if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(hydrateDormantClassicPages,{timeout:1800});
-else setTimeout(hydrateDormantClassicPages,320);
 updateSaveIndicator();
 initCloudSync().then(()=>{if(flowRoomViewMode==='shared')flowRoomRefreshLobby().catch(()=>{})});
 cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),30000);
 backgroundPushStatusInterval=setInterval(()=>{if(cloudUser&&cloudReady)refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(()=>{})},60000);
 // Persist again when the page is backgrounded or closed; edits are also saved immediately in save().
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady){markCloudDirty();syncCloudNow({automatic:true})}}else{ensureDayRollover();if(state.activeSession?.status==='running')checkFlowSleepGap();accountabilityTick();if(state.activeSession?.status==='running')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge)renderFlow()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady){markCloudDirty();syncCloudNow({automatic:true})}}else{if(typeof ensureDayRollover==='function')ensureDayRollover();if(state.activeSession?.status==='running'&&typeof checkFlowSleepGap==='function')checkFlowSleepGap();if(typeof accountabilityTick==='function')accountabilityTick();if(state.activeSession?.status==='running'&&typeof checkTaskTimeBudget==='function')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge&&typeof renderFlow==='function')renderFlow()}});
 window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})});
-window.addEventListener('pageshow',()=>{ensureDayRollover();if(state.activeSession?.status==='running')checkFlowSleepGap()});
+window.addEventListener('pageshow',()=>{if(typeof ensureDayRollover==='function')ensureDayRollover();if(state.activeSession?.status==='running'&&typeof checkFlowSleepGap==='function')checkFlowSleepGap()});
 
 
 /* Shared advanced page renderers inside the Classic workspace. */
