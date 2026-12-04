@@ -7018,7 +7018,7 @@ document.getElementById('deleteLogFromEditor').addEventListener('click',()=>{if(
 
 // Personalisation and data portability.
 if(typeof saveSettingsFromForm==='function')document.getElementById('saveSettings').addEventListener('click',saveSettingsFromForm);
-document.getElementById('resetPreferences').addEventListener('click',resetPreferencesOnly);
+if(typeof resetPreferencesOnly==='function')document.getElementById('resetPreferences').addEventListener('click',resetPreferencesOnly);
 document.getElementById('exportBackup').addEventListener('click',exportBackup);
 document.getElementById('importBackupButton').addEventListener('click',()=>document.getElementById('importBackupFile').click());
 document.getElementById('importBackupFile').addEventListener('change',async e=>{const file=e.target.files?.[0];await importBackupFile(file);e.target.value=''});
