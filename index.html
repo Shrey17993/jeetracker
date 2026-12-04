@@ -9352,5 +9352,109 @@ setInterval(()=>{
   window.addEventListener('scroll',syncHeaderState,{passive:true});
 })();
 </script>
+
+<style id="shared-flow-lounge-redesign">
+/* Shared Flow becomes a warm, quiet study lounge. */
+#mergedClassicPages .flow-room-layout{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(340px,390px)!important;align-items:start!important;gap:16px!important;width:100%;min-width:0;min-height:0!important;overflow:visible!important;background:transparent;box-shadow:none!important}
+#mergedClassicPages .flow-room-stage{min-width:0;min-height:0!important;display:flex;flex-direction:column;overflow:visible!important;border:1px solid rgba(213,177,135,.17);border-radius:22px;background:radial-gradient(560px 250px at 7% 0%,rgba(192,139,77,.12),transparent 72%),linear-gradient(155deg,#26201b,#13181d 58%,#0f1317);box-shadow:0 20px 52px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,239,219,.035)}
+#mergedClassicPages .flow-room-stage-top{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:64px;padding:12px 19px;border-bottom:1px solid rgba(213,177,135,.12);border-radius:22px 22px 0 0;background:rgba(12,16,19,.42)}
+#mergedClassicPages .flow-room-stage-presence{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+#mergedClassicPages .flow-room-live{color:#d8b987;font-size:9px;letter-spacing:1.2px}
+#mergedClassicPages .flow-room-roster-meta{color:#9d9a92;font-size:9px;letter-spacing:.6px}
+#mergedClassicPages .flow-room-stage-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+#mergedClassicPages .flow-room-stage-actions button{min-height:34px;padding:7px 10px;border:1px solid rgba(208,178,145,.16);border-radius:9px;background:rgba(255,255,255,.025);color:#c5b8a6;font:800 8px ui-monospace,monospace;letter-spacing:.65px}
+#mergedClassicPages .flow-room-stage-actions button:hover{border-color:rgba(220,177,119,.42);background:rgba(220,177,119,.07);color:#f0d4ad}
+#mergedClassicPages .flow-room-stage-main{display:grid;gap:16px;flex:0 0 auto!important;min-height:0!important;padding:clamp(16px,2.1vw,28px);overflow:visible!important}
+#mergedClassicPages .flow-room-room-intro{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:22px;min-width:0;overflow:hidden;padding:clamp(22px,2.6vw,34px);border:1px solid rgba(216,179,137,.2);border-radius:19px;background:radial-gradient(360px 210px at 92% 7%,rgba(225,172,104,.16),transparent 72%),linear-gradient(135deg,rgba(63,48,35,.72),rgba(27,32,35,.96) 58%,rgba(20,27,31,.98));box-shadow:inset 0 1px 0 rgba(255,239,219,.04)}
+#mergedClassicPages .flow-room-room-copy{position:relative;z-index:1;min-width:0}
+#mergedClassicPages .flow-room-kicker{color:#c5a47c;font-size:8px;letter-spacing:1.5px}
+#mergedClassicPages .flow-room-room-copy h2{margin:11px 0 8px;color:#f4e8d8;font:600 clamp(27px,3.2vw,39px)/1.08 Georgia,serif;letter-spacing:-.8px}
+#mergedClassicPages .flow-room-room-copy p{max-width:620px;margin:0;color:#b7b0a7;font-size:12px;line-height:1.7}
+#mergedClassicPages .flow-room-room-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:17px}
+#mergedClassicPages .flow-room-room-tags span{padding:6px 9px;border:1px solid rgba(222,190,151,.18);border-radius:999px;background:rgba(12,16,18,.25);color:#c9b79e;font:800 8px ui-monospace,monospace;letter-spacing:.75px}
+#mergedClassicPages .flow-room-room-counts{display:grid;grid-template-columns:repeat(2,minmax(86px,1fr));gap:8px;flex:0 0 206px;align-self:stretch}
+#mergedClassicPages .flow-room-room-count{display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:88px;padding:12px;border:1px solid rgba(224,191,153,.16);border-radius:14px;background:rgba(10,14,17,.36);backdrop-filter:none!important}
+#mergedClassicPages .flow-room-room-count.primary{border-color:rgba(221,173,111,.34);background:rgba(163,112,57,.12)}
+#mergedClassicPages .flow-room-room-count strong{color:#f0d3a8;font:600 30px/1 Georgia,serif}
+#mergedClassicPages .flow-room-room-count span{margin-top:8px;color:#a99d8c;font:800 8px ui-monospace,monospace;letter-spacing:.8px}
+#mergedClassicPages .flow-room-focus-pulse{display:flex;align-items:center;justify-content:space-between;gap:15px;min-height:62px;padding:12px 17px;border:1px solid rgba(210,182,149,.12);border-radius:14px;background:linear-gradient(100deg,rgba(41,45,43,.78),rgba(25,30,32,.78))}
+#mergedClassicPages .flow-room-focus-pulse-copy{display:grid;gap:4px}
+#mergedClassicPages .flow-room-focus-pulse-copy>span{color:#bca27f;font:800 8px ui-monospace,monospace;letter-spacing:1.15px}
+#mergedClassicPages .flow-room-focus-pulse-copy>strong{color:#d7d2c8;font:700 10px ui-monospace,monospace;letter-spacing:.6px}
+#mergedClassicPages .flow-room-pulse-avatar{border:2px solid #202622;background:linear-gradient(135deg,#9c7953,#514a3f);color:#fff1dd}
+#mergedClassicPages .flow-room-pulse-more{background:#3a332a;color:#e3c49a}
+#mergedClassicPages .flow-room-roster-block{padding:17px;border:1px solid rgba(210,182,149,.14);border-radius:17px;background:rgba(12,17,20,.44);backdrop-filter:none!important}
+#mergedClassicPages .flow-room-roster-heading{align-items:center;margin-bottom:13px}
+#mergedClassicPages .flow-room-roster-heading strong{color:#e6d5bd;font:800 9px ui-monospace,monospace;letter-spacing:1.2px}
+#mergedClassicPages .flow-room-roster-heading small{margin-top:4px;color:#928f87;font-size:10px}
+#mergedClassicPages .flow-room-roster-heading>span{color:#ba9d77;font:800 8px ui-monospace,monospace;letter-spacing:.8px}
+#mergedClassicPages .flow-room-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));align-items:stretch;gap:10px}
+#mergedClassicPages .flow-room-member-card.station{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:184px;padding:15px;border:1px solid rgba(217,187,153,.14);border-radius:15px;background:linear-gradient(145deg,rgba(55,48,40,.66),rgba(25,31,34,.96));box-shadow:inset 0 1px 0 rgba(255,246,231,.035);transition:border-color .18s,transform .18s}
+#mergedClassicPages .flow-room-member-card.station:hover{transform:translateY(-2px);border-color:rgba(218,177,124,.34)}
+#mergedClassicPages .flow-room-member-card.station.self{border-color:rgba(220,174,111,.38);background:linear-gradient(145deg,rgba(86,62,37,.42),rgba(27,32,34,.98))}
+#mergedClassicPages .flow-room-member-card.station .flow-room-station-head{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-station-number{color:#a99375;font:800 8px ui-monospace,monospace;letter-spacing:1.1px}
+#mergedClassicPages .flow-room-member-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0}
+#mergedClassicPages .flow-room-member-card.station .flow-room-member-state{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:999px;font:800 8px ui-monospace,monospace;letter-spacing:.55px}
+#mergedClassicPages .flow-room-member-state i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor;opacity:.9}
+#mergedClassicPages .flow-room-member-card.station .flow-room-station-person{display:flex;align-items:center;gap:12px;margin:16px 0 15px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-avatar{width:46px;height:46px;flex:0 0 46px;border:1px solid rgba(220,179,127,.27);border-radius:15px;background:linear-gradient(145deg,#886847,#423d34);color:#fff1df;font:700 14px Georgia,serif}
+#mergedClassicPages .flow-room-member-card.station .flow-room-member-name{color:#eee2d0;font-size:13px;font-weight:750}
+#mergedClassicPages .flow-room-member-card.station .flow-room-member-name em{color:#d8b47e;font-size:8px;letter-spacing:.8px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-member-subject{color:#aaa398;font-size:10px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-member-intent{margin-top:4px;color:#c5a47c;font-size:10px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-station-clock{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-top:auto;padding-top:11px;border-top:1px solid rgba(223,196,163,.1)}
+#mergedClassicPages .flow-room-member-card.station .flow-room-station-clock span{color:#968d80;font:800 7px ui-monospace,monospace;letter-spacing:.8px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-station-clock small{display:block;margin-top:4px;color:#b8ad9f;font-size:9px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-station-clock>strong{color:#e4c394;font:600 17px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#mergedClassicPages .flow-room-member-remove{border:1px solid rgba(222,129,111,.35);border-radius:999px;padding:5px 8px;background:rgba(112,43,37,.2);color:#e8a49a;font:800 7px ui-monospace,monospace;letter-spacing:.55px;cursor:pointer}
+#mergedClassicPages .flow-room-member-remove:hover{background:rgba(142,61,49,.35);border-color:rgba(234,145,127,.55)}
+#mergedClassicPages .flow-room-member-remove:disabled{opacity:.55;cursor:wait}
+#mergedClassicPages .flow-room-stage-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 19px;border-top:1px solid rgba(212,181,147,.1);border-radius:0 0 22px 22px;background:rgba(10,14,17,.34);color:#96938b;font-size:9px}
+#mergedClassicPages .flow-room-sidebar{position:sticky;top:94px;align-self:start;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(220px,1fr) auto;gap:11px;min-width:0;min-height:0;height:calc(100svh - 112px);max-height:calc(100svh - 112px);overflow:hidden}
+#mergedClassicPages .flow-room-own-timer{min-width:0;padding:18px;border:1px solid rgba(219,178,128,.2);border-radius:19px;background:radial-gradient(300px 150px at 95% 0%,rgba(210,157,88,.12),transparent 75%),linear-gradient(150deg,#29251f,#1a2023 75%);box-shadow:0 14px 34px rgba(0,0,0,.18)}
+#mergedClassicPages .flow-room-widget-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+#mergedClassicPages .flow-room-own-timer .flow-room-widget-head>strong{color:#f0e0c9;font:800 9px ui-monospace,monospace;letter-spacing:1.15px}
+#mergedClassicPages .flow-room-own-timer .flow-room-widget-head>small{color:#aa9a83;font-size:8px}
+#mergedClassicPages .flow-room-my-clock{margin:15px 0 5px;color:#f1d2a3;font:600 clamp(29px,3vw,39px)/1 ui-monospace,monospace;letter-spacing:-1.8px;font-variant-numeric:tabular-nums}
+#mergedClassicPages .flow-room-my-status{color:#b9a98f;font:800 8px ui-monospace,monospace;letter-spacing:.9px}
+#mergedClassicPages .flow-room-my-fields{display:grid;grid-template-columns:1fr;gap:7px;margin-top:13px}
+#mergedClassicPages .flow-room-my-fields select,#mergedClassicPages .flow-room-my-fields input{width:100%;min-width:0;min-height:38px;padding:8px 10px;border:1px solid rgba(217,188,153,.16);border-radius:9px;background:rgba(10,14,17,.42);color:#e8dfd2;font-size:10px}
+#mergedClassicPages .flow-room-my-fields input::placeholder{color:#837d73}
+#mergedClassicPages .flow-room-my-controls{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+#mergedClassicPages .flow-room-my-controls button{flex:1 1 120px;min-height:37px;padding:8px 10px;border-radius:9px;font:800 8px ui-monospace,monospace;letter-spacing:.65px}
+#mergedClassicPages .flow-room-my-controls .primary{border:1px solid #c99b61;background:linear-gradient(135deg,#e0b77e,#c7955e);color:#251b11}
+#mergedClassicPages .flow-room-my-controls .secondary{border:1px solid rgba(218,186,151,.2);background:rgba(255,255,255,.035);color:#d4c4ad}
+#mergedClassicPages .flow-room-my-break-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+#mergedClassicPages .flow-room-my-break-actions button{padding:6px 8px;border:1px solid rgba(217,188,153,.17);border-radius:8px;background:rgba(255,255,255,.025);color:#baab96;font:800 7px ui-monospace,monospace}
+#mergedClassicPages .flow-room-chat{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;overflow:hidden;padding:14px;border:1px solid rgba(215,183,148,.18);border-radius:18px;background:linear-gradient(155deg,#232624,#14191c);box-shadow:0 12px 30px rgba(0,0,0,.17)}
+#mergedClassicPages .flow-room-chat .flow-room-widget-head{flex:0 0 auto;padding-bottom:10px;border-bottom:1px solid rgba(220,190,157,.11)}
+#mergedClassicPages .flow-room-chat .flow-room-widget-head strong{color:#e9d9c3;font:800 9px ui-monospace,monospace;letter-spacing:1.1px}
+#mergedClassicPages .flow-room-chat .flow-room-widget-head small{display:block;margin-top:3px;color:#938f85;font-size:8px}
+#mergedClassicPages .flow-room-chat-live{color:#9dc5a5;font:800 8px ui-monospace,monospace;letter-spacing:.6px}
+#mergedClassicPages .flow-room-chat-messages{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(198,167,126,.38) transparent;padding:10px 3px 9px}
+#mergedClassicPages .flow-room-chat-line{max-width:94%;padding:9px 11px;border:1px solid rgba(217,188,153,.1);border-radius:12px 12px 12px 4px;background:rgba(255,255,255,.035)}
+#mergedClassicPages .flow-room-chat-line.mine{border-color:rgba(214,171,110,.18);background:rgba(181,131,67,.11)}
+#mergedClassicPages .flow-room-chat-line p{color:#ddd4c7;font-size:10px;line-height:1.55}
+#mergedClassicPages .flow-room-chat-author strong{color:#d5b68d;font-size:9px}
+#mergedClassicPages .flow-room-chat-author time{color:#89877f;font-size:8px}
+#mergedClassicPages .flow-room-chat-quick{display:flex;flex-wrap:wrap;gap:5px;padding:2px 0 9px;flex:0 0 auto}
+#mergedClassicPages .flow-room-chat-quick button{flex:1 1 calc(50% - 5px);min-width:0;min-height:27px;padding:5px 7px;border:1px solid rgba(214,180,138,.15);border-radius:8px;background:rgba(255,255,255,.025);color:#c8b69c;font:800 7px ui-monospace,monospace;letter-spacing:.45px}
+#mergedClassicPages .flow-room-chat-quick button:hover{border-color:rgba(221,179,119,.38);background:rgba(206,156,90,.08);color:#f0d6b2}
+#mergedClassicPages .flow-room-chat-compose{display:flex;gap:7px;flex:0 0 auto;margin-top:auto}
+#mergedClassicPages .flow-room-chat-compose input{min-width:0;min-height:39px;height:39px;padding:8px 10px;border:1px solid rgba(213,184,151,.17);border-radius:9px;background:rgba(8,12,15,.42);color:#eee2d1;font-size:10px}
+#mergedClassicPages .flow-room-chat-compose button{min-width:58px;padding:7px 8px;border:1px solid #c89a62;border-radius:9px;background:linear-gradient(135deg,#e0b77e,#c7955e);color:#261b10;font:800 8px ui-monospace,monospace}
+#mergedClassicPages .flow-room-status-line{padding:8px 10px;border:1px solid rgba(212,182,147,.1);border-radius:9px;background:rgba(12,16,18,.35);color:#9d998e;font-size:8px}
+#mergedClassicPages .flow-room-empty-chat{display:grid;place-items:center;gap:4px;min-height:100px;padding:12px;text-align:center}
+#mergedClassicPages .flow-room-empty-chat strong{color:#dfd1bd;font-size:11px}
+#mergedClassicPages .flow-room-empty-chat small{max-width:200px;color:#9c958a;font-size:9px;line-height:1.5}
+#mergedClassicPages .flow-room-empty-mark{color:#d4b283;font-size:16px}
+#mergedClassicPages .flow-room-stage-main,#mergedClassicPages .flow-room-chat-messages{scroll-behavior:auto!important;overscroll-behavior:contain}
+@media(min-width:1101px){#page-merged:not(:fullscreen):not(.flow-room-fullscreen-fallback) .flow-room-stage-main{overflow:visible!important;flex:0 0 auto!important}#page-merged:not(:fullscreen):not(.flow-room-fullscreen-fallback) .flow-room-sidebar{position:sticky!important;top:94px!important;height:calc(100svh - 112px)!important;max-height:calc(100svh - 112px)!important}#page-merged:not(:fullscreen):not(.flow-room-fullscreen-fallback) .flow-room-layout{grid-template-columns:minmax(0,1fr) minmax(340px,390px)!important;min-height:0!important}}
+@media(max-width:1100px){#mergedClassicPages .flow-room-layout{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}#mergedClassicPages .flow-room-stage{min-height:0!important;overflow:visible!important}#mergedClassicPages .flow-room-sidebar{position:static!important;height:auto!important;max-height:none!important;grid-template-rows:auto auto auto!important;overflow:visible!important}#mergedClassicPages .flow-room-chat{height:390px;min-height:330px}#mergedClassicPages .flow-room-chat-messages{max-height:none}}
+@media(max-width:760px){#mergedClassicPages .flow-room-stage-top{align-items:flex-start;flex-direction:column;padding:13px}#mergedClassicPages .flow-room-stage-actions{width:100%;justify-content:flex-start}#mergedClassicPages .flow-room-stage-main{padding:14px 11px}#mergedClassicPages .flow-room-room-intro{align-items:flex-start;flex-direction:column;padding:19px 16px}#mergedClassicPages .flow-room-room-counts{width:100%;flex:0 0 auto;grid-template-columns:repeat(2,minmax(0,1fr))}#mergedClassicPages .flow-room-room-count{min-height:69px}#mergedClassicPages .flow-room-roster-block{padding:13px 10px}#mergedClassicPages .flow-room-roster{grid-template-columns:minmax(0,1fr)}#mergedClassicPages .flow-room-member-card.station{min-height:158px}#mergedClassicPages .flow-room-sidebar{display:flex;flex-direction:column}#mergedClassicPages .flow-room-own-timer,#mergedClassicPages .flow-room-chat,#mergedClassicPages .flow-room-status-line{width:100%}#mergedClassicPages .flow-room-chat{height:360px;min-height:310px}#mergedClassicPages .flow-room-chat-messages{min-height:0;max-height:none}#mergedClassicPages .flow-room-stage-foot{align-items:flex-start;flex-direction:column;padding:12px 14px}}
+@media(prefers-reduced-motion:reduce){#mergedClassicPages .flow-room-member-card.station{transition:none!important}#mergedClassicPages .flow-room-member-card.station:hover{transform:none}}
+</style>
+
 </body>
 </html>
