@@ -1812,6 +1812,36 @@ body.compact-mode .panel{padding:16px}
 .pro-roadmap-group,.pro-syllabus-group,.pro-syllabus-relevant{content-visibility:auto;contain-intrinsic-size:auto 340px}
 .pro-challenge-matrix .matrix-panel-head,.pro-challenge-workspace .question-card{content-visibility:auto;contain-intrinsic-size:auto 260px}
 
+
+/* Seamless header-to-page transition: remove the hard bottom seam. */
+.topbar{
+  border-bottom:0 !important;
+  box-shadow:none !important;
+  background:linear-gradient(
+    180deg,
+    rgba(9,10,12,.96) 0%,
+    rgba(9,10,12,.91) 72%,
+    rgba(9,10,12,.72) 100%
+  ) !important;
+  position:sticky;
+  isolation:isolate;
+}
+.topbar::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  left:0;
+  right:0;
+  bottom:-22px;
+  height:23px;
+  pointer-events:none;
+  background:linear-gradient(
+    180deg,
+    rgba(9,10,12,.34) 0%,
+    rgba(9,10,12,.13) 42%,
+    rgba(9,10,12,0) 100%
+  );
+}
 </style>
 
 <style id="experience-polish-v3">
