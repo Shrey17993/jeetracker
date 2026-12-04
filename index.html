@@ -8200,6 +8200,17 @@ async function initCloudSync(force=false){
   await handleCloudSession(data?.session||null);if(isGoogleAccount(data?.session?.user))completeGoogleGuide();else maybeShowGoogleGuide();
  }catch(error){console.error(error);updateCloudSyncUi(error.message,'error')}
 }
+// Read the same lecture-progress key used by the Library and lecture checklist.
+function readLectureProgress(){
+ try{
+  const saved=localStorage.getItem('jee2027-vinay-lecture-progress-v1');
+  const parsed=saved?JSON.parse(saved):{};
+  return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:{};
+ }catch(error){
+  console.warn('Could not read saved Physics lecture progress for cloud backup.',error);
+  return {};
+ }
+}
 function makeCloudBackupPayload(){return {format:'jee2027-tracker-cloud-backup',version:1,exportedAt:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),lectureProgress:readLectureProgress(),searchHistory:(()=>{try{const v=JSON.parse(localStorage.getItem('jee2027-search-history-v1')||'[]');return Array.isArray(v)?v.slice(0,8):[]}catch(e){return []}})()}}
 async function fetchCloudBackupRow(){
  if(!cloudClient||!cloudUser)throw new Error('Connect your Google account first.');
