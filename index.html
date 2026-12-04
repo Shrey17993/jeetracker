@@ -8592,7 +8592,7 @@ function flowRoomPresenceMarkup(){
   const timeLabel=raw==='stopped'?'LAST FOCUS TIME':'PERSONAL FOCUS TIME';
   const canRemove=!!flowRoomCurrent&&flowRoomCurrent.owner_id===cloudUser?.id&&!self&&member.user_id!==flowRoomCurrent.owner_id;
   const removeButton=canRemove?'<button type="button" class="flow-room-member-remove" data-flow-room-action="remove-member" data-user-id="'+escapeHtml(member.user_id)+'" '+(flowRoomRemovingMemberId===member.user_id?'disabled':'')+'>'+(flowRoomRemovingMemberId===member.user_id?'REMOVING…':'REMOVE')+'</button>':'';
-  return '<article class="flow-room-member-card station '+raw+(self?' self':'')+'"><div class="flow-room-station-head"><span class="flow-room-station-number">DESK '+String(index+1).padStart(2,'0')+'</span><div class="flow-room-member-head-actions"><span class="flow-room-member-state"><i></i>'+status+'</span>'+removeButton+'</div></div><div class="flow-room-station-person"><div class="flow-room-avatar">'+escapeHtml(flowRoomInitials(member.display_name))+'<i class="flow-room-avatar-presence '+(isOnline?'online':'offline')+'"></i></div><div class="flow-room-member-copy"><div class="flow-room-member-name">'+escapeHtml(member.display_name||'Student')+(self?' <em>YOU</em>':'')+'</div><div class="flow-room-member-subject">'+escapeHtml(subject)+'</div>'+intent+'</div></div><div class="flow-room-station-clock"><div><span>'+timeLabel+'</span><small>'+activityText+'</small></div><strong data-flow-room-member-time="'+escapeHtml(member.user_id)+'">'+(isOnline?flowRoomClock(seconds):'—')+'</strong></div></article>';
+  return '<article class="flow-room-member-card station '+raw+(self?' self':'')+'"><div class="flow-room-station-head"><span class="flow-room-station-number">DESK '+String(index+1).padStart(2,'0')+'</span><div class="flow-room-member-head-actions"><span class="flow-room-member-state"><i></i>'+status+'</span>'+removeButton+'</div></div><div class="flow-room-station-person"><div class="flow-room-avatar">'+escapeHtml(flowRoomInitials(member.display_name))+'<i class="flow-room-avatar-presence '+(isOnline?'online':'offline')+'"></i></div><div class="flow-room-member-copy"><div class="flow-room-member-name">'+escapeHtml(member.display_name||'Student')+(self?' <em>YOU</em>':'')+'</div><div class="flow-room-member-subject">'+escapeHtml(subject)+'</div>'+intent+'</div></div><div class="flow-room-station-clock"><div><span>'+timeLabel+'</span><small>'+activityText+'</small></div><strong data-flow-room-member-time="'+escapeHtml(member.user_id)+'">'+(isOnline?flowRoomClock(seconds):'—')+'</strong></div>'+(self?'':'<div class="flow-room-member-actions"><button type="button" data-flow-room-action="encourage-member" data-user-id="'+escapeHtml(member.user_id)+'">SEND ENCOURAGEMENT</button><button type="button" data-flow-room-action="ask-member" data-user-id="'+escapeHtml(member.user_id)+'">ASK FOR HELP</button></div>')+'</article>';
  }).join('');
 }
 function flowRoomFocusPulseMarkup(){
@@ -8642,6 +8642,12 @@ function flowRoomRenderLobbyRooms(){
  out+=available.length?available.map(r=>card(r,false)).join(''):'<div class="flow-room-empty">No other rooms are available right now. Create the first one for your group.</div>';
  return out+'</section></div>';
 }
+function flowRoomTaskBoardMarkup(){
+ const tasks=flowRoomTasks.slice().sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
+ const done=tasks.filter(task=>task.done).length;
+ const rows=tasks.length?tasks.map(task=>'<label class="flow-room-task-row '+(task.done?'is-done':'')+'"><input type="checkbox" data-flow-room-action="toggle-task" data-task-id="'+escapeHtml(task.id)+'" '+(task.done?'checked':'')+'><span class="flow-room-task-check"></span><span class="flow-room-task-title">'+escapeHtml(task.title)+'</span><small>'+(task.done?'DONE':'OPEN')+'</small></label>').join(''):'<div class="flow-room-task-empty">Add the group’s next target — chapters, PYQs or a mock test.</div>';
+ return '<section class="flow-room-task-board"><div class="flow-room-task-head"><div><span class="flow-room-task-kicker">SHARED CHECKLIST</span><strong>ROOM GOALS</strong><small>One list for everyone. Personal task lists stay private.</small></div><span class="flow-room-task-progress">'+done+' / '+tasks.length+' DONE</span></div><div class="flow-room-task-list">'+rows+'</div><form class="flow-room-task-add" data-flow-room-form="task"><input name="title" maxlength="100" placeholder="Add a shared goal…" autocomplete="off" required><button type="submit">ADD GOAL</button></form></section>';
+}
 function proRenderSharedSpace(){
  let out=proRenderHead('FLOW · STUDY TOGETHER','Shared Flow space','Study alongside your group with independent Flow timers, live presence, and room chat.','<div class="pro-date-chip">12 SEATS · LIVE ROOM</div>');
  out+=flowRoomModeSwitch('shared');
@@ -8655,8 +8661,8 @@ function proRenderSharedSpace(){
   return out;
  }
  const room=flowRoomCurrent,online=flowRoomOnline(),studying=online.filter(p=>p.study_status==='studying').length;
- const chatHtml=flowRoomMessages.length?flowRoomMessages.slice(-50).map(m=>{const stamp=m.created_at?new Date(m.created_at):null,time=stamp&&!Number.isNaN(stamp.getTime())?stamp.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';return '<div class="flow-room-chat-line '+(m.user_id===cloudUser?.id?'mine':'')+'"><div class="flow-room-chat-author"><strong>'+escapeHtml(m.display_name||flowRoomMessageName(m.user_id))+'</strong><time>'+time+'</time></div><p>'+escapeHtml(m.body)+'</p></div>'}).join(''):'<div class="flow-room-empty flow-room-empty-chat"><span class="flow-room-empty-mark">✦</span><strong>The room is quiet</strong><small>Share a question, a goal, or a quick win with your study partners.</small></div>';
- out+='<div class="flow-room-layout"><section class="flow-room-stage"><div class="flow-room-stage-top"><div class="flow-room-stage-presence"><span class="flow-room-live"><i></i> LIVE STUDY LOUNGE</span><span class="flow-room-roster-meta" id="flowRoomOnlineMeta">'+escapeHtml(flowRoomPresenceSummary())+'</span></div><div class="flow-room-stage-actions"><button type="button" data-flow-room-action="back-to-rooms">← ALL ROOMS</button><button type="button" class="flow-room-fullscreen-toggle" data-flow-room-action="toggle-fullscreen" aria-pressed="false" title="Enter fullscreen study view">⛶ FULL SCREEN</button>'+(room.owner_id===cloudUser?.id?'<button type="button" data-flow-room-action="close-room">CLOSE ROOM</button>':'<button type="button" data-flow-room-action="leave-room">LEAVE ROOM</button>')+'</div></div><div class="flow-room-stage-main"><div class="flow-room-room-intro"><div class="flow-room-room-copy"><span class="flow-room-kicker"><i></i> THE LIBRARY · YOUR STUDY LOUNGE</span><h2>'+escapeHtml(room.name)+'</h2><p>Settle in, start your own Flow, and keep each other moving. Every timer belongs to the student running it.</p><div class="flow-room-room-tags"><span>PERSONAL TIMERS</span><span>LIVE PRESENCE</span><span>ROOM CHAT</span></div></div><div class="flow-room-room-counts"><div class="flow-room-room-count primary"><strong id="flowRoomOnlineCount">'+online.length+'</strong><span>ONLINE NOW</span></div><div class="flow-room-room-count"><strong id="flowRoomStudyingCount">'+studying+'</strong><span>IN FOCUS</span></div></div></div><div class="flow-room-focus-pulse"><div class="flow-room-focus-pulse-copy"><span>LIVE FOCUS PULSE</span><strong id="flowRoomFocusPulseText">CHECKING FOCUS STATUS</strong></div><div id="flowRoomFocusPulse">'+flowRoomFocusPulseMarkup()+'</div></div><div class="flow-room-roster-block"><div class="flow-room-roster-heading"><div><strong>THE STUDY FLOOR</strong><small>Your people, each on their own clock</small></div><span>'+flowRoomMembers.length+' / 12 SEATS</span></div><div class="flow-room-roster" id="flowRoomRoster">'+flowRoomPresenceMarkup()+'</div></div></div><div class="flow-room-stage-foot"><span><i></i> '+escapeHtml(flowRoomStatus||'LIVE PRESENCE CONNECTED')+'</span><span>Personal timers and study logs stay separate.</span></div></section><aside class="flow-room-sidebar">'+flowRoomMyTimerMarkup()+'<section class="flow-room-widget flow-room-chat"><div class="flow-room-widget-head"><div><strong>ROOM CHAT</strong><small>KEEP THE ROOM IN SYNC</small></div><span class="flow-room-chat-live"><i></i> LIVE</span></div><div class="flow-room-chat-messages" id="flowRoomChatMessages">'+chatHtml+'</div><div class="flow-room-chat-quick" aria-label="Quick room messages"><button type="button" data-flow-room-action="quick-message" data-message="Starting a focus block.">FOCUSING</button><button type="button" data-flow-room-action="quick-message" data-message="Taking a short break.">ON A BREAK</button><button type="button" data-flow-room-action="quick-message" data-message="Back — ready to study.">BACK</button><button type="button" data-flow-room-action="quick-message" data-message="Can someone help me with a question?">NEED HELP</button></div><form class="flow-room-chat-compose" data-flow-room-form="message"><input name="body" maxlength="500" placeholder="Send a helpful message…" autocomplete="off" required/><button type="submit">SEND ↗</button></form></section><div class="flow-room-status-line" id="flowRoomStatusLine">'+escapeHtml(flowRoomStatus||'Live room updates connected.')+'</div></aside></div>';
+ const chatHtml=flowRoomMessages.length?flowRoomMessages.slice(-50).map(m=>{const stamp=m.created_at?new Date(m.created_at):null,time=stamp&&!Number.isNaN(stamp.getTime())?stamp.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'',canDelete=m.user_id===cloudUser?.id||room.owner_id===cloudUser?.id;return '<div class="flow-room-chat-line '+(m.user_id===cloudUser?.id?'mine':'')+'"><div class="flow-room-chat-author"><strong>'+escapeHtml(m.display_name||flowRoomMessageName(m.user_id))+'</strong><span class="flow-room-chat-meta"><time>'+time+'</time>'+(canDelete?'<button type="button" class="flow-room-message-delete" data-flow-room-action="delete-message" data-message-id="'+escapeHtml(m.id)+'" aria-label="Delete message">DELETE</button>':'')+'</span></div><p>'+escapeHtml(m.body)+'</p></div>'}).join(''):'<div class="flow-room-empty flow-room-empty-chat"><span class="flow-room-empty-mark">✦</span><strong>The room is quiet</strong><small>Share a question, a goal, or a quick win with your study partners.</small></div>';
+ out+='<div class="flow-room-layout"><section class="flow-room-stage"><div class="flow-room-stage-top"><div class="flow-room-stage-presence"><span class="flow-room-live"><i></i> LIVE STUDY LOUNGE</span><span class="flow-room-roster-meta" id="flowRoomOnlineMeta">'+escapeHtml(flowRoomPresenceSummary())+'</span></div><div class="flow-room-stage-actions"><button type="button" data-flow-room-action="back-to-rooms">← ALL ROOMS</button><button type="button" class="flow-room-fullscreen-toggle" data-flow-room-action="toggle-fullscreen" aria-pressed="false" title="Enter fullscreen study view">⛶ FULL SCREEN</button>'+(room.owner_id===cloudUser?.id?'<button type="button" data-flow-room-action="close-room">CLOSE ROOM</button>':'<button type="button" data-flow-room-action="leave-room">LEAVE ROOM</button>')+'</div></div><div class="flow-room-stage-main"><div class="flow-room-room-intro"><div class="flow-room-room-copy"><span class="flow-room-kicker"><i></i> THE LIBRARY · YOUR STUDY LOUNGE</span><h2>'+escapeHtml(room.name)+'</h2><p>Settle in, start your own Flow, and keep each other moving. Every timer belongs to the student running it.</p><div class="flow-room-room-tags"><span>PERSONAL TIMERS</span><span>LIVE PRESENCE</span><span>ROOM CHAT</span></div></div><div class="flow-room-room-counts"><div class="flow-room-room-count primary"><strong id="flowRoomOnlineCount">'+online.length+'</strong><span>ONLINE NOW</span></div><div class="flow-room-room-count"><strong id="flowRoomStudyingCount">'+studying+'</strong><span>IN FOCUS</span></div></div></div><div class="flow-room-focus-pulse"><div class="flow-room-focus-pulse-copy"><span>LIVE FOCUS PULSE</span><strong id="flowRoomFocusPulseText">CHECKING FOCUS STATUS</strong></div><div id="flowRoomFocusPulse">'+flowRoomFocusPulseMarkup()+'</div></div>'+flowRoomTaskBoardMarkup()+'<div class="flow-room-roster-block"><div class="flow-room-roster-heading"><div><strong>THE STUDY FLOOR</strong><small>Your people, each on their own clock</small></div><span>'+flowRoomMembers.length+' / 12 SEATS</span></div><div class="flow-room-roster" id="flowRoomRoster">'+flowRoomPresenceMarkup()+'</div></div></div><div class="flow-room-stage-foot"><span><i></i> '+escapeHtml(flowRoomStatus||'LIVE PRESENCE CONNECTED')+'</span><span>Personal timers and study logs stay separate.</span></div></section><aside class="flow-room-sidebar">'+flowRoomMyTimerMarkup()+'<section class="flow-room-widget flow-room-chat"><div class="flow-room-widget-head"><div><strong>ROOM CHAT</strong><small>KEEP THE ROOM IN SYNC</small></div><div class="flow-room-chat-heading-actions">'+(room.owner_id===cloudUser?.id?'<button type="button" class="flow-room-clear-chat" data-flow-room-action="clear-chat">CLEAR CHAT</button>':'')+'<span class="flow-room-chat-live"><i></i> LIVE</span></div></div><div class="flow-room-chat-messages" id="flowRoomChatMessages">'+chatHtml+'</div><div class="flow-room-chat-quick" aria-label="Quick room messages"><button type="button" data-flow-room-action="quick-message" data-message="Starting a focus block.">FOCUSING</button><button type="button" data-flow-room-action="quick-message" data-message="Taking a short break.">ON A BREAK</button><button type="button" data-flow-room-action="quick-message" data-message="Back — ready to study.">BACK</button><button type="button" data-flow-room-action="quick-message" data-message="Can someone help me with a question?">NEED HELP</button></div><form class="flow-room-chat-compose" data-flow-room-form="message"><input name="body" maxlength="500" placeholder="Send a helpful message…" autocomplete="off" required/><button type="submit">SEND ↗</button></form></section><div class="flow-room-status-line" id="flowRoomStatusLine">'+escapeHtml(flowRoomStatus||'Live room updates connected.')+'</div></aside></div>';
  return out;
 }
 function flowRoomIsFullscreen(){
@@ -8813,6 +8819,24 @@ async function flowRoomJoin(roomId){
 async function flowRoomAddTask(title){const {data,error}=await cloudClient.from('flow_room_tasks').insert({room_id:flowRoomCurrent.id,created_by:cloudUser.id,title:title}).select('id,room_id,created_by,title,done,created_at').single();if(error)throw error;flowRoomTasks.push(data);flowRoomRenderIfVisible(true);await flowRoomSignal('tasks')}
 async function flowRoomToggleTask(id,done){const {error}=await cloudClient.from('flow_room_tasks').update({done:done,updated_at:new Date().toISOString()}).eq('id',id).eq('room_id',flowRoomCurrent.id);if(error)throw error;await flowRoomLoadTasks();flowRoomRenderIfVisible(true);await flowRoomSignal('tasks')}
 async function flowRoomSendMessage(body){const {data,error}=await cloudClient.from('flow_room_messages').insert({room_id:flowRoomCurrent.id,user_id:cloudUser.id,body:body}).select('id,room_id,user_id,body,created_at').single();if(error)throw error;flowRoomMessages.push({...data,display_name:flowRoomDefaultName()});flowRoomRenderIfVisible(true);await flowRoomSignal('messages')}
+async function flowRoomDeleteMessage(messageId){
+ const message=flowRoomMessages.find(item=>item.id===messageId);
+ if(!message)throw new Error('That message is no longer in the chat.');
+ if(message.user_id!==cloudUser?.id&&flowRoomCurrent?.owner_id!==cloudUser?.id)throw new Error('You can only delete your own messages.');
+ if(!confirm('Delete this chat message?'))return false;
+ const {error}=await cloudClient.from('flow_room_messages').delete().eq('id',messageId).eq('room_id',flowRoomCurrent.id);
+ if(error)throw error;
+ flowRoomMessages=flowRoomMessages.filter(item=>item.id!==messageId);
+ flowRoomRenderIfVisible(true);await flowRoomSignal('messages');return true;
+}
+async function flowRoomClearChat(){
+ if(!flowRoomCurrent||flowRoomCurrent.owner_id!==cloudUser?.id)throw new Error('Only the room owner can clear the chat.');
+ if(!flowRoomMessages.length){toast('The chat is already empty.');return false}
+ if(!confirm('Clear every message in '+flowRoomCurrent.name+'? This cannot be undone.'))return false;
+ const {error}=await cloudClient.from('flow_room_messages').delete().eq('room_id',flowRoomCurrent.id);
+ if(error)throw error;
+ flowRoomMessages=[];flowRoomRenderIfVisible(true);await flowRoomSignal('messages');toast('Room chat cleared.');return true;
+}
 async function flowRoomBackToLobby(){await flowRoomCloseRealtime();flowRoomCurrent=null;flowRoomTasks=[];flowRoomMessages=[];flowRoomMembers=[];flowRoomPresence=[];try{localStorage.removeItem('jee-flow-room-id')}catch(e){}await flowRoomRefreshLobby()}
 async function flowRoomLeaveOrClose(closeRoom){
  if(!flowRoomCurrent)return;const room=flowRoomCurrent;
@@ -9213,6 +9237,10 @@ if(proContent){
    if(action==='back-to-rooms'){await flowRoomBackToLobby();return}
    if(action==='toggle-fullscreen'){await flowRoomToggleFullscreen();return}
    if(action==='quick-message'){const message=String(button.dataset.message||'').trim();if(message)await flowRoomSendMessage(message);return}
+   if(action==='delete-message'){await flowRoomDeleteMessage(button.dataset.messageId);return}
+   if(action==='clear-chat'){await flowRoomClearChat();return}
+   if(action==='encourage-member'){const member=flowRoomMembers.find(item=>item.user_id===button.dataset.userId);if(member)await flowRoomSendMessage('Keep going, '+member.display_name+' — nice focus.');return}
+   if(action==='ask-member'){const member=flowRoomMembers.find(item=>item.user_id===button.dataset.userId);if(member)await flowRoomSendMessage('Could '+member.display_name+' help me with a question when you have a moment?');return}
    if(action==='join-room'){await flowRoomJoin(button.dataset.roomId);return}
    if(action==='remove-member'){await flowRoomRemoveMember(button.dataset.userId);return}
    if(action==='toggle-task'){await flowRoomToggleTask(button.dataset.taskId,button.checked);return}
@@ -9463,6 +9491,84 @@ setInterval(()=>{
 @media(max-width:1100px){#mergedClassicPages .flow-room-layout{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}#mergedClassicPages .flow-room-stage{min-height:0!important;overflow:visible!important}#mergedClassicPages .flow-room-sidebar{position:static!important;height:auto!important;max-height:none!important;grid-template-rows:auto auto auto!important;overflow:visible!important}#mergedClassicPages .flow-room-chat{height:390px;min-height:330px}#mergedClassicPages .flow-room-chat-messages{max-height:none}}
 @media(max-width:760px){#mergedClassicPages .flow-room-stage-top{align-items:flex-start;flex-direction:column;padding:13px}#mergedClassicPages .flow-room-stage-actions{width:100%;justify-content:flex-start}#mergedClassicPages .flow-room-stage-main{padding:14px 11px}#mergedClassicPages .flow-room-room-intro{align-items:flex-start;flex-direction:column;padding:19px 16px}#mergedClassicPages .flow-room-room-counts{width:100%;flex:0 0 auto;grid-template-columns:repeat(2,minmax(0,1fr))}#mergedClassicPages .flow-room-room-count{min-height:69px}#mergedClassicPages .flow-room-roster-block{padding:13px 10px}#mergedClassicPages .flow-room-roster{grid-template-columns:minmax(0,1fr)}#mergedClassicPages .flow-room-member-card.station{min-height:158px}#mergedClassicPages .flow-room-sidebar{display:flex;flex-direction:column}#mergedClassicPages .flow-room-own-timer,#mergedClassicPages .flow-room-chat,#mergedClassicPages .flow-room-status-line{width:100%}#mergedClassicPages .flow-room-chat{height:360px;min-height:310px}#mergedClassicPages .flow-room-chat-messages{min-height:0;max-height:none}#mergedClassicPages .flow-room-stage-foot{align-items:flex-start;flex-direction:column;padding:12px 14px}}
 @media(prefers-reduced-motion:reduce){#mergedClassicPages .flow-room-member-card.station{transition:none!important}#mergedClassicPages .flow-room-member-card.station:hover{transform:none}}
+</style>
+
+
+<style id="shared-flow-room-interaction-styles">
+#mergedClassicPages .flow-room-task-board{padding:17px;border:1px solid rgba(215,183,148,.17);border-radius:17px;background:linear-gradient(145deg,rgba(47,42,35,.72),rgba(17,23,26,.94));box-shadow:0 12px 28px rgba(0,0,0,.15)}
+#mergedClassicPages .flow-room-task-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+#mergedClassicPages .flow-room-task-head>div{display:grid;gap:4px}
+#mergedClassicPages .flow-room-task-kicker{color:#c2a27b;font:800 10px ui-monospace,monospace;letter-spacing:1.2px}
+#mergedClassicPages .flow-room-task-head strong{color:#f0e2ce;font:600 19px Georgia,serif}
+#mergedClassicPages .flow-room-task-head small{color:#aaa398;font-size:12px;line-height:1.4}
+#mergedClassicPages .flow-room-task-progress{flex:none;padding:7px 9px;border:1px solid rgba(219,177,121,.19);border-radius:8px;color:#e5c79b;font:800 10px ui-monospace,monospace;white-space:nowrap}
+#mergedClassicPages .flow-room-task-list{display:grid;gap:5px}
+#mergedClassicPages .flow-room-task-row{display:flex;align-items:center;gap:10px;min-width:0;min-height:42px;padding:7px 9px;border:1px solid rgba(218,190,157,.09);border-radius:9px;background:rgba(255,255,255,.025);cursor:pointer}
+#mergedClassicPages .flow-room-task-row:hover{border-color:rgba(216,180,130,.28);background:rgba(255,255,255,.045)}
+#mergedClassicPages .flow-room-task-row input{position:absolute;opacity:0;width:1px;height:1px}
+#mergedClassicPages .flow-room-task-check{display:grid;place-items:center;width:19px;height:19px;flex:none;border:1px solid #907d65;border-radius:6px;background:rgba(255,255,255,.025)}
+#mergedClassicPages .flow-room-task-row input:checked+.flow-room-task-check{border-color:#cba36e;background:#cba36e}
+#mergedClassicPages .flow-room-task-row input:checked+.flow-room-task-check:after{content:"✓";color:#17130f;font-size:13px;font-weight:900}
+#mergedClassicPages .flow-room-task-title{min-width:0;flex:1;color:#e1d7c9;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#mergedClassicPages .flow-room-task-row.is-done .flow-room-task-title{color:#8f928e;text-decoration:line-through}
+#mergedClassicPages .flow-room-task-row small{flex:none;color:#c3a77f;font:800 9px ui-monospace,monospace;letter-spacing:.6px}
+#mergedClassicPages .flow-room-task-empty{padding:13px;border:1px dashed rgba(219,190,154,.16);border-radius:9px;color:#b0a697;font-size:12px;line-height:1.5}
+#mergedClassicPages .flow-room-task-add{display:flex;gap:8px;margin-top:10px}
+#mergedClassicPages .flow-room-task-add input{flex:1;min-width:0;min-height:40px;padding:9px 12px;border:1px solid rgba(218,188,153,.17);border-radius:9px;background:rgba(8,12,15,.42);color:#eee2d1;font-size:13px}
+#mergedClassicPages .flow-room-task-add input::placeholder{color:#8d867b}
+#mergedClassicPages .flow-room-task-add button{flex:none;min-height:40px;padding:8px 13px;border:1px solid #c89a62;border-radius:9px;background:linear-gradient(135deg,#e0b77e,#c7955e);color:#261b10;font:800 10px ui-monospace,monospace;letter-spacing:.45px}
+#mergedClassicPages .flow-room-member-actions{display:flex;gap:7px;margin-top:10px}
+#mergedClassicPages .flow-room-member-actions button{flex:1;min-width:0;min-height:30px;padding:6px 8px;border:1px solid rgba(216,185,146,.16);border-radius:8px;background:rgba(255,255,255,.025);color:#d0b894;font:800 9px ui-monospace,monospace;letter-spacing:.3px}
+#mergedClassicPages .flow-room-member-actions button:hover{border-color:rgba(216,175,112,.42);background:rgba(206,156,90,.08);color:#f1d8b6}
+#mergedClassicPages .flow-room-chat-heading-actions{display:flex;align-items:center;gap:9px}
+#mergedClassicPages .flow-room-clear-chat{padding:6px 8px;border:1px solid rgba(226,133,117,.28);border-radius:7px;background:rgba(121,50,43,.14);color:#e2a49a;font:800 9px ui-monospace,monospace;letter-spacing:.35px}
+#mergedClassicPages .flow-room-clear-chat:hover,#mergedClassicPages .flow-room-message-delete:hover{border-color:rgba(238,145,127,.55);background:rgba(121,50,43,.26);color:#ffd1c8}
+#mergedClassicPages .flow-room-chat-meta{display:flex;align-items:center;gap:8px}
+#mergedClassicPages .flow-room-message-delete{padding:2px 5px;border:1px solid rgba(218,190,157,.13);border-radius:5px;background:transparent;color:#b7a78f;font:800 8px ui-monospace,monospace;letter-spacing:.2px;cursor:pointer}
+#mergedClassicPages .flow-room-chat-line{position:relative}
+#mergedClassicPages .flow-room-chat-line p{font-size:13px;line-height:1.55}
+#mergedClassicPages .flow-room-chat-author strong{font-size:11px}
+#mergedClassicPages .flow-room-chat-author time{font-size:10px}
+#mergedClassicPages .flow-room-chat .flow-room-widget-head strong{font-size:11px}
+#mergedClassicPages .flow-room-chat .flow-room-widget-head small{font-size:10px}
+#mergedClassicPages .flow-room-chat-live{font-size:10px}
+#mergedClassicPages .flow-room-chat-quick button{font-size:9px;min-height:31px}
+#mergedClassicPages .flow-room-chat-compose input{font-size:13px}
+#mergedClassicPages .flow-room-chat-compose button{font-size:10px}
+#mergedClassicPages .flow-room-own-timer .flow-room-widget-head>strong{font-size:11px}
+#mergedClassicPages .flow-room-own-timer .flow-room-widget-head>small{font-size:10px}
+#mergedClassicPages .flow-room-my-status{font-size:10px}
+#mergedClassicPages .flow-room-my-fields select,#mergedClassicPages .flow-room-my-fields input{font-size:13px}
+#mergedClassicPages .flow-room-my-controls button{font-size:10px}
+#mergedClassicPages .flow-room-my-break-actions button{font-size:9px}
+#mergedClassicPages .flow-room-roster-heading strong{font-size:11px}
+#mergedClassicPages .flow-room-roster-heading small{font-size:11px}
+#mergedClassicPages .flow-room-roster-heading>span{font-size:10px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-member-state{font-size:9px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-member-name{font-size:15px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-member-name em{font-size:10px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-member-subject{font-size:12px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-member-intent{font-size:12px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-station-clock span{font-size:9px}
+#mergedClassicPages .flow-room-member-card.station .flow-room-station-clock small{font-size:11px}
+#mergedClassicPages .flow-room-member-remove{font-size:9px}
+#mergedClassicPages .flow-room-stage-actions button{font-size:10px}
+#mergedClassicPages .flow-room-live{font-size:11px}
+#mergedClassicPages .flow-room-roster-meta{font-size:11px}
+#mergedClassicPages .flow-room-room-copy p{font-size:13px}
+#mergedClassicPages .flow-room-room-tags span{font-size:9px}
+#mergedClassicPages .flow-room-room-count span{font-size:9px}
+#mergedClassicPages .flow-room-focus-pulse-copy>span{font-size:9px}
+#mergedClassicPages .flow-room-focus-pulse-copy>strong{font-size:11px}
+#mergedClassicPages .flow-room-stage-foot{font-size:11px}
+#mergedClassicPages .flow-room-status-line{font-size:10px}
+@media(max-width:760px){
+ #mergedClassicPages .flow-room-task-board{padding:13px 11px}
+ #mergedClassicPages .flow-room-task-head{align-items:flex-start}
+ #mergedClassicPages .flow-room-task-add{flex-direction:column}
+ #mergedClassicPages .flow-room-task-add button{width:100%}
+ #mergedClassicPages .flow-room-member-actions{flex-direction:column}
+}
 </style>
 
 </body>
