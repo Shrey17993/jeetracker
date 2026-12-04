@@ -5688,6 +5688,12 @@ main,#mainContent,.page,.page.active,
  margin-top:auto!important;
 }
 
+
+#mergedClassicPages .matrix-chapter-name button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;position:relative;width:100%;padding-right:18px}
+#mergedClassicPages .matrix-chapter-name .matrix-chapter-label{font-weight:800}
+#mergedClassicPages .matrix-chapter-name .matrix-weight-label{font:700 8px/1.3 ui-monospace,monospace;letter-spacing:.35px;color:#b99c72}
+#mergedClassicPages .matrix-chapter-name button>i{position:absolute;right:3px;top:50%;transform:translateY(-50%);font-style:normal}
+
 </style></head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -6798,8 +6804,9 @@ function renderChallenge(){
  }).join('');
  const matrixRowsHtml=matrixBlocks.map(block=>{
   const blockHead=`<tr class="matrix-block-row"><th colspan="6">${block.title}</th></tr>`;
-  const rows=block.rows.map(row=>{
-   const priority=mustDoById(row.key);
+  const rows=[...block.rows].sort((a,b)=>physicsChallengeShare(b)-physicsChallengeShare(a)).map(row=>{
+   const priority=mustDoById(row.key),share=physicsChallengeShare(row);
+   const weightHtml=share?'<small class="matrix-weight-label">'+share.toFixed(1)+'% HISTORICAL SHARE</small>':'';
    const priorityCell=`<td class="matrix-priority-cell"><div class="matrix-cell-inner"><label class="matrix-check-wrap" title="Mark ${escapeHtml(row.name)} Must-do PYQs complete"><input type="checkbox" data-mustdo="${row.key}" ${state.mustDo[row.key]?'checked':''} aria-label="Must-do PYQs complete: ${escapeHtml(row.name)}"><span class="matrix-check"></span></label><span class="matrix-priority-count" title="${escapeHtml(priority?.detail||'No matching questions found')}">${priority?.count||0}<i>Q</i></span></div></td>`;
    const yearCells=challengeYears.map(year=>{
     const pack=packs[year],ch=matrixChapter(pack,row);
@@ -6807,12 +6814,13 @@ function renderChallenge(){
     const checked=!!state.challenge[matrixDoneKey(year,row.key)];
     return `<td class="matrix-year-cell"><div class="matrix-cell-inner"><label class="matrix-check-wrap" title="Mark ${year} ${escapeHtml(ch.name)} set complete"><input type="checkbox" data-matrix-done="${year}|${row.key}" ${checked?'checked':''} aria-label="${year} ${escapeHtml(ch.name)} complete"><span class="matrix-check"></span></label><button class="matrix-open-count" data-open-pack-chapter="${year}|${row.key}" title="Open ${ch.count} ${year} questions"><strong>${ch.count}</strong><small>Q <i>↗</i></small></button></div></td>`;
    }).join('');
-   return `<tr class="matrix-chapter-row"><th scope="row" class="matrix-chapter-name"><button data-open-pack-chapter="${challengeUI.pack}|${row.key}" title="Open ${escapeHtml(row.name)} in ${challengeUI.pack}">${escapeHtml(row.name)}<span>↗</span></button></th>${priorityCell}${yearCells}</tr>`;
+   return `<tr class="matrix-chapter-row"><th scope="row" class="matrix-chapter-name"><button data-open-pack-chapter="${challengeUI.pack}|${row.key}" title="Open ${escapeHtml(row.name)} in ${challengeUI.pack}"><span class="matrix-chapter-label">${escapeHtml(row.name)}</span>${weightHtml}<i>↗</i></button></th>${priorityCell}${yearCells}</tr>`;
   }).join('');
   return blockHead+rows;
  }).join('');
  document.getElementById('challengeMatrix').innerHTML=`<table class="pyq-matrix"><colgroup><col class="matrix-col-chapter"><col class="matrix-col-priority">${challengeYears.map(()=>'<col class="matrix-col-year">').join('')}</colgroup><thead><tr><th class="matrix-chapter-head">CHAPTER</th><th class="matrix-priority-head">MUST-DO<br>PYQS</th>${yearHeaders}</tr></thead><tbody>${matrixRowsHtml}</tbody></table>`;
  const chapters=selectedPack.chapters;
+ chapters.sort((a,b)=>physicsChallengeShare(allMatrixRows.find(row=>matrixChapter(selectedPack,row)?.id===a.id)||'')-physicsChallengeShare(allMatrixRows.find(row=>matrixChapter(selectedPack,row)?.id===b.id)||''));
  if(challengeUI.chapter>=chapters.length)challengeUI.chapter=0;
  const activeChapter=chapters[challengeUI.chapter]||chapters[0];
  const chapterList=chapters.map((ch,i)=>{
@@ -6820,7 +6828,7 @@ function renderChallenge(){
   const match=!challengeUI.chapterSearch||ch.name.toLowerCase().includes(challengeUI.chapterSearch.toLowerCase());
   if(!match)return '';
   return `<button class="chapter-nav-item ${i===challengeUI.chapter?'active':''}" data-challenge-chapter="${i}">
-   <span class="chapter-index">${String(i+1).padStart(2,'0')}</span><span class="chapter-nav-copy"><b>${escapeHtml(ch.name)}</b><small>${done}/${ch.count} SOLVED ${rev?`· ${rev} REVISIT`:''}</small><i><em style="width:${done/Math.max(1,ch.count)*100}%"></em></i></span><span class="chapter-nav-count">${ch.count}</span>
+   <span class="chapter-index">${String(i+1).padStart(2,'0')}</span><span class="chapter-nav-copy"><b>${escapeHtml(ch.name)}</b><small>${physicsChallengeShare(allMatrixRows.find(row=>matrixChapter(selectedPack,row)?.id===ch.id)||'')?physicsChallengeShare(allMatrixRows.find(row=>matrixChapter(selectedPack,row)?.id===ch.id)||'').toFixed(1)+'% HISTORICAL · ':''}${done}/${ch.count} SOLVED ${rev?`· ${rev} REVISIT`:''}</small><i><em style="width:${done/Math.max(1,ch.count)*100}%"></em></i></span><span class="chapter-nav-count">${ch.count}</span>
   </button>`;
  }).join('');
  let visibleQuestions=activeChapter.questions.filter(q=>{
@@ -8059,9 +8067,9 @@ function proRenderChallenge(){
  const solved=challengeStatusCount(all,'solved'),revisit=all.filter(q=>['review','incorrect'].includes(questionProgress(q.id).status)).length;
  const total=all.length,matrixTotal=allMatrixRows.length*challengeYears.length+mustDo.length;
  const matrixDone=allMatrixRows.reduce((n,row)=>n+challengeYears.filter(y=>!!state.challenge[matrixDoneKey(y,row.key)]).length,0)+mustDo.filter(x=>!!state.mustDo[x.id]).length;
- return proRenderHead('EDUNITI PYQ LIBRARY · PHYSICS','Challenge','The original question bank, chapter matrix, saved attempt status, notes and official keys—all within the shared Classic workspace.','<div class="pro-date-chip">'+solved+' / '+total+' SOLVED</div>')+
+ return proRenderHead('PHYSICS PYQ LIBRARY · WEIGHTAGE ORDER','Challenge','The original question bank remains unchanged. Chapter navigation and the matrix are ordered from higher to lower historical JEE Main weightage.','<div class="pro-date-chip">'+solved+' / '+total+' SOLVED</div>')+
  '<section class="pro-challenge-overview"><div><span class="pro-section-kicker">QUESTION BANK PROGRESS</span><strong>'+Math.round(solved/Math.max(1,total)*100)+'%</strong><small>'+solved+' questions solved of '+total+'</small><i><b style="width:'+Math.round(solved/Math.max(1,total)*100)+'%"></b></i></div><div><span class="pro-section-kicker">REVISIT QUEUE</span><strong>'+revisit+'</strong><small>Flagged or incorrect questions</small></div><div><span class="pro-section-kicker">CHAPTER CHECKLIST</span><strong>'+matrixDone+' <small>/ '+matrixTotal+'</small></strong><small>Completed matrix checks</small></div></section>'+
- '<div class="pro-challenge-intro"><div><span class="pro-section-kicker">01 · CHAPTER MATRIX</span><h2>Choose your next question set</h2><p>Track a paper by chapter, mark must-do sets, then open the original questions.</p></div><span class="pro-tag">'+challengeYears.length+' YEAR PACKS</span></div>'+
+ '<div class="pro-challenge-intro"><div><span class="pro-section-kicker">01 · CHAPTER MATRIX · WEIGHTAGE ORDER</span><h2>Choose your next question set</h2><p>Ranked by recent JEE Main Physics paper trends. Open any year’s questions without changing the original question sets.</p></div><span class="pro-tag">'+challengeYears.length+' YEAR PACKS</span></div>'+
  '<div id="proChallengeMatrixHost"></div><div class="pro-challenge-workspace-label"><span class="pro-section-kicker">02 · QUESTION WORKSPACE</span><span>ORIGINAL QUESTION · OPTIONS · OFFICIAL KEY · SOLUTION LINK</span></div><div id="proChallengeWorkspaceHost"></div>';
 }
 function proMountChallenge(){
