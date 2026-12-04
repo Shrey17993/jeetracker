@@ -6370,6 +6370,11 @@ header.topbar,
 .flow-room-screen-card-foot span{min-width:0}
 .flow-room-screen-card-foot button{padding:6px 9px;font-size:8px}
 .flow-room-screen-status{color:#9f917f;font-size:10px;line-height:1.45}
+.flow-room-screen-local-live,.flow-room-screen-feedback-paused{width:100%;height:100%;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 35%,rgba(213,174,122,.12),rgba(5,7,9,.98) 72%)}
+.flow-room-screen-local-icon{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(224,190,151,.32);border-radius:13px;color:#e4bf91;font-size:20px}
+.flow-room-screen-local-live strong,.flow-room-screen-feedback-paused strong{color:#ead2b4;font:800 10px ui-monospace,monospace;letter-spacing:.8px}
+.flow-room-screen-local-live small,.flow-room-screen-feedback-paused small{max-width:330px;color:#9f927f;font-size:10px;line-height:1.6}
+.flow-room-screen-video-placeholder{background:rgba(5,7,9,.72);padding:12px;text-align:center}
 @media(max-width:760px){.flow-room-screen-heading{align-items:flex-start;flex-direction:column}.flow-room-screen-heading-actions{width:100%;justify-content:space-between}.flow-room-screen-grid{grid-template-columns:1fr}.flow-room-screen-video-wrap{min-height:160px}}
 </style>
 </head>
@@ -8643,25 +8648,62 @@ function flowRoomScreenPeerClose(ownerId,peerId){
 }
 function flowRoomScreenAttachVideos(){
  document.querySelectorAll('[data-flow-room-screen-video]').forEach(video=>{
-  const owner=video.dataset.flowRoomScreenVideo,stream=owner===cloudUser?.id?flowRoomScreenStream:flowRoomScreenRemoteStreams.get(owner)||null;
-  if(video.srcObject!==stream)video.srcObject=stream;
+  const owner=video.dataset.flowRoomScreenVideo,stream=flowRoomScreenRemoteStreams.get(owner)||null;
   const placeholder=video.parentElement?.querySelector('.flow-room-screen-video-placeholder');
-  if(placeholder)placeholder.style.display=stream?'none':'grid';
-  if(stream&&video.paused)video.play().catch(()=>{});
+  if(video.srcObject!==stream){
+   video.pause();
+   video.srcObject=stream;
+  }
+  video.autoplay=true;video.playsInline=true;video.muted=true;
+  const reveal=()=>{
+   if(video.videoWidth>0&&video.videoHeight>0&&placeholder)placeholder.style.display='none';
+  };
+  video.onloadeddata=reveal;
+  video.onplaying=reveal;
+  if(placeholder&&(!stream||video.readyState<2||!video.videoWidth)) {
+   placeholder.textContent=stream?'Connected · waiting for video frames…':'Waiting for video frames…';
+   placeholder.style.display='grid';
+  }
+  if(stream&&video.paused){
+   const playback=video.play();
+   if(playback&&typeof playback.catch==='function')playback.catch(error=>{
+    console.warn('Remote screen video playback was blocked',error);
+    if(placeholder){placeholder.textContent='Video playback blocked · click the screen to retry';placeholder.style.display='grid'}
+   });
+  }
  });
 }
 function flowRoomScreenRender(){
  if(proView!=='focus'||flowRoomViewMode!=='shared'||!document.getElementById('page-merged')?.classList.contains('active'))return;
  const panel=document.getElementById('flowRoomScreenSharePanel');
- if(panel){panel.outerHTML=flowRoomScreenMarkup();flowRoomScreenAttachVideos();return;}
+ if(panel){
+  const holder=document.createElement('div');
+  holder.innerHTML=flowRoomScreenMarkup();
+  const next=holder.firstElementChild;
+  if(next){
+   const oldVideos=new Map([...panel.querySelectorAll('[data-flow-room-screen-video]')].map(video=>[video.dataset.flowRoomScreenVideo,video]));
+   next.querySelectorAll('[data-flow-room-screen-video]').forEach(video=>{
+    const previous=oldVideos.get(video.dataset.flowRoomScreenVideo);
+    if(previous)video.replaceWith(previous);
+   });
+   panel.replaceWith(next);
+  }
+  flowRoomScreenAttachVideos();
+  return;
+ }
  flowRoomRenderIfVisible(true);
 }
 function flowRoomScreenMarkup(){
- const active=flowRoomScreenSharers.filter(x=>x?.user_id),mine=active.some(x=>x.user_id===cloudUser?.id);
+ const active=flowRoomScreenSharers.filter(x=>x?.user_id),mine=active.some(x=>x.user_id===cloudUser?.id),sharingMyDesktop=!!flowRoomScreenStream;
  const running=state.activeSession?.status==='running'&&!(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()),count=active.length;
  const cards=active.map(share=>{
   const self=share.user_id===cloudUser?.id,id=String(share.user_id).replace(/[^a-z0-9_-]/gi,''),name=share.display_name||flowRoomMessageName(share.user_id);
-  return '<article class="flow-room-screen-card '+(self?'is-own':'')+'"><div class="flow-room-screen-card-head"><div><strong>'+escapeHtml(name)+(self?' · YOU':'')+'</strong><small>'+(self?'YOUR ENTIRE SCREEN':'LIVE DESKTOP SHARE')+'</small></div><span class="flow-room-screen-live"><i></i> LIVE</span></div><div class="flow-room-screen-video-wrap"><video autoplay playsinline muted data-flow-room-screen-video="'+escapeHtml(id)+'"></video><span class="flow-room-screen-video-placeholder">Connecting to screen…</span></div>'+(self?'<div class="flow-room-screen-card-foot"><span>Selected screen only · audio off</span><button type="button" data-flow-room-action="stop-screen-share">STOP SHARING</button></div>':'<div class="flow-room-screen-card-foot"><span>Shared live by '+escapeHtml(name)+'</span><span>VIDEO ONLY</span></div>')+'</article>';
+  const media=self
+   ? '<div class="flow-room-screen-local-live"><span class="flow-room-screen-local-icon">▣</span><strong>YOUR ENTIRE SCREEN IS LIVE</strong><small>Local preview hidden to prevent an infinite mirror and reduce GPU load.</small></div>'
+   : sharingMyDesktop
+    ? '<div class="flow-room-screen-feedback-paused"><strong>PARTNER PREVIEW PAUSED</strong><small>Hidden while your desktop is shared to prevent a screen-feedback loop. It will resume when you stop sharing.</small></div>'
+    : '<video autoplay playsinline muted data-flow-room-screen-video="'+escapeHtml(id)+'"></video><span class="flow-room-screen-video-placeholder">Waiting for video frames…</span>';
+  return '<article class="flow-room-screen-card '+(self?'is-own':'')+'"><div class="flow-room-screen-card-head"><div><strong>'+escapeHtml(name)+(self?' · YOU':'')+'</strong><small>'+(self?'YOUR ENTIRE SCREEN':'LIVE DESKTOP SHARE')+'</small></div><span class="flow-room-screen-live"><i></i> LIVE</span></div><div class="flow-room-screen-video-wrap '+(self?'is-local-live':(!self&&sharingMyDesktop?'is-feedback-paused':''))+'">'+media+'</div>'+(self?'<div class="flow-room-screen-card-foot"><span>Entire screen · video only · audio off</span><button type="button" data-flow-room-action="stop-screen-share">STOP SHARING</button></div>':'<div class="flow-room-screen-card-foot"><span>Shared live by '+escapeHtml(name)+'</span><span>VIDEO ONLY</span></div>')+'</article>';
  }).join('');
  let action='';
  if(mine)action='<button type="button" class="flow-room-screen-primary" data-flow-room-action="stop-screen-share">STOP SHARING</button>';
@@ -8698,7 +8740,7 @@ function flowRoomScreenMakePeer(ownerId,peerId){
  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});flowRoomScreenPeers.set(key,pc);
  pc.onicecandidate=event=>{if(event.candidate)flowRoomScreenSignal(ownerId===cloudUser?.id?peerId:ownerId,ownerId,'ice',{candidate:event.candidate.toJSON()}).catch(()=>{})};
  pc.onconnectionstatechange=()=>{
-  if(pc.connectionState==='connected')flowRoomScreenSetStatus('Receiving '+flowRoomMessageName(ownerId)+'’s shared screen.');
+  if(pc.connectionState==='connected')flowRoomScreenSetStatus(ownerId===cloudUser?.id?'Your screen share is connected.':'Screen connection established; waiting for video frames from '+flowRoomMessageName(ownerId)+'.');
   else if(pc.connectionState==='disconnected')flowRoomScreenSetStatus('Screen connection interrupted. Trying to recover…');
   else if(pc.connectionState==='failed'){
    flowRoomScreenSetStatus('Screen connection failed. This network may require a TURN relay.');
@@ -8713,9 +8755,21 @@ function flowRoomScreenMakePeer(ownerId,peerId){
   });
  }else{
   pc.ontrack=event=>{
-   const stream=event.streams?.[0]||new MediaStream([event.track]);flowRoomScreenRemoteStreams.set(ownerId,stream);flowRoomScreenAttachVideos();
+   let stream=event.streams?.[0]||flowRoomScreenRemoteStreams.get(ownerId);
+   if(!stream)stream=new MediaStream();
+   if(!event.streams?.[0]&&!stream.getTracks().includes(event.track))stream.addTrack(event.track);
+   flowRoomScreenRemoteStreams.set(ownerId,stream);
+   event.track.contentHint='detail';
+   event.track.addEventListener('unmute',()=>{
+    flowRoomScreenAttachVideos();
+    if(!flowRoomScreenStream)flowRoomScreenSetStatus('Video track active from '+flowRoomMessageName(ownerId)+'.');
+   });
+   event.track.addEventListener('mute',()=>{
+    if(!flowRoomScreenStream)flowRoomScreenSetStatus(flowRoomMessageName(ownerId)+'’s screen paused; waiting for frames.');
+   });
    event.track.addEventListener('ended',()=>{flowRoomScreenPeerClose(ownerId,cloudUser.id);flowRoomScreenRender()},{once:true});
-   flowRoomScreenSetStatus('Receiving '+flowRoomMessageName(ownerId)+'’s shared screen.');
+   flowRoomScreenAttachVideos();
+   flowRoomScreenSetStatus(flowRoomScreenStream?'Your desktop is being shared. Partner preview is paused to prevent feedback.':'Screen track connected from '+flowRoomMessageName(ownerId)+'; waiting for video frames.');
   };
  }
  return pc;
