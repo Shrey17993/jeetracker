@@ -5756,6 +5756,15 @@ main,#mainContent,.page,.page.active,
 #mergedClassicPages .matrix-chapter-name button>i{position:absolute;right:3px;top:50%;transform:translateY(-50%);font-style:normal}
 
 
+/* Chapter labels must be readable without hover. The arrow remains a hover affordance. */
+.matrix-chapter-name button span,
+#mergedClassicPages .matrix-chapter-name button .matrix-chapter-label{
+ opacity:1!important;
+ visibility:visible!important;
+ color:#e5e7eb!important;
+}
+#mergedClassicPages .matrix-chapter-name button .matrix-weight-label{opacity:1!important;visibility:visible!important}
+
 /* Keep the sticky navigation opaque so scrolling content never bleeds through it. */
 .topbar{background:rgba(6,8,11,.985)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 28px rgba(0,0,0,.28);isolation:isolate}
 
