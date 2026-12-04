@@ -6556,21 +6556,9 @@ const inorganicMostRelevant=['Periodic trends, anomalies and exceptions','Chemic
 
 // The page is laid out in three parallel columns, following the reference's subject maps.
 const syllabusLayouts={
- Physics:[
-  [{title:'General',chapters:['Units, Dimensions & Errors','Experimental Skills']},{title:'Mechanics',chapters:['Kinematics','Laws of Motion & Friction','Work, Energy & Power','Circular Motion','Centre of Mass & Collisions','Rotational Motion','Gravitation','Properties of Solids','Fluid Mechanics','Simple Harmonic Motion','Waves & Sound']}],
-  [{title:'Thermal Physics',chapters:['Thermal Expansion & Calorimetry','Kinetic Theory of Gases','Thermodynamics','Heat Transfer']},{title:'Electricity & Magnetism',chapters:['Electrostatics','Capacitors','Current Electricity','Moving Charges & Magnetism','Electromagnetic Induction','Alternating Current','Electromagnetic Waves']}],
-  [{title:'Optics',chapters:['Ray Optics','Wave Optics']},{title:'Modern Physics',chapters:['Photoelectric Effect & Matter Waves','Atoms & Nuclei','Semiconductors & Electronic Devices']}]
- ],
- Chemistry:[
-  [{title:'Physical Chemistry',chapters:['Mole Concept & Stoichiometry','Redox & Equivalent Concept','Atomic Structure','Thermodynamics & Thermochemistry','Chemical Equilibrium','Ionic Equilibrium','Solutions & Colligative Properties','Electrochemistry','Chemical Kinetics','States of Matter: Gases & Liquids','Solid State','Surface Chemistry']}],
-  [{title:'Inorganic Chemistry',chapters:['Periodic Table & Periodicity','Chemical Bonding','p-Block Elements','d- & f-Block Elements','Coordination Compounds','Salt Analysis','Hydrogen','s-Block Elements','Metallurgy & Isolation of Metals','Environmental Chemistry']}],
-  [{title:'Organic Chemistry',chapters:['General Organic Chemistry','Purification & Analysis','Isomerism & Stereochemistry','Alkanes, Alkenes & Alkynes','Aromatic Compounds & EAS','Haloalkanes & Haloarenes','Alcohols, Phenols & Ethers','Aldehydes & Ketones','Carboxylic Acids & Derivatives','Amines','Biomolecules','Named Reactions & Rearrangements','Practical Organic Chemistry','Polymers','Chemistry in Everyday Life']}]
- ],
- Maths:[
-  [{title:'Algebra',chapters:['Sets & Relations','Quadratic Equations','Complex Numbers','Sequences & Series','Permutations & Combinations','Binomial Theorem','Probability','Matrices & Determinants','Statistics']},{title:'Trigonometry',chapters:['Trigonometric Ratios & Equations','Inverse Trigonometric Functions']}],
-  [{title:'Coordinate Geometry',chapters:['Straight Lines','Circles','Parabola','Ellipse','Hyperbola']}],
-  [{title:'Calculus & Vectors',chapters:['Functions','Limits','Continuity & Differentiability','Application of Derivatives','Indefinite Integration','Definite Integration','Area Under Curves','Differential Equations','Vectors','3D Geometry']}]
- ]
+ Physics:[[ {title:'JEE MAIN 2027 · HIGH TO LOW HISTORICAL WEIGHTAGE',chapters:chapters.Physics} ]],
+ Chemistry:[[ {title:'JEE MAIN 2027 · HIGH TO LOW HISTORICAL WEIGHTAGE',chapters:chapters.Chemistry} ]],
+ Maths:[[ {title:'JEE MAIN 2027 · HIGH TO LOW HISTORICAL WEIGHTAGE',chapters:chapters.Maths} ]]
 };
 ensureRoadmapDefaults();
 const yearPacks=[
@@ -7202,12 +7190,23 @@ function syllabusFields(subject){
  return fields;
 }
 function syllabusKey(subject,index,field){return `${subject}-${index}-${field}`}
-
-const advancedOnlyChemistry=new Set(['States of Matter: Gases & Liquids','Solid State','Surface Chemistry','Hydrogen','s-Block Elements','Metallurgy & Isolation of Metals','Environmental Chemistry','Polymers','Chemistry in Everyday Life','Salt Analysis']);
+function ensureJeeMainSyllabusMigration(){
+ state.syllabus=state.syllabus||{};
+ state.preferences=state.preferences||{};
+ if(state.preferences.jeeMainSyllabus2027Migrated)return;
+ Object.entries(jeeMainWeightage).forEach(([subject,list])=>list.forEach((entry,newIndex)=>{
+  const oldIndices=(entry.legacy||[]).map(name=>legacyChapterNames[subject]?.indexOf(name)??-1).filter(index=>index>=0);
+  if(!oldIndices.length)return;
+  syllabusFields(subject).forEach(field=>{
+   const already=oldIndices.every(index=>!!state.syllabus[`${subject}-${index}-${field.key}`]);
+   if(already)state.syllabus[syllabusKey(subject,newIndex,field.key)]=true;
+  });
+ }));
+ state.preferences.jeeMainSyllabus2027Migrated=true;
+}
 function chapterCoverage(subject,name){
- if(subject==='Physics'&&name==='Semiconductors & Electronic Devices')return {label:'MAIN 2027 ONLY',kind:'main-only',title:'Included in JEE Main 2027 Electronic Devices unit; not listed in the 2026 JEE Advanced baseline.'};
- if(subject==='Chemistry'&&advancedOnlyChemistry.has(name))return {label:'ADVANCED ONLY*',kind:'advanced-only',title:'Listed in the official JEE Advanced 2026 baseline and not in the JEE Main 2027 syllabus.'};
- return {label:'COMMON',kind:'common',title:'Chapter/unit appears in both the JEE Main 2027 syllabus and the JEE Advanced 2026 baseline; Advanced 2027 is pending.'};
+ const weight=getJeeMainWeightage(subject,name);
+ return {label:weightageBadge(weight),kind:'main-only',title:'JEE Main 2027 unit. Historical share: '+formatJeeMainWeightage(weight)+'. Weightage is an estimate from past-paper frequency, not an NTA prediction.'};
 }
 
 function renderSyllabus(){
