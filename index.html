@@ -7068,8 +7068,18 @@ function activeSessionSecondsForDate(date,subject){
 function setFlowClockSnapshot(session=state.activeSession){
  if(!session)return 0;
  const elapsed=elapsedSession();session.elapsedSeconds=elapsed;
- if(session.status==='running')session.segmentStartedAt=Date.now();
+ if(session.status==='running'){const now=Date.now();session.segmentStartedAt=now;session.lastHeartbeatAt=now;session.lastClockWallAt=now;}
  return elapsed;
+}
+function touchFlowHeartbeat(session=state.activeSession){
+ if(!session||session.status!=='running')return false;
+ const now=Date.now(),last=Number(session.lastHeartbeatAt)||0;
+ if(last>0&&now-last<30000)return false;
+ session.lastHeartbeatAt=now;session.lastClockWallAt=now;
+ // Keep the local Flow state fresh and renew the server-side alarm suppression.
+ // This intentionally avoids a full cloud-backup write every 30 seconds.
+ storeLocalState();updateSaveIndicator();scheduleBackgroundAlarmSync();
+ return true;
 }
 function ensureTimerInterval(){
  if(flowTimerIntervalHandle)return;
@@ -7077,6 +7087,7 @@ function ensureTimerInterval(){
   const session=state.activeSession;
   if(!session){clearInterval(flowTimerIntervalHandle);flowTimerIntervalHandle=null;return}
   if(session.status==='running'){
+   touchFlowHeartbeat(session);
    if(typeof proUpdateFocusLive==='function')proUpdateFocusLive();
    if(typeof flowRoomViewMode!=='undefined'&&flowRoomViewMode==='shared'){
     if(typeof updateFlowRoomMyTimerDom==='function')updateFlowRoomMyTimerDom();
@@ -7089,7 +7100,7 @@ function startTimer(subject=flowSubject||'Physics',taskId=null,label=''){
  if(state.activeSession)return false;
  const now=Date.now(),chosen=String(subject||'Physics');
  flowSubject=chosen;
- state.activeSession={id:uid(),date:state.selectedDate||todayKey(),subject:chosen,taskId:taskId||null,label:String(label||'').trim(),status:'running',startedAt:now,segmentStartedAt:now,elapsedSeconds:0};
+ state.activeSession={id:uid(),date:state.selectedDate||todayKey(),subject:chosen,taskId:taskId||null,label:String(label||'').trim(),status:'running',startedAt:now,segmentStartedAt:now,elapsedSeconds:0,lastHeartbeatAt:now,lastClockWallAt:now};
  save();ensureTimerInterval();
  if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus')renderProMode('focus',true);
  return true;
@@ -7102,7 +7113,7 @@ function pauseTimer(){
 }
 function resumeTimer(){
  const session=state.activeSession;if(!session||session.status!=='paused')return false;
- session.status='running';session.segmentStartedAt=Date.now();session.resumedAt=Date.now();save();ensureTimerInterval();
+ session.status='running';session.segmentStartedAt=Date.now();session.resumedAt=Date.now();session.lastHeartbeatAt=session.segmentStartedAt;session.lastClockWallAt=session.segmentStartedAt;save();ensureTimerInterval();
  if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus')renderProMode('focus',true);
  return true;
 }
@@ -8437,6 +8448,8 @@ document.getElementById('globalSearchTrigger').addEventListener('click',openGlob
 applyPreferences();
 updateSaveIndicator();
 if(document.getElementById('page-today')?.classList.contains('active'))renderToday();
+// Resume the heartbeat when a persisted Flow session is still running after reload.
+if(state.activeSession?.status==='running')ensureTimerInterval();
 initCloudSync().then(()=>{if(flowRoomViewMode==='shared')flowRoomRefreshLobby().catch(()=>{})});
 cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),30000);
 backgroundPushStatusInterval=setInterval(()=>{if(cloudUser&&cloudReady)refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(()=>{})},60000);
