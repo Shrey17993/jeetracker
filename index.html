@@ -6392,6 +6392,10 @@ html:has(.flow-room-layout){scroll-behavior:auto!important}
 .flow-room-room-intro:after{filter:none!important;opacity:.28}
 .flow-room-layout{box-shadow:0 18px 48px rgba(0,0,0,.32)!important}
 .flow-room-stage-main{scrollbar-width:thin}
+.flow-room-member-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0}
+.flow-room-member-remove{border:1px solid rgba(222,129,111,.35);border-radius:999px;padding:5px 8px;background:rgba(112,43,37,.2);color:#e8a49a;font:800 7px ui-monospace,monospace;letter-spacing:.55px;cursor:pointer}
+.flow-room-member-remove:hover{background:rgba(142,61,49,.35);border-color:rgba(234,145,127,.55)}
+.flow-room-member-remove:disabled{opacity:.55;cursor:wait}
 </style>
 </head>
 <body>
@@ -8612,7 +8616,7 @@ let flowRoomScreenSharers=[],flowRoomScreenStream=null,flowRoomScreenSourceStrea
 const flowRoomScreenPeers=new Map(),flowRoomScreenRemoteStreams=new Map(),flowRoomScreenPendingIce=new Map(),flowRoomScreenPeerInitPromises=new Map(),flowRoomScreenRetryCounts=new Map(),flowRoomScreenRelayRenderers=new Map();
 let flowRoomScreenFrameRelayTimer=null,flowRoomScreenFrameRelayBusy=false,flowRoomScreenFrameRelaySequence=0;
 let flowRoomScreenIceServersCache=null,flowRoomScreenIceServersLoadedAt=0,flowRoomScreenIceServersPromise=null,flowRoomScreenTurnState='unknown';
-let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomPresenceLastSentAt=0,flowRoomStoppedAt=0,flowRoomStoppedSnapshot=null;
+let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomRemovingMemberId='',flowRoomPresenceLastSentAt=0,flowRoomStoppedAt=0,flowRoomStoppedSnapshot=null;
 function flowRoomModeSwitch(active){return '<div class="flow-room-mode-switch"><button type="button" class="'+(active==='personal'?'active':'')+'" data-flow-room-mode="personal">PERSONAL FLOW</button><button type="button" class="'+(active==='shared'?'active':'')+'" data-flow-room-mode="shared">STUDY TOGETHER ↗</button></div>'}
 function flowRoomDefaultName(){const meta=cloudUser?.user_metadata||{};return flowRoomDisplayName||meta.full_name||meta.name||(cloudUser?.email?cloudUser.email.split('@')[0]:'Student')}
 function flowRoomInitials(name){return String(name||'Student').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'S'}
@@ -8641,7 +8645,9 @@ function flowRoomPresenceMarkup(){
   const breakLeft=raw==='break'&&Number(p?.break_ends_at)>Date.now()?Math.max(0,Math.ceil((Number(p.break_ends_at)-Date.now())/1000)):0;
   const activityText=breakLeft?activity+' · '+flowRoomClock(breakLeft)+' LEFT':activity;
   const timeLabel=raw==='stopped'?'LAST FOCUS TIME':'PERSONAL FOCUS TIME';
-  return '<article class="flow-room-member-card station '+raw+(self?' self':'')+'"><div class="flow-room-station-head"><span class="flow-room-station-number">DESK '+String(index+1).padStart(2,'0')+'</span><span class="flow-room-member-state"><i></i>'+status+'</span></div><div class="flow-room-station-person"><div class="flow-room-avatar">'+escapeHtml(flowRoomInitials(member.display_name))+'<i class="flow-room-avatar-presence '+(isOnline?'online':'offline')+'"></i></div><div class="flow-room-member-copy"><div class="flow-room-member-name">'+escapeHtml(member.display_name||'Student')+(self?' <em>YOU</em>':'')+'</div><div class="flow-room-member-subject">'+escapeHtml(subject)+'</div>'+intent+'</div></div><div class="flow-room-station-clock"><div><span>'+timeLabel+'</span><small>'+activityText+'</small></div><strong data-flow-room-member-time="'+escapeHtml(member.user_id)+'">'+(isOnline?flowRoomClock(seconds):'—')+'</strong></div></article>';
+  const canRemove=!!flowRoomCurrent&&flowRoomCurrent.owner_id===cloudUser?.id&&!self&&member.user_id!==flowRoomCurrent.owner_id;
+  const removeButton=canRemove?'<button type="button" class="flow-room-member-remove" data-flow-room-action="remove-member" data-user-id="'+escapeHtml(member.user_id)+'" '+(flowRoomRemovingMemberId===member.user_id?'disabled':'')+'>'+(flowRoomRemovingMemberId===member.user_id?'REMOVING…':'REMOVE')+'</button>':'';
+  return '<article class="flow-room-member-card station '+raw+(self?' self':'')+'"><div class="flow-room-station-head"><span class="flow-room-station-number">DESK '+String(index+1).padStart(2,'0')+'</span><div class="flow-room-member-head-actions"><span class="flow-room-member-state"><i></i>'+status+'</span>'+removeButton+'</div></div><div class="flow-room-station-person"><div class="flow-room-avatar">'+escapeHtml(flowRoomInitials(member.display_name))+'<i class="flow-room-avatar-presence '+(isOnline?'online':'offline')+'"></i></div><div class="flow-room-member-copy"><div class="flow-room-member-name">'+escapeHtml(member.display_name||'Student')+(self?' <em>YOU</em>':'')+'</div><div class="flow-room-member-subject">'+escapeHtml(subject)+'</div>'+intent+'</div></div><div class="flow-room-station-clock"><div><span>'+timeLabel+'</span><small>'+activityText+'</small></div><strong data-flow-room-member-time="'+escapeHtml(member.user_id)+'">'+(isOnline?flowRoomClock(seconds):'—')+'</strong></div></article>';
  }).join('');
 }
 function flowRoomFocusPulseMarkup(){
@@ -9295,6 +9301,62 @@ async function flowRoomLoadMembers(){
 }
 async function flowRoomLoadTasks(){const {data,error}=await cloudClient.from('flow_room_tasks').select('id,room_id,created_by,title,done,created_at').eq('room_id',flowRoomCurrent.id).order('created_at',{ascending:true});if(error)throw error;flowRoomTasks=data||[]}
 async function flowRoomLoadMessages(){const {data,error}=await cloudClient.from('flow_room_messages').select('id,room_id,user_id,body,created_at').eq('room_id',flowRoomCurrent.id).order('created_at',{ascending:false}).limit(60);if(error)throw error;flowRoomMessages=(data||[]).reverse().map(m=>({...m,display_name:flowRoomMessageName(m.user_id)}))}
+async function flowRoomRemoveMember(userId){
+ if(!flowRoomCurrent||flowRoomCurrent.owner_id!==cloudUser?.id)throw new Error('Only the room owner can remove members.');
+ const member=flowRoomMembers.find(item=>item.user_id===userId);
+ if(!member)throw new Error('That member is no longer in this room.');
+ if(userId===cloudUser.id||userId===flowRoomCurrent.owner_id)throw new Error('You cannot remove the room owner.');
+ const name=member.display_name||'this member';
+ if(!confirm('Remove '+name+' from '+flowRoomCurrent.name+'? They will lose access to this room.'))return false;
+ flowRoomRemovingMemberId=userId;flowRoomRenderIfVisible(true);
+ const roomId=flowRoomCurrent.id;
+ try{
+  const {data,error}=await cloudClient.rpc('remove_flow_room_member',{p_room_id:roomId,p_user_id:userId});
+  if(error)throw error;
+  if(!data?.ok)throw new Error('The room did not confirm the member removal.');
+  try{
+   await flowRoomChannel?.send({type:'broadcast',event:'member-removed',payload:{roomId,userId,removedBy:cloudUser.id}});
+  }catch(sendError){console.warn('Member was removed, but the live removal notice could not be delivered.',sendError)}
+  flowRoomScreenPeerClose(userId,cloudUser.id);
+  flowRoomScreenRemoteStreams.delete(userId);
+  flowRoomScreenClearRelayRenderer(userId);
+  flowRoomScreenSharers=flowRoomScreenSharers.filter(item=>item.user_id!==userId);
+  flowRoomPresence=flowRoomPresence.filter(item=>item.user_id!==userId);
+  await Promise.all([flowRoomLoadMembers(),flowRoomScreenRefreshShares(false)]);
+  flowRoomStatus=name+' was removed from the room.';
+  flowRoomRefreshPresenceUi();
+  flowRoomScreenRender();
+  flowRoomRenderIfVisible(true);
+  await flowRoomSignal('members');
+  return true;
+ }finally{
+  flowRoomRemovingMemberId='';
+  flowRoomRenderIfVisible(true);
+ }
+}
+async function flowRoomHandleMemberRemoved(message){
+ if(!message||message.roomId!==flowRoomCurrent?.id||!message.userId)return;
+ if(message.userId===cloudUser?.id){
+  flowRoomStatus='You were removed from '+(flowRoomCurrent?.name||'the study room')+'.';
+  try{localStorage.removeItem('jee-flow-room-id')}catch(e){}
+  await flowRoomCloseRealtime();
+  flowRoomCurrent=null;flowRoomTasks=[];flowRoomMessages=[];flowRoomMembers=[];flowRoomMemberships=flowRoomMemberships.filter(id=>id!==message.roomId);
+  const note=flowRoomStatus;
+  await flowRoomRefreshLobby();
+  flowRoomStatus=note;
+  flowRoomRenderIfVisible(true);
+  toast(note);
+  return;
+ }
+ flowRoomScreenPeerClose(message.userId,cloudUser?.id);
+ flowRoomScreenClearRelayRenderer(message.userId);
+ flowRoomPresence=flowRoomPresence.filter(item=>item.user_id!==message.userId);
+ flowRoomScreenSharers=flowRoomScreenSharers.filter(item=>item.user_id!==message.userId);
+ await Promise.all([flowRoomLoadMembers(),flowRoomScreenRefreshShares(false)]);
+ flowRoomRefreshPresenceUi();
+ flowRoomScreenRender();
+ flowRoomRenderIfVisible(true);
+}
 async function flowRoomCloseRealtime(){flowRoomScreenStopFrameRelay();if(flowRoomScreenStream||flowRoomScreenSharers.some(s=>s.user_id===cloudUser?.id))await flowRoomScreenStopShare('You left the shared room.');for(const key of [...flowRoomScreenPeers.keys()]){const parts=key.split('>');flowRoomScreenPeerClose(parts[0],parts[1])}flowRoomScreenRemoteStreams.clear();for(const ownerId of [...flowRoomScreenRelayRenderers.keys()])flowRoomScreenClearRelayRenderer(ownerId);flowRoomScreenSharers=[];if(flowRoomChannel&&cloudClient){try{await cloudClient.removeChannel(flowRoomChannel)}catch(e){}}flowRoomChannel=null;flowRoomPresence=[];flowRoomPresenceLastSentAt=0}
 async function flowRoomOpen(roomId,roomData=null){
  const user=await flowRoomEnsureSession();if(!user)throw new Error('Sign in with Google before opening a shared room.');
@@ -9307,6 +9369,7 @@ async function flowRoomOpen(roomId,roomData=null){
  flowRoomMessages=flowRoomMessages.map(m=>({...m,display_name:flowRoomMessageName(m.user_id)}));
  flowRoomChannel=cloudClient.channel('flow-room:'+room.id,{config:{private:false,presence:{key:user.id},broadcast:{self:false,ack:true}}});
  flowRoomChannel.on('presence',{event:'sync'},()=>{flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();flowRoomRefreshPresenceUi();flowRoomScreenConnectViewers().catch(()=>{})})
+  .on('broadcast',{event:'member-removed'},event=>flowRoomHandleMemberRemoved(event?.payload).catch(error=>console.warn('Room removal notice could not be handled',error)))
   .on('broadcast',{event:'room-refresh'},async event=>{
    const kind=event?.payload?.kind;
    try{if(kind==='messages'){await flowRoomLoadMessages();flowRoomMessages=flowRoomMessages.map(m=>({...m,display_name:flowRoomMessageName(m.user_id)}))}else if(kind==='tasks')await flowRoomLoadTasks();else if(kind==='members')await flowRoomLoadMembers();flowRoomRenderIfVisible(true)}
@@ -9753,6 +9816,7 @@ if(proContent){
    if(action==='share-screen'){await flowRoomScreenStartShare();return}
    if(action==='stop-screen-share'){await flowRoomScreenStopShare('You stopped sharing your screen.');return}
    if(action==='join-room'){await flowRoomJoin(button.dataset.roomId);return}
+   if(action==='remove-member'){await flowRoomRemoveMember(button.dataset.userId);return}
    if(action==='toggle-task'){await flowRoomToggleTask(button.dataset.taskId,button.checked);return}
    if(action==='my-start'){
     const subject=document.querySelector('[data-flow-room-my-subject]')?.value||flowSubject||'Physics';
