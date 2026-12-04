@@ -7482,8 +7482,17 @@ document.getElementById('globalSearchTrigger').addEventListener('click',openGlob
 recoverAbandonedSession();
 if(state.activeSession?.status==='running')ensureTimerInterval();
 applyPreferences();
-renderAll();
+ensureDayRollover(false);
+renderToday();
 renderSettings();
+// The visible Today workspace is ready immediately. Hydrate dormant Classic
+// pages during idle time so their fallback views remain fully usable without
+// competing with the first paint.
+const hydrateDormantClassicPages=()=>{
+ renderRoadmap();renderCalendar();renderFlow();renderSyllabus();renderChallenge();
+};
+if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(hydrateDormantClassicPages,{timeout:1800});
+else setTimeout(hydrateDormantClassicPages,320);
 updateSaveIndicator();
 initCloudSync().then(()=>{if(flowRoomViewMode==='shared')flowRoomRefreshLobby().catch(()=>{})});
 cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),30000);
@@ -7495,7 +7504,7 @@ window.addEventListener('pageshow',()=>{ensureDayRollover();if(state.activeSessi
 
 
 /* Shared advanced page renderers inside the Classic workspace. */
-let proView='today',proCalendarCursor=new Date(Number(state.monthCursor?.year)||new Date().getFullYear(),Number.isInteger(Number(state.monthCursor?.month))?Number(state.monthCursor.month):new Date().getMonth(),1),proPlanDraft=null,proLibraryQuery='',proSyllabusQuery='',proRoadmapOpenKey='';
+let proView='today',proCalendarCursor=new Date(Number(state.monthCursor?.year)||new Date().getFullYear(),Number.isInteger(Number(state.monthCursor?.month))?Number(state.monthCursor?.month):new Date().getMonth(),1),proPlanDraft=null,proLibraryQuery='',proSyllabusQuery='',proRoadmapOpenKey='',proSyllabusSearchTimer=null,proChallengeSearchTimer=null;
 function proPrefs(){return state.preferences||(state.preferences={})}
 function proApplyAppearance(){
  const app=document.getElementById('mergedClassicPages');if(!app)return;const p=proPrefs();
@@ -8019,17 +8028,25 @@ if(proContent){
   if(e.target.id==='proSyllabusSearch'){
    proSyllabusQuery=e.target.value.toLowerCase();
    const caret=e.target.selectionStart;
-   renderProMode('syllabus',true);
-   const next=document.getElementById('proSyllabusSearch');
-   if(next){next.focus();next.setSelectionRange(caret,caret)}
+   clearTimeout(proSyllabusSearchTimer);
+   proSyllabusSearchTimer=setTimeout(()=>{
+    if(proView!=='syllabus')return;
+    renderProMode('syllabus',true);
+    const next=document.getElementById('proSyllabusSearch');
+    if(next){next.focus();next.setSelectionRange(caret,caret)}
+   },110);
    return;
   }
   if(e.target.id==='proChallengeSearch'){
    challengeUI.chapterSearch=e.target.value;
    const caret=e.target.selectionStart;
-   renderProMode('challenge',true);
-   const next=document.getElementById('proChallengeSearch');
-   if(next){next.focus();next.setSelectionRange(caret,caret)}
+   clearTimeout(proChallengeSearchTimer);
+   proChallengeSearchTimer=setTimeout(()=>{
+    if(proView!=='challenge')return;
+    renderProMode('challenge',true);
+    const next=document.getElementById('proChallengeSearch');
+    if(next){next.focus();next.setSelectionRange(caret,caret)}
+   },110);
    return;
   }
  });
