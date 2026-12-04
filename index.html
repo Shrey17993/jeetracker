@@ -8625,7 +8625,7 @@ function flowRoomDefaultName(){const meta=cloudUser?.user_metadata||{};return fl
 function flowRoomInitials(name){return String(name||'Student').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'S'}
 function flowRoomClock(seconds){const s=Math.max(0,Math.floor(Number(seconds)||0));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%3600%60).padStart(2,'0')}
 
-let flowRoomAudioState=null,flowRoomAudioControllerId='',flowRoomAudioPlayer=null,flowRoomAudioPlayerReady=false,flowRoomAudioPlaylistLoaded=false,flowRoomAudioMuted=true,flowRoomAudioApiPromise=null,flowRoomAudioSuppressPlayerEventsUntil=0,flowRoomAudioLastBroadcastAt=0;
+let flowRoomAudioState=null,flowRoomAudioControllerId='',flowRoomAudioPlayer=null,flowRoomAudioPlayerReady=false,flowRoomAudioPlaylistLoaded=false,flowRoomAudioMuted=(()=>{try{return localStorage.getItem('jee-flow-room-audio-muted')!=='false'}catch(e){return true}})(),flowRoomAudioApiPromise=null,flowRoomAudioSuppressPlayerEventsUntil=0,flowRoomAudioLastBroadcastAt=0;
 const FLOW_ROOM_AUDIO_CHANNEL_ID='UCzcX5F2v0b2iwsCdWKBw00A';
 const FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST='UUzcX5F2v0b2iwsCdWKBw00A';
 function flowRoomAudioMarkup(){
@@ -8657,6 +8657,7 @@ function flowRoomAudioAfterRender(){
  mount.replaceChildren(dock);
  flowRoomAudioEnsurePlayer();
  flowRoomAudioUpdateUi();
+ if(flowRoomAudioState)setTimeout(()=>flowRoomAudioApplyState(flowRoomAudioState),180);
 }
 function flowRoomAudioLoadApi(){
  if(window.YT?.Player)return Promise.resolve(window.YT);
