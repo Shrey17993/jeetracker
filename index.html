@@ -7224,10 +7224,12 @@ function renderToday(){
  else if(sort==='shortest')visible.sort((a,b)=>(Number(a.minutes)||0)-(Number(b.minutes)||0));
  else if(sort==='longest')visible.sort((a,b)=>(Number(b.minutes)||0)-(Number(a.minutes)||0));
  else if(sort==='subject')visible.sort((a,b)=>String(a.subject||'').localeCompare(String(b.subject||'')));
+ const reorderable=visible.filter(task=>!task.dailyPyq);
+ const reorderPositions=new Map(reorderable.map((task,index)=>[String(task.id),index]));
  const list=document.getElementById('taskList');
  if(list)list.innerHTML=visible.length?visible.map(t=>{
-  const pyq=!!t.dailyPyq,priority=String(t.priority||'normal').toLowerCase();
-  return '<div class="task-row '+(t.done?'is-done ':'')+(pyq?'daily-pyq-task':'')+'"><button type="button" class="check '+(t.done?'done':'')+'" data-done="'+escapeHtml(t.id)+'" aria-label="'+(t.done?'Mark task incomplete':'Mark task complete')+'">'+(t.done?'✓':'')+'</button><div><div class="task-title '+(t.done?'completed':'')+'">'+escapeHtml(t.title)+'<span class="task-priority '+escapeHtml(priority)+'">'+escapeHtml(priority.toUpperCase())+'</span></div><div class="task-meta"><span style="color:'+(COLORS[t.subject]||'var(--muted)')+'">●</span> '+escapeHtml(String(t.subject||'Other').toUpperCase())+' · '+escapeHtml(String(t.kind||'TASK').toUpperCase())+(pyq?' · DAILY PYQS '+(Number(t.pyqSolved)||0)+'/'+(Number(t.pyqTarget)||0)+' SOLVED':'')+(t.actualSeconds?' · '+mins(t.actualSeconds)+'M TRACKED':'')+(t.originalDate&&t.originalDate<date?' · CARRIED FROM '+escapeHtml(fmtDate(t.originalDate,{month:'short',day:'numeric'}).toUpperCase()):'')+'</div>'+(t.notes?'<small class="task-note-preview">'+escapeHtml(t.notes)+'</small>':'')+'</div><div class="task-time">'+(pyq?'—':hhmm(Math.max(0,Number(t.minutes)||0)))+'</div><div class="task-actions"><button type="button" class="icon-btn task-start" data-start-task="'+escapeHtml(t.id)+'" title="Start focus session">START</button>'+(pyq?'':'<button type="button" class="icon-btn" data-edit-task="'+escapeHtml(t.id)+'" title="Edit all task details">EDIT</button><button type="button" class="icon-btn" data-move-task="'+escapeHtml(t.id)+'" title="Move to next day">→</button><button type="button" class="icon-btn danger" data-delete-task="'+escapeHtml(t.id)+'" title="Delete task">×</button>')+'</div></div>';
+  const pyq=!!t.dailyPyq,priority=String(t.priority||'normal').toLowerCase(),orderIndex=reorderPositions.get(String(t.id))??-1;
+  return '<div class="task-row '+(t.done?'is-done ':'')+(pyq?'daily-pyq-task':'')+'"><button type="button" class="check '+(t.done?'done':'')+'" data-done="'+escapeHtml(t.id)+'" aria-label="'+(t.done?'Mark task incomplete':'Mark task complete')+'">'+(t.done?'✓':'')+'</button><div><div class="task-title '+(t.done?'completed':'')+'">'+escapeHtml(t.title)+'<span class="task-priority '+escapeHtml(priority)+'">'+escapeHtml(priority.toUpperCase())+'</span></div><div class="task-meta"><span style="color:'+(COLORS[t.subject]||'var(--muted)')+'">●</span> '+escapeHtml(String(t.subject||'Other').toUpperCase())+' · '+escapeHtml(String(t.kind||'TASK').toUpperCase())+(pyq?' · DAILY PYQS '+(Number(t.pyqSolved)||0)+'/'+(Number(t.pyqTarget)||0)+' SOLVED':'')+(t.actualSeconds?' · '+mins(t.actualSeconds)+'M TRACKED':'')+(t.originalDate&&t.originalDate<date?' · CARRIED FROM '+escapeHtml(fmtDate(t.originalDate,{month:'short',day:'numeric'}).toUpperCase()):'')+'</div>'+(t.notes?'<small class="task-note-preview">'+escapeHtml(t.notes)+'</small>':'')+'</div><div class="task-time">'+(pyq?'—':hhmm(Math.max(0,Number(t.minutes)||0)))+'</div><div class="task-actions"><button type="button" class="icon-btn task-start" data-start-task="'+escapeHtml(t.id)+'" title="Start focus session">START</button>'+(pyq?'':'<button type="button" class="icon-btn task-reorder" data-task-order="up" data-task-id="'+escapeHtml(t.id)+'" aria-label="Move task up" title="Move task up" '+(orderIndex<=0?'disabled':'')+'>↑</button><button type="button" class="icon-btn task-reorder" data-task-order="down" data-task-id="'+escapeHtml(t.id)+'" aria-label="Move task down" title="Move task down" '+(orderIndex<0||orderIndex>=reorderable.length-1?'disabled':'')+'>↓</button><button type="button" class="icon-btn" data-edit-task="'+escapeHtml(t.id)+'" title="Edit all task details">EDIT</button><button type="button" class="icon-btn" data-move-task="'+escapeHtml(t.id)+'" title="Move to next day">→</button><button type="button" class="icon-btn danger" data-delete-task="'+escapeHtml(t.id)+'" title="Delete task">×</button>')+'</div></div>';
  }).join(''):(tasks.length?'<div class="empty">All tasks are complete or hidden by your settings.</div>':'<div class="empty">No tasks on this day. Add one below.</div>');
  renderWeekBars();
 }
@@ -7794,6 +7796,29 @@ function deleteTaskWithUndo(taskId){
  });
  return true;
 }
+function moveTodayTask(taskId,direction){
+ const date=String(state.selectedDate||todayKey());
+ const hideCompleted=!!state.preferences?.hideCompletedTasks;
+ const ordered=state.tasks.filter(task=>task.date===date&&!task.dailyPyq&&(!hideCompleted||!task.done));
+ const sort=state.preferences?.taskSort||'manual';
+ if(sort==='priority')ordered.sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority));
+ else if(sort==='shortest')ordered.sort((a,b)=>(Number(a.minutes)||0)-(Number(b.minutes)||0));
+ else if(sort==='longest')ordered.sort((a,b)=>(Number(b.minutes)||0)-(Number(a.minutes)||0));
+ else if(sort==='subject')ordered.sort((a,b)=>String(a.subject||'').localeCompare(String(b.subject||'')));
+ const from=ordered.findIndex(task=>String(task.id)===String(taskId));
+ const to=from+(direction==='up'?-1:1);
+ if(from<0||to<0||to>=ordered.length)return false;
+ // Reorder the displayed sequence while keeping hidden/completed and other-date
+ // task slots intact. The resulting order becomes the saved manual order.
+ const slots=ordered.map(task=>state.tasks.indexOf(task));
+ [ordered[from],ordered[to]]=[ordered[to],ordered[from]];
+ slots.forEach((slot,index)=>{state.tasks[slot]=ordered[index]});
+ state.preferences.taskSort='manual';
+ save();
+ renderToday();
+ toast('Task order updated.');
+ return true;
+}
 
 if(typeof renderRevisionChapterOptions==='function')renderRevisionChapterOptions();
 const revisionSubjectControl=document.getElementById('revisionSubject');
@@ -7809,6 +7834,7 @@ document.body.addEventListener('click',e=>{
  const bookmark=e.target.closest('[data-library-bookmark]');if(bookmark){const id=bookmark.dataset.libraryBookmark;state.preferences.libraryBookmarks=Array.isArray(state.preferences.libraryBookmarks)?state.preferences.libraryBookmarks:[];state.preferences.libraryBookmarks=state.preferences.libraryBookmarks.includes(id)?state.preferences.libraryBookmarks.filter(x=>x!==id):state.preferences.libraryBookmarks.concat(id);save();renderClassicLibrary();return}
  const planAction=e.target.closest('[data-adaptive-plan-action]');if(planAction){const action=planAction.dataset.adaptivePlanAction;if(action==='build')buildAdaptivePlanner();else if(action==='discard'){adaptivePlannerDraft=null;renderAdaptivePlanner()}else if(action==='apply')applyAdaptivePlanner();return}
  const b=e.target.closest('button,[data-answer],[data-cal-date]');if(!b)return;
+ if(b.dataset.taskOrder){moveTodayTask(b.dataset.taskId,b.dataset.taskOrder);return}
  if(b.dataset.pyqStep!==undefined){const date=b.dataset.pyqDate,subject=b.dataset.pyqSubject,task=state.tasks.find(item=>item.date===date&&item.dailyPyq&&item.subject===subject);if(task){task.pyqSolved=Math.max(0,Math.min(Number(task.pyqTarget)||0,(Number(task.pyqSolved)||0)+(Number(b.dataset.pyqStep)||0)));task.done=task.pyqTarget>0&&task.pyqSolved>=task.pyqTarget;saveDailyPyqProgress();renderToday()}return}
   if(b.dataset.done){const t=state.tasks.find(x=>x.id===b.dataset.done);if(t){t.done=!t.done;if(t.dailyPyq){t.pyqSolved=t.done?Number(t.pyqTarget)||0:0;saveDailyPyqProgress();renderToday();return;}}save();renderToday();renderAccountability();accountabilityTick()}
  if(b.dataset.deleteTask)deleteTaskWithUndo(b.dataset.deleteTask);
@@ -9615,39 +9641,48 @@ setInterval(()=>{
 
 
 <style id="scroll-performance-pass">
-/* Keep the visual surfaces, but avoid expensive full-screen masked paints and
-   repeated backdrop-filter work while the document is being scrolled. */
+/* Use flat translucent surfaces instead of expensive backdrop-filter layers.
+   ID-qualified PRO styles also need to be overridden at their own specificity. */
 html, :root { scroll-behavior:auto!important; }
-body::before { contain:paint; transform:translateZ(0); }
-body::after {
-  padding:0!important;
-  background:transparent!important;
-  border:1px solid transparent!important;
-  border-image:linear-gradient(118deg,
-    rgba(222,166,107,.25) 0%,
-    rgba(210,175,140,.19) 22%,
-    rgba(177,172,163,.14) 43%,
-    rgba(151,165,174,.13) 60%,
-    rgba(128,164,188,.18) 80%,
-    rgba(119,165,193,.24) 100%) 1!important;
-  -webkit-mask:none!important;
-  mask:none!important;
-  opacity:.6!important;
-  contain:paint;
+body::before,body::after{content:none!important;display:none!important}
+body{
+ outline:1px solid rgba(190,180,164,.14);
+ outline-offset:-1px;
 }
-.topbar,
-.pro-topbar,
-.pro-sidebar,
-.pro-card,
-.library-tabs,
-.flow-room-stage-top,
-.flow-room-room-intro,
-.flow-room-focus-pulse,
-.flow-room-roster-block,
-.flow-room-member-card,
-.flow-room-stage-foot {
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
+body *,body *::before,body *::after{
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+}
+#mergedClassicPages .pro-card,
+#mergedClassicPages .pro-card:hover{
+ box-shadow:0 9px 24px rgba(0,0,0,.16)!important;
+ transition:none!important;
+}
+#mergedClassicPages .pro-sidebar,
+#mergedClassicPages .pro-topbar,
+#mergedClassicPages .pro-native-topbar.topbar{
+ box-shadow:0 8px 22px rgba(0,0,0,.14)!important;
+}
+#mergedClassicPages .flow-room-member-card,
+#mergedClassicPages .flow-room-member-card.station{
+ box-shadow:0 8px 22px rgba(0,0,0,.17)!important;
+}
+</style>
+
+<style id="daily-task-order-controls">
+#page-today .task-actions .task-reorder{
+ min-width:29px;width:29px;min-height:31px;padding:4px 0;
+ border-color:rgba(207,170,126,.22);color:#d3b187;
+ font-size:15px;line-height:1;
+}
+#page-today .task-actions .task-reorder:hover:not(:disabled){
+ border-color:rgba(225,179,124,.55);background:rgba(207,157,95,.11);color:#f0d1a7;
+}
+#page-today .task-actions .task-reorder:disabled{
+ opacity:.22;cursor:not-allowed;
+}
+@media(max-width:760px){
+ #page-today .task-actions .task-reorder{min-width:34px;width:34px;min-height:34px}
 }
 </style>
 
