@@ -9018,6 +9018,7 @@ function flowRoomAudioEnsurePlayer(){
      flowRoomAudioPlayer=event.target;
      if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else flowRoomAudioPlayer.unMute();
      flowRoomAudioUpdateUi();
+     if(typeof flowRoomSyncMyPresence==='function')flowRoomSyncMyPresence(true).catch(()=>{});
      flowRoomAudioRequestState().catch(()=>{});
      if(flowRoomAudioState)flowRoomAudioApplyRemote(flowRoomAudioState);
     },
@@ -9065,6 +9066,7 @@ async function flowRoomAudioBroadcastFromPlayer(){
 }
 function flowRoomAudioOnStateChange(event){
  flowRoomAudioUpdateUi();
+ if(typeof flowRoomSyncMyPresence==='function')flowRoomSyncMyPresence(true).catch(()=>{});
  if(flowRoomAudioApplyingRemote)return;
  if(event?.data===1||event?.data===2||event?.data===0)flowRoomAudioBroadcastFromPlayer();
 }
@@ -9117,13 +9119,13 @@ function flowRoomAudioAction(action){
  if(action==='mute'){
   flowRoomAudioMuted=!flowRoomAudioMuted;try{localStorage.setItem('jee-flow-room-audio-muted-v1',flowRoomAudioMuted?'1':'0')}catch(e){}
   try{if(flowRoomAudioPlayer){if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else flowRoomAudioPlayer.unMute()}}catch(e){}
-  flowRoomAudioUpdateUi();return;
+  flowRoomAudioUpdateUi();if(typeof flowRoomSyncMyPresence==='function')flowRoomSyncMyPresence(true).catch(()=>{});return;
  }
  if(action==='enable'){
   flowRoomAudioEnabledOnDevice=true;
   try{if(flowRoomAudioPlayer){if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else flowRoomAudioPlayer.unMute()}}catch(e){}
   if(flowRoomAudioState)flowRoomAudioApplyRemote(flowRoomAudioState);
-  flowRoomAudioUpdateUi();return;
+  flowRoomAudioUpdateUi();if(typeof flowRoomSyncMyPresence==='function')flowRoomSyncMyPresence(true).catch(()=>{});return;
  }
  if(!flowRoomAudioPlayer){toast('The room player is still loading.');return}
  flowRoomAudioEnabledOnDevice=true;
@@ -9139,6 +9141,7 @@ function flowRoomAudioAction(action){
    flowRoomAudioPlayer.loadVideoById({videoId:id,startSeconds:0});
    if(input)input.value='';
   }
+  if(typeof flowRoomSyncMyPresence==='function')flowRoomSyncMyPresence(true).catch(()=>{});
  }catch(error){toast('The room player could not complete that action.');console.warn('Room audio action failed',error)}
 }
 document.addEventListener('click',event=>{
@@ -9156,10 +9159,15 @@ function flowRoomStudyStreak(isStudying){
  for(let n=0;n<45;n++){const date=dayKey(d);if(!set.has(date))break;streak++;d.setDate(d.getDate()-1)}
  return streak;
 }
+function flowRoomAudioPresence(){
+ let playing=false;
+ try{playing=!!(flowRoomAudioEnabledOnDevice&&flowRoomAudioPlayer&&flowRoomAudioPlayer.getPlayerState?.()===1)}catch(e){}
+ return {audio_enabled:!!flowRoomAudioEnabledOnDevice,audio_muted:!!flowRoomAudioMuted,audio_playing:playing};
+}
 function flowRoomMyPresence(){
  const session=state.activeSession,breakActive=!!(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()),stopped=!session&&!breakActive&&flowRoomStoppedAt>0,last=flowRoomStoppedSnapshot||{};
  const studyStatus=breakActive?'break':session?.status==='running'?'studying':session?.status==='paused'?'paused':stopped?'stopped':'ready';
- return {user_id:cloudUser?.id||'',display_name:flowRoomDefaultName(),study_status:studyStatus,study_streak:flowRoomStudyStreak(studyStatus==='studying'),subject:session?.subject||last.subject||flowSubject||'Physics',label:session?.label||last.label||'',elapsed_seconds:session?elapsedSession():stopped?Math.max(0,Number(last.elapsed_seconds)||0):0,daily_study_seconds:daySeconds(todayKey()),updated_at_ms:Date.now(),break_ends_at:breakActive?Number(state.breakTimer.endsAt):null,stopped_at_ms:stopped?flowRoomStoppedAt:null};
+ return {user_id:cloudUser?.id||'',display_name:flowRoomDefaultName(),study_status:studyStatus,study_streak:flowRoomStudyStreak(studyStatus==='studying'),subject:session?.subject||last.subject||flowSubject||'Physics',label:session?.label||last.label||'',elapsed_seconds:session?elapsedSession():stopped?Math.max(0,Number(last.elapsed_seconds)||0):0,daily_study_seconds:daySeconds(todayKey()),...flowRoomAudioPresence(),updated_at_ms:Date.now(),break_ends_at:breakActive?Number(state.breakTimer.endsAt):null,stopped_at_ms:stopped?flowRoomStoppedAt:null};
 }
 function flowRoomPresenceSeconds(p){const daily=Number(p?.daily_study_seconds);if(Number.isFinite(daily)&&daily>=0){const live=p?.study_status==='studying'&&Number(p?.updated_at_ms)>0?Math.max(0,Math.floor((Date.now()-Number(p.updated_at_ms))/1000)):0;return daily+live}const base=Math.max(0,Number(p?.elapsed_seconds)||0);return p?.study_status==='studying'&&Number(p?.updated_at_ms)>0?base+Math.max(0,Math.floor((Date.now()-Number(p.updated_at_ms))/1000)):base}
 function flowRoomOnline(){
@@ -9175,14 +9183,14 @@ function flowRoomPresenceMarkup(){
   const p=map.get(member.user_id),isOnline=!!p,raw=isOnline?(p.study_status||'ready'):'offline';
   const status=raw==='studying'?'IN FOCUS':raw==='paused'?'PAUSED':raw==='break'?'ON BREAK':raw==='stopped'?'STOPPED':raw==='ready'?'READY':'OFFLINE';
   const subject=isOnline?(p.subject||'Personal Flow'):'Not online',seconds=isOnline?flowRoomPresenceSeconds(p):0;
-  const intent=isOnline&&p.label?'<div class="flow-room-member-intent">'+escapeHtml(p.label)+'</div>':'',streak=Number(p?.study_streak)||0,streakBadge=streak>0?'<div class="flow-room-member-streak">✦ '+streak+' DAY STUDY STREAK</div>':'',self=member.user_id===cloudUser?.id;
+  const intent=isOnline&&p.label?'<div class="flow-room-member-intent">'+escapeHtml(p.label)+'</div>':'',streak=Number(p?.study_streak)||0,streakBadge=streak>0?'<div class="flow-room-member-streak">✦ '+streak+' DAY STUDY STREAK</div>':'',audioState=!isOnline?'':p.audio_muted?'muted':p.audio_enabled!==true?'disabled':p.audio_playing?'listening':'ready',audioLabel=audioState==='listening'?'LISTENING':audioState==='muted'?'MUTED':audioState==='disabled'?'ENABLE AUDIO':audioState==='ready'?'AUDIO READY':'',audioBadge=audioState?'<div class="flow-room-member-audio '+audioState+'"><i></i>'+audioLabel+'</div>':'',self=member.user_id===cloudUser?.id;
   const activity=raw==='studying'?'FOCUS SESSION ACTIVE':raw==='paused'?'SESSION PAUSED':raw==='break'?'TAKING A BREAK':raw==='stopped'?'LAST SESSION SAVED':raw==='ready'?'READY TO START':'AWAY FROM ROOM';
   const breakLeft=raw==='break'&&Number(p?.break_ends_at)>Date.now()?Math.max(0,Math.ceil((Number(p.break_ends_at)-Date.now())/1000)):0;
   const activityText=breakLeft?activity+' · '+flowRoomClock(breakLeft)+' LEFT':activity;
   const timeLabel="TODAY'S STUDY TIME";
   const canRemove=!!flowRoomCurrent&&flowRoomCurrent.owner_id===cloudUser?.id&&!self&&member.user_id!==flowRoomCurrent.owner_id;
   const removeButton=canRemove?'<button type="button" class="flow-room-member-remove" data-flow-room-action="remove-member" data-user-id="'+escapeHtml(member.user_id)+'" '+(flowRoomRemovingMemberId===member.user_id?'disabled':'')+'>'+(flowRoomRemovingMemberId===member.user_id?'REMOVING…':'REMOVE')+'</button>':'';
-  return '<article class="flow-room-member-card station '+raw+(self?' self':'')+'"><div class="flow-room-station-head"><span class="flow-room-station-number">DESK '+String(index+1).padStart(2,'0')+'</span><div class="flow-room-member-head-actions"><span class="flow-room-member-state"><i></i>'+status+'</span>'+removeButton+'</div></div><div class="flow-room-station-person"><div class="flow-room-avatar">'+escapeHtml(flowRoomInitials(member.display_name))+'<i class="flow-room-avatar-presence '+(isOnline?'online':'offline')+'"></i></div><div class="flow-room-member-copy"><div class="flow-room-member-name">'+escapeHtml(member.display_name||'Student')+(self?' <em>YOU</em>':'')+'</div><div class="flow-room-member-subject">'+escapeHtml(subject)+'</div>'+intent+streakBadge+'</div></div><div class="flow-room-station-clock"><div><span>'+timeLabel+'</span><small>'+activityText+'</small></div><strong data-flow-room-member-time="'+escapeHtml(member.user_id)+'">'+(isOnline?flowRoomClock(seconds):'—')+'</strong></div>'+(self?'':'<div class="flow-room-member-actions"><button type="button" data-flow-room-action="encourage-member" data-user-id="'+escapeHtml(member.user_id)+'">SEND ENCOURAGEMENT</button><button type="button" data-flow-room-action="ask-member" data-user-id="'+escapeHtml(member.user_id)+'">ASK FOR HELP</button></div>')+'</article>';
+  return '<article class="flow-room-member-card station '+raw+(self?' self':'')+'"><div class="flow-room-station-head"><span class="flow-room-station-number">DESK '+String(index+1).padStart(2,'0')+'</span><div class="flow-room-member-head-actions"><span class="flow-room-member-state"><i></i>'+status+'</span>'+removeButton+'</div></div><div class="flow-room-station-person"><div class="flow-room-avatar">'+escapeHtml(flowRoomInitials(member.display_name))+'<i class="flow-room-avatar-presence '+(isOnline?'online':'offline')+'"></i></div><div class="flow-room-member-copy"><div class="flow-room-member-name">'+escapeHtml(member.display_name||'Student')+(self?' <em>YOU</em>':'')+'</div><div class="flow-room-member-subject">'+escapeHtml(subject)+'</div>'+audioBadge+intent+streakBadge+'</div></div><div class="flow-room-station-clock"><div><span>'+timeLabel+'</span><small>'+activityText+'</small></div><strong data-flow-room-member-time="'+escapeHtml(member.user_id)+'">'+(isOnline?flowRoomClock(seconds):'—')+'</strong></div>'+(self?'':'<div class="flow-room-member-actions"><button type="button" data-flow-room-action="encourage-member" data-user-id="'+escapeHtml(member.user_id)+'">SEND ENCOURAGEMENT</button><button type="button" data-flow-room-action="ask-member" data-user-id="'+escapeHtml(member.user_id)+'">ASK FOR HELP</button></div>')+'</article>';
  }).join('');
 }
 function flowRoomFocusPulseMarkup(){
@@ -10931,6 +10939,47 @@ body *,body *::before,body *::after{
     width:100%!important;
     max-width:none!important;
   }
+}
+
+/* Shared Space alignment fix: keep section headers above their content. */
+#mergedClassicPages .flow-room-stage-main{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;max-width:none!important;gap:17px!important}
+#mergedClassicPages .flow-room-stage-main>.flow-room-room-intro{display:flex!important;width:100%!important;max-width:none!important}
+#mergedClassicPages .flow-room-stage-main>.flow-room-focus-pulse{display:flex!important;width:100%!important;max-width:none!important}
+#mergedClassicPages .flow-room-stage-main>.flow-room-milestones{display:block!important;width:100%!important;max-width:none!important}
+#mergedClassicPages .flow-room-stage-main>.flow-room-roster-block{display:block!important;width:100%!important;max-width:none!important;margin:0!important}
+#mergedClassicPages .flow-room-stage-main>.flow-room-audio-card{display:block!important;width:100%!important;max-width:none!important;margin:0!important}
+#mergedClassicPages .flow-room-roster-heading{display:flex!important;width:100%;align-items:center;justify-content:space-between;gap:12px}
+#mergedClassicPages .flow-room-roster{display:grid!important;width:100%!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch;gap:12px!important}
+#mergedClassicPages .flow-room-audio-heading{display:flex!important;width:100%;align-items:center;justify-content:space-between;gap:15px;margin-bottom:14px}
+#mergedClassicPages .flow-room-audio-body{display:grid!important;width:100%;grid-template-columns:200px minmax(0,1fr)!important;gap:20px!important;align-items:center!important}
+#mergedClassicPages .flow-room-audio-side{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;min-width:0}
+#mergedClassicPages .flow-room-audio-player-slot{width:200px!important;min-width:200px!important;height:200px!important;min-height:200px!important}
+#mergedClassicPages .flow-room-member-audio{display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:100%;margin-top:7px;padding:4px 7px;border:1px solid rgba(210,190,157,.14);border-radius:999px;background:rgba(0,0,0,.16);color:#b9aa93;font:800 8px ui-monospace,monospace;letter-spacing:.65px}
+#mergedClassicPages .flow-room-member-audio i{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:currentColor}
+#mergedClassicPages .flow-room-member-audio.listening{color:#bde1ae;border-color:rgba(157,206,138,.28);background:rgba(103,153,80,.1)}
+#mergedClassicPages .flow-room-member-audio.muted{color:#f0c58e;border-color:rgba(224,174,112,.25);background:rgba(170,111,55,.1)}
+#mergedClassicPages .flow-room-member-audio.disabled{color:#a99b88}
+#mergedClassicPages .flow-room-member-audio.ready{color:#c4d0df;border-color:rgba(165,188,212,.2);background:rgba(98,132,178,.08)}
+@media(min-width:1101px){
+ #page-merged:not(:fullscreen):not(.flow-room-fullscreen-fallback) #mergedClassicPages .flow-room-layout{grid-template-columns:minmax(0,1fr) clamp(370px,27vw,430px)!important;align-items:start!important;gap:16px!important}
+ #mergedClassicPages .flow-room-stage{width:100%!important;min-width:0!important}
+ #mergedClassicPages .flow-room-stage-main{padding:clamp(20px,2.2vw,34px)!important}
+ #mergedClassicPages .flow-room-room-copy{flex:1 1 auto;max-width:none!important}
+ #mergedClassicPages .flow-room-room-copy p{max-width:720px!important}
+ #mergedClassicPages .flow-room-roster{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:1100px){
+ #mergedClassicPages .flow-room-layout{grid-template-columns:minmax(0,1fr)!important}
+ #mergedClassicPages .flow-room-stage-main{display:flex!important;flex-direction:column!important;width:100%!important;padding:18px 14px!important}
+ #mergedClassicPages .flow-room-roster{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #mergedClassicPages .flow-room-audio-body{grid-template-columns:180px minmax(0,1fr)!important}
+ #mergedClassicPages .flow-room-audio-player-slot{width:180px!important;min-width:180px!important;height:180px!important;min-height:180px!important}
+}
+@media(max-width:760px){
+ #mergedClassicPages .flow-room-roster{grid-template-columns:minmax(0,1fr)!important}
+ #mergedClassicPages .flow-room-audio-heading{align-items:flex-start!important;flex-direction:column!important}
+ #mergedClassicPages .flow-room-audio-body{grid-template-columns:minmax(0,1fr)!important}
+ #mergedClassicPages .flow-room-audio-player-slot{width:200px!important;min-width:200px!important;height:200px!important;min-height:200px!important}
 }
 </style>
 </body>
