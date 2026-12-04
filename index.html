@@ -628,16 +628,16 @@ body.compact-mode .task-row{padding:7px 2px}body.compact-mode .panel{padding:16p
 .vu-progress{display:flex;align-items:center;justify-content:flex-end;gap:7px;color:#a9b0ba;font:800 12px ui-monospace,monospace;white-space:nowrap}
 .vu-progress strong{color:#c7def5;font-size: 14px}
 .vu-chapter-group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px}
-.vu-qpt{min-width:0;border:1px solid #303640;border-radius:12px;background:rgba(12,15,19,.48);overflow:hidden}
-.vu-qpt[hidden]{display:none}
-.vu-qpt summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;cursor:pointer;list-style:none}
-.vu-qpt summary::-webkit-details-marker{display:none}
-.vu-qpt summary:after{content:'＋';color:#91b7df;font:14.5px ui-monospace,monospace}
-.vu-qpt[open] summary:after{content:'−'}
-.vu-qpt-name{display:flex;align-items:center;gap:10px;min-width:0}
-.vu-qpt-name b{color:#bdd7f2;font:800 13px ui-monospace,monospace;letter-spacing:.7px;white-space:nowrap}
-.vu-qpt-name span{color:#929aa5;font-size: 12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vu-qpt-count{color:#7f8995;font:12px ui-monospace,monospace;white-space:nowrap}
+.vu-chapter-group{min-width:0;border:1px solid #303640;border-radius:12px;background:rgba(12,15,19,.48);overflow:hidden}
+.vu-chapter-group[hidden]{display:none}
+.vu-chapter-group summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;cursor:pointer;list-style:none}
+.vu-chapter-group summary::-webkit-details-marker{display:none}
+.vu-chapter-group summary:after{content:'＋';color:#91b7df;font:14.5px ui-monospace,monospace}
+.vu-chapter-group[open] summary:after{content:'−'}
+.vu-chapter-group-name{display:flex;align-items:center;gap:10px;min-width:0}
+.vu-chapter-group-name b{color:#bdd7f2;font:800 13px ui-monospace,monospace;letter-spacing:.7px;white-space:nowrap}
+.vu-chapter-group-name span{color:#929aa5;font-size: 12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vu-chapter-group-count{color:#7f8995;font:12px ui-monospace,monospace;white-space:nowrap}
 .vu-lesson-list{border-top:1px solid rgba(255,255,255,.06);padding:4px 10px 9px}
 .vu-lesson{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.055)}
 .vu-lesson:last-child{border-bottom:0}
@@ -652,7 +652,7 @@ body.compact-mode .task-row{padding:7px 2px}body.compact-mode .panel{padding:16p
 .vu-done[aria-pressed="true"]{border-color:rgba(152,203,176,.32);background:rgba(152,203,176,.10);color:#b9d7c6}
 .vu-hub-note{margin-top:13px;padding:10px 12px;border-radius:9px;background:rgba(255,255,255,.025);color:#8e969f;font-size: 12px;line-height:1.6}
 .vu-hub-note strong{color:#bbc7d4}
-@media(max-width:900px){.vu-qpt-grid{grid-template-columns:1fr}}
+@media(max-width:900px){.vu-chapter-group-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.vu-hub{padding:15px}.vu-hub-head{display:block}.vu-hub-tools{grid-template-columns:1fr 1fr}.vu-search{grid-column:1/-1}.vu-progress{justify-content:flex-start}.vu-lesson{grid-template-columns:1fr}.vu-lesson-actions{justify-content:flex-start}}
 
 /* Consolidated stylesheet segment 3 */
@@ -692,7 +692,7 @@ body button { line-height: 1.35; }
 .quest-foot,.hero-date,.stage-num,.cal-dow,.revision-count,.revision-kicker,
 .revision-copy small,.revision-upcoming,.revision-footnote,.settings-help,
 .dialog-field label,.toast-action,.resource-subject,.resource-pages,
-.resource-format,.library-footnote,.vu-kicker,.vu-progress,.vu-qpt-count,
+.resource-format,.library-footnote,.vu-kicker,.vu-progress,.vu-chapter-group-count,
 .vu-done,.vu-hub-note,.mustdo-total,.chapter-progress,.question-instruction,
 .rail-foot,.pack-tag,.nav button) { line-height: 1.45; }
 
@@ -713,12 +713,12 @@ button,.icon-btn,.ghost,.pill-btn,.primary,.secondary,.resource-open,
 .vu-search,.vu-filter { min-height: 44px; font-size: 14px; padding: 0 14px; }
 .vu-progress { font-size: 11px; }
 .vu-progress strong { font-size: 16px; }
-.vu-qpt-grid { gap: 12px; }
-.vu-qpt summary { padding: 15px 16px; }
-.vu-qpt-name { flex-wrap:wrap; row-gap:4px; }
-.vu-qpt-name b { font-size: 12px; }
-.vu-qpt-name span { font-size: 13px; white-space: normal; overflow: visible; text-overflow: clip; }
-.vu-qpt-count { font-size: 11px; }
+.vu-chapter-group-grid { gap: 12px; }
+.vu-chapter-group summary { padding: 15px 16px; }
+.vu-chapter-group-name { flex-wrap:wrap; row-gap:4px; }
+.vu-chapter-group-name b { font-size: 12px; }
+.vu-chapter-group-name span { font-size: 13px; white-space: normal; overflow: visible; text-overflow: clip; }
+.vu-chapter-group-count { font-size: 11px; }
 .vu-lesson-list { padding: 6px 13px 11px; }
 .vu-lesson { gap: 12px; padding: 13px 5px; }
 .vu-lesson-title { font-size: 14px; line-height: 1.45; }
@@ -755,7 +755,7 @@ main { min-width: 0; }
   body { font-size: 16px; }
   .shell { max-width: 1640px; }
   .panel { padding: 25px 27px; }
-  .vu-qpt-grid { gap: 14px; }
+  .vu-chapter-group-grid { gap: 14px; }
 }
 @media (max-width: 1240px) {
   .topbar-top { gap: 8px 14px; }
@@ -763,7 +763,7 @@ main { min-width: 0; }
   .nav button { min-height: 42px; }
 }
 @media (max-width: 900px) {
-  .vu-qpt-grid { grid-template-columns: 1fr; }
+  .vu-chapter-group-grid { grid-template-columns: 1fr; }
   .page-grid,.stage-grid,.syllabus-subject-panels { grid-template-columns: 1fr; }
   .task-row { grid-template-columns: 25px minmax(0,1fr) auto; }
 }
@@ -843,7 +843,7 @@ main {
 .focus-grid, .week-overview { grid-template-columns: minmax(0, 1fr); }
 .roadmap-tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .syllabus-subject-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.vu-qpt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vu-chapter-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .footer {
   width: 100%;
   max-width: none;
@@ -869,7 +869,7 @@ main {
 @media (max-width: 900px) {
   :root { --layout-gutter: 22px; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .roadmap-tracks, .vu-qpt-grid, .settings-grid,
+  .roadmap-tracks, .vu-chapter-group-grid, .settings-grid,
   .two-col, .two-col-lower, .calendar-wrap, .practice-shell,
   .syllabus-subject-panels { grid-template-columns: minmax(0, 1fr); }
   .tasks-panel .add-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -947,12 +947,12 @@ main {
 :root{--surface-raised:#141519;--focus-ring:0 0 0 3px rgba(229,229,231,.15);--content-max:1840px}
 .shell{max-width:var(--content-max);width:100%;margin-inline:auto;padding-left:clamp(18px,2.4vw,46px);padding-right:clamp(18px,2.4vw,46px)}
 .main-syllabus-weightage{margin:12px 0 16px;padding:15px;border:1px solid rgba(173,185,201,.19);border-radius:12px;background:rgba(173,185,201,.045)}
-.qpt-syllabus-title{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:700 12px ui-monospace,monospace;letter-spacing:1px;color:var(--soft);margin-bottom:11px}
-.qpt-syllabus-title span{font-weight:500;color:var(--muted);letter-spacing:.2px;text-transform:none}
-.qpt-syllabus-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.main-syllabus-weightage-title{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:700 12px ui-monospace,monospace;letter-spacing:1px;color:var(--soft);margin-bottom:11px}
+.main-syllabus-weightage-title span{font-weight:500;color:var(--muted);letter-spacing:.2px;text-transform:none}
+.main-syllabus-weightage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .main-weightage-subject{min-width:0;padding:11px;border:1px solid rgba(255,255,255,.065);border-radius:10px;background:rgba(0,0,0,.16)}
-.qpt-subject b{font:800 12px ui-monospace,monospace;letter-spacing:1px;color:var(--amber)}
-.qpt-subject p{font-size:14px;line-height:1.55;color:var(--soft);margin:7px 0 0;overflow-wrap:anywhere}
+.main-weightage-subject b{font:800 12px ui-monospace,monospace;letter-spacing:1px;color:var(--amber)}
+.main-weightage-subject p{font-size:14px;line-height:1.55;color:var(--soft);margin:7px 0 0;overflow-wrap:anywhere}
 .main-checklist-label{margin:6px 0 7px;color:var(--muted);font:700 11px ui-monospace,monospace;letter-spacing:1.15px}
 .syllabus-source-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin:-3px 0 18px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.018);color:var(--muted);font-size:13px}
 .syllabus-source-note b{color:var(--soft)}.syllabus-source-note a{padding:6px 9px;border:1px solid var(--line);border-radius:8px;color:var(--soft);font-size:11px;font-weight:750;letter-spacing:.45px}
@@ -976,7 +976,7 @@ main {
 .global-search-head{display:flex;align-items:center;justify-content:space-between;padding:19px 21px 14px}.global-search-head h2{font:600 23px Georgia,serif;margin:5px 0 0}.global-search-input-wrap{display:flex;align-items:center;gap:10px;margin:0 18px 12px;padding:0 13px;border:1px solid #55565d;border-radius:11px;background:#090a0c}.global-search-input-wrap>span{font-size:22px;color:var(--muted)}.global-search-input-wrap input{flex:1;min-width:0;height:52px;border:0;outline:none;background:transparent;color:var(--text);font-size:16px}.global-search-input-wrap kbd{padding:3px 6px;border:1px solid var(--line);border-radius:5px;color:var(--muted);font:11px ui-monospace,monospace}
 .global-search-results{padding:2px 10px 10px;overflow:auto;max-height:52vh}.global-search-result{display:grid;grid-template-columns:76px minmax(0,1fr) 20px;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 11px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--soft);text-align:left}.global-search-result:hover,.global-search-result.active{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.08)}.global-result-type{font:800 10px ui-monospace,monospace;letter-spacing:.85px;color:var(--amber)}.global-result-copy{display:grid;gap:2px;min-width:0}.global-result-copy b{font-size:14px;color:var(--text);font-weight:700}.global-result-copy small{font-size:12.5px;color:var(--muted);white-space:normal;overflow-wrap:anywhere}.global-result-arrow{color:var(--muted);font-size:16px}.global-search-foot{display:flex;justify-content:space-between;gap:12px;padding:11px 20px;border-top:1px solid var(--line);font:11px ui-monospace,monospace;color:var(--muted)}
 .task-priority{margin-left:6px}.task-row .task-priority.urgent{color:#f08e82}.task-row .task-priority.high{color:#e6bc70}.task-row .task-priority.low{color:var(--muted)}
-@media(max-width:980px){.add-row{grid-template-columns:repeat(2,minmax(0,1fr))}.add-row>*:first-child{grid-column:1/-1}.add-row button{grid-column:1/-1}.qpt-syllabus-grid{grid-template-columns:1fr}.flow-log-head{align-items:flex-start;flex-wrap:wrap}.flow-log-date{width:100%}}
+@media(max-width:980px){.add-row{grid-template-columns:repeat(2,minmax(0,1fr))}.add-row>*:first-child{grid-column:1/-1}.add-row button{grid-column:1/-1}.main-syllabus-weightage-grid{grid-template-columns:1fr}.flow-log-head{align-items:flex-start;flex-wrap:wrap}.flow-log-date{width:100%}}
 @media(max-width:650px){.library-tabs{width:100%}.library-tab{flex:1;justify-content:center;padding:0 8px;font-size:11px}.library-tab span{display:none}.calendar-day-summary{align-items:flex-start}.calendar-day-summary button{margin-left:0}.flow-log-date{align-items:flex-start}.flow-log-date label{width:100%}.flow-focus-mode #page-flow .timer-panel{inset:8px;padding:20px 14px}.global-search-result{grid-template-columns:64px minmax(0,1fr) 16px}.syllabus-source-note{align-items:flex-start}.scope-badge{font-size:9px}}
 
 
@@ -993,7 +993,7 @@ main {
 
 
 /* Accessibility/readability floor for dense metadata and micro-controls. */
-.nav-potential small,.pack-tag,.pack-bottom,.chapter-nav-copy small,.rail-foot,.chapter-progress small,.map-count,.question-filters button,.source-page,.question-state,.question-instruction,.key-check,.matrix-year-head button small,.matrix-open-count small,.syllabus-ring-large small,.subject-overview-foot,.syllabus-group-kicker,.syllabus-grid-head,.relevant-kicker,.subject-main-total span,.library-total small,.library-feature-side span,.resource-format,.vu-done,.qpt-checklist-label,.question-notes label small,.vu-lesson-link,.vu-kicker,.vu-source-link,.vu-progress,.vu-qpt-count,.revision-actions button,.resource-open,.resource-download,.saved,.syllabus-source-note a,.library-tab span,.scope-badge,.global-result-type,.global-search-foot,.flow-log-date label,.global-search-input-wrap kbd{font-size:12px!important;line-height:1.45}
+.nav-potential small,.pack-tag,.pack-bottom,.chapter-nav-copy small,.rail-foot,.chapter-progress small,.map-count,.question-filters button,.source-page,.question-state,.question-instruction,.key-check,.matrix-year-head button small,.matrix-open-count small,.syllabus-ring-large small,.subject-overview-foot,.syllabus-group-kicker,.syllabus-grid-head,.relevant-kicker,.subject-main-total span,.library-total small,.library-feature-side span,.resource-format,.vu-done,.main-checklist-label,.question-notes label small,.vu-lesson-link,.vu-kicker,.vu-source-link,.vu-progress,.vu-chapter-group-count,.revision-actions button,.resource-open,.resource-download,.saved,.syllabus-source-note a,.library-tab span,.scope-badge,.global-result-type,.global-search-foot,.flow-log-date label,.global-search-input-wrap kbd{font-size:12px!important;line-height:1.45}
 @media(max-width:760px){.nav-potential small,.pack-tag,.pack-bottom,.chapter-nav-copy small,.rail-foot,.question-filters button,.source-page,.question-state,.question-instruction,.scope-badge,.global-result-type{font-size:12px!important}}
 
 /* v5 daily workflow improvements */
@@ -1071,7 +1071,7 @@ main {
 @media(max-width:440px){.daily-report-stat{padding:11px}.daily-report-stat strong{font-size:20px}.daily-report-badge{font-size:10px;padding:6px 8px}.daily-subject-top{align-items:flex-start;flex-direction:column;gap:3px}.daily-outcome span{font-size:9px}}
 
 /* Calendar planner additions */
-.roadmap-qct .roadmap-track-head{border-color:rgba(243,179,62,.18)}
+
 /* The regular calendar remains unchanged; these styles apply to its extra views. */
 .calendar-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
 .calendar-section-head>button{flex:0 0 auto;margin-bottom:5px}
@@ -1924,11 +1924,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .roadmap-items{padding:8px 14px 16px}
 .roadmap-item{min-height:42px;padding:6px 0;border-bottom-color:rgba(255,255,255,.055)}
 .roadmap-item-text{font-size:13.5px;line-height:1.45}
-.qpt-syllabus{padding:13px;border-radius:14px;background:rgba(255,255,255,.026);border:1px solid rgba(255,255,255,.075)}
-.qpt-syllabus-grid{gap:9px}
-.qpt-subject{padding:12px;border-radius:11px;background:rgba(0,0,0,.18)}
-.qpt-subject b{font-size:12px;letter-spacing:.12em}
-.qpt-subject p{font-size:13px;line-height:1.55;color:#c5c8ce}
+.main-syllabus-weightage{padding:13px;border-radius:14px;background:rgba(255,255,255,.026);border:1px solid rgba(255,255,255,.075)}
+.main-syllabus-weightage-grid{gap:9px}
+.main-weightage-subject{padding:12px;border-radius:11px;background:rgba(0,0,0,.18)}
+.main-weightage-subject b{font-size:12px;letter-spacing:.12em}
+.main-weightage-subject p{font-size:13px;line-height:1.55;color:#c5c8ce}
 .calendar-wrap{gap:16px}
 .cal-day{min-height:82px;border-radius:12px;transition:background .15s ease,border-color .15s ease,transform .15s ease}
 .cal-day:hover{transform:translateY(-1px);border-color:rgba(243,180,119,.32);background:rgba(243,180,119,.055)}
@@ -5862,9 +5862,9 @@ main,#mainContent,.page,.page.active,
     <select class="vu-filter" id="vuCategoryFilter" aria-label="Filter Physics chapter category"><option value="all">All Physics chapters</option><option value="general">General & Measurement</option><option value="mechanics">Mechanics</option><option value="thermal">Thermal Physics & Waves</option><option value="electricity">Electricity & Magnetism</option><option value="optics">Optics</option><option value="modern">Modern Physics</option></select>
     <div class="vu-progress"><strong id="vuWatchedCount">0 / 29</strong><span>CHAPTERS WATCHED</span></div>
   </div>
-  <div class="vu-qpt-grid" id="vuChapterGrid">
-    <details class="vu-qpt" data-vu-group data-vu-category-group="general" open>
-      <summary><span class="vu-qpt-name"><b>General &amp; Measurement</b><span>Measurement, dimensions and experimental skills</span></span><span class="vu-qpt-count">2 CHAPTERS</span></summary>
+  <div class="vu-chapter-group-grid" id="vuChapterGrid">
+    <details class="vu-chapter-group" data-vu-group data-vu-category-group="general" open>
+      <summary><span class="vu-chapter-group-name"><b>General &amp; Measurement</b><span>Measurement, dimensions and experimental skills</span></span><span class="vu-chapter-group-count">2 CHAPTERS</span></summary>
       <div class="vu-lesson-list">
         <div class="vu-lesson" data-vu-row data-vu-category="general" data-topic="units, dimensions &amp; errors">
           <div class="vu-lesson-copy"><span class="vu-lesson-title">Units, Dimensions &amp; Errors</span><span class="vu-lesson-note">Direct 2026 Zero to PYQs lesson on Errors, Measurement, Units and Dimensions by Vinay Uppal. <span style="color:#778491">· 2026 · DIRECT VIDEO</span></span></div>
@@ -5876,8 +5876,8 @@ main,#mainContent,.page,.page.active,
         </div>
       </div>
     </details>
-    <details class="vu-qpt" data-vu-group data-vu-category-group="mechanics">
-      <summary><span class="vu-qpt-name"><b>Mechanics</b><span>Motion, forces, energy, rotation and properties of matter</span></span><span class="vu-qpt-count">9 CHAPTERS</span></summary>
+    <details class="vu-chapter-group" data-vu-group data-vu-category-group="mechanics">
+      <summary><span class="vu-chapter-group-name"><b>Mechanics</b><span>Motion, forces, energy, rotation and properties of matter</span></span><span class="vu-chapter-group-count">9 CHAPTERS</span></summary>
       <div class="vu-lesson-list">
         <div class="vu-lesson" data-vu-row data-vu-category="mechanics" data-topic="kinematics">
           <div class="vu-lesson-copy"><span class="vu-lesson-title">Kinematics</span><span class="vu-lesson-note">Direct chapter lesson in Vinay Uppal’s Zero to PYQs · JEE Mains 2027 series. <span style="color:#778491">· 2027 · DIRECT VIDEO</span></span></div>
@@ -5917,8 +5917,8 @@ main,#mainContent,.page,.page.active,
         </div>
       </div>
     </details>
-    <details class="vu-qpt" data-vu-group data-vu-category-group="thermal">
-      <summary><span class="vu-qpt-name"><b>Thermal Physics &amp; Waves</b><span>Heat, gases, oscillations and mechanical waves</span></span><span class="vu-qpt-count">6 CHAPTERS</span></summary>
+    <details class="vu-chapter-group" data-vu-group data-vu-category-group="thermal">
+      <summary><span class="vu-chapter-group-name"><b>Thermal Physics &amp; Waves</b><span>Heat, gases, oscillations and mechanical waves</span></span><span class="vu-chapter-group-count">6 CHAPTERS</span></summary>
       <div class="vu-lesson-list">
         <div class="vu-lesson" data-vu-row data-vu-category="thermal" data-topic="thermal expansion &amp; calorimetry">
           <div class="vu-lesson-copy"><span class="vu-lesson-title">Thermal Expansion &amp; Calorimetry</span><span class="vu-lesson-note">Direct chapter lesson in Vinay Uppal’s Zero to PYQs · JEE Mains 2027 series. <span style="color:#778491">· 2027 · DIRECT VIDEO</span></span></div>
@@ -5946,8 +5946,8 @@ main,#mainContent,.page,.page.active,
         </div>
       </div>
     </details>
-    <details class="vu-qpt" data-vu-group data-vu-category-group="electricity">
-      <summary><span class="vu-qpt-name"><b>Electricity &amp; Magnetism</b><span>Fields, circuits, magnetism and electromagnetic induction</span></span><span class="vu-qpt-count">7 CHAPTERS</span></summary>
+    <details class="vu-chapter-group" data-vu-group data-vu-category-group="electricity">
+      <summary><span class="vu-chapter-group-name"><b>Electricity &amp; Magnetism</b><span>Fields, circuits, magnetism and electromagnetic induction</span></span><span class="vu-chapter-group-count">7 CHAPTERS</span></summary>
       <div class="vu-lesson-list">
         <div class="vu-lesson" data-vu-row data-vu-category="electricity" data-topic="electrostatics">
           <div class="vu-lesson-copy"><span class="vu-lesson-title">Electrostatics</span><span class="vu-lesson-note">Direct chapter lesson in Vinay Uppal’s Zero to PYQs · JEE Mains 2027 series. <span style="color:#778491">· 2027 · DIRECT VIDEO</span></span></div>
@@ -5979,8 +5979,8 @@ main,#mainContent,.page,.page.active,
         </div>
       </div>
     </details>
-    <details class="vu-qpt" data-vu-group data-vu-category-group="optics">
-      <summary><span class="vu-qpt-name"><b>Optics</b><span>Ray optics and wave optics</span></span><span class="vu-qpt-count">2 CHAPTERS</span></summary>
+    <details class="vu-chapter-group" data-vu-group data-vu-category-group="optics">
+      <summary><span class="vu-chapter-group-name"><b>Optics</b><span>Ray optics and wave optics</span></span><span class="vu-chapter-group-count">2 CHAPTERS</span></summary>
       <div class="vu-lesson-list">
         <div class="vu-lesson" data-vu-row data-vu-category="optics" data-topic="ray optics">
           <div class="vu-lesson-copy"><span class="vu-lesson-title">Ray Optics</span><span class="vu-lesson-note">Direct 2026 Zero to PYQs chapter lesson by Vinay Uppal. <span style="color:#778491">· 2026 · DIRECT VIDEO</span></span></div>
@@ -5992,8 +5992,8 @@ main,#mainContent,.page,.page.active,
         </div>
       </div>
     </details>
-    <details class="vu-qpt" data-vu-group data-vu-category-group="modern">
-      <summary><span class="vu-qpt-name"><b>Modern Physics</b><span>Dual nature, atoms, nuclei and semiconductors</span></span><span class="vu-qpt-count">3 CHAPTERS</span></summary>
+    <details class="vu-chapter-group" data-vu-group data-vu-category-group="modern">
+      <summary><span class="vu-chapter-group-name"><b>Modern Physics</b><span>Dual nature, atoms, nuclei and semiconductors</span></span><span class="vu-chapter-group-count">3 CHAPTERS</span></summary>
       <div class="vu-lesson-list">
         <div class="vu-lesson" data-vu-row data-vu-category="modern" data-topic="photoelectric effect &amp; matter waves">
           <div class="vu-lesson-copy"><span class="vu-lesson-title">Photoelectric Effect &amp; Matter Waves</span><span class="vu-lesson-note">No chapter-specific 2027 Zero to PYQs lesson was listed for this chapter; use the 2026 One Shot chapter search on Vinay Uppal’s channel. <span style="color:#778491">· 2026 · BACKUP SEARCH</span></span></div>
@@ -7557,7 +7557,7 @@ function buildGlobalSearchIndex(){
  Object.entries(chapters).forEach(([subject,list])=>list.forEach(name=>add('chapter',name,subject+' · Syllabus chapter',{subject,chapter:name})));
  (chapters.Physics||[]).forEach(name=>add('physics-chapter',name,'Physics · Challenge question practice',{chapterName:name}));
  allMatrixRows.forEach(row=>{const mapped=trackerPhysicsChapter(row.name)||row.name;if(!(chapters.Physics||[]).includes(mapped))add('physics-chapter',row.name,'Physics · Challenge PYQ category',{rowKey:row.key,chapterName:mapped})});
- Object.keys(qptSyllabi).forEach(key=>{const qpt=qptSyllabi[key];add('qpt',key.replace('-',' '),Object.entries(qpt).map(([sub,topics])=>sub+': '+topics.join(', ')).join(' · '),{qpt:key})});
+ 
  roadmapOrder.QFT.forEach(key=>add('qft',key.replace('-',' '),'Full-test checklist and post-test review workflow',{qft:key}));
  Object.entries(state.roadmap||{}).forEach(([key,items])=>(Array.isArray(items)?items:[]).forEach(item=>add('roadmap-item',item.text,key.replace('-',' ')+' · Checklist item · '+(item.done?'Done':'Open'),{roadmapKey:key,itemId:item.id})));
  document.querySelectorAll('#libraryResources .resource-card').forEach((el,i)=>{const title=el.querySelector('h3')?.textContent||'PDF resource',subject=el.dataset.subject||'',href=el.querySelector('.resource-open')?.getAttribute('href')||'';add('resource',title,subject.toUpperCase()+' · PDF resource',{href,resourceIndex:i})});
