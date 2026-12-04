@@ -9065,6 +9065,7 @@ async function flowRoomAudioBroadcastFromPlayer(){
  try{await flowRoomChannel.send({type:'broadcast',event:'room-audio',payload:payload});return true}catch(e){console.warn('Room audio sync could not be sent',e);return false}
 }
 function flowRoomAudioOnStateChange(event){
+ if(event?.data===1)flowRoomAudioEnabledOnDevice=true;
  flowRoomAudioUpdateUi();
  if(typeof flowRoomSyncMyPresence==='function')flowRoomSyncMyPresence(true).catch(()=>{});
  if(flowRoomAudioApplyingRemote)return;
@@ -9180,10 +9181,11 @@ function flowRoomPresenceMarkup(){
  if(!flowRoomMembers.length)return '<div class="flow-room-empty">Your room is ready. Invite your study partners to see everyone’s live Flow status here.</div>';
  const online=flowRoomOnline(),map=new Map(online.map(p=>[p.user_id,p]));
  return flowRoomMembers.map((member,index)=>{
-  const p=map.get(member.user_id),isOnline=!!p,raw=isOnline?(p.study_status||'ready'):'offline';
+  const self=member.user_id===cloudUser?.id;
+  const storedPresence=map.get(member.user_id),localPresence=self?flowRoomMyPresence():null,p=self?{...(storedPresence||{}),...localPresence,display_name:member.display_name||flowRoomDefaultName()}:storedPresence,isOnline=!!p,raw=isOnline?(p.study_status||'ready'):'offline';
   const status=raw==='studying'?'IN FOCUS':raw==='paused'?'PAUSED':raw==='break'?'ON BREAK':raw==='stopped'?'STOPPED':raw==='ready'?'READY':'OFFLINE';
   const subject=isOnline?(p.subject||'Personal Flow'):'Not online',seconds=isOnline?flowRoomPresenceSeconds(p):0;
-  const intent=isOnline&&p.label?'<div class="flow-room-member-intent">'+escapeHtml(p.label)+'</div>':'',streak=Number(p?.study_streak)||0,streakBadge=streak>0?'<div class="flow-room-member-streak">✦ '+streak+' DAY STUDY STREAK</div>':'',audioState=!isOnline?'':p.audio_muted?'muted':p.audio_enabled!==true?'disabled':p.audio_playing?'listening':'ready',audioLabel=audioState==='listening'?'LISTENING':audioState==='muted'?'MUTED':audioState==='disabled'?'ENABLE AUDIO':audioState==='ready'?'AUDIO READY':'',audioBadge=audioState?'<div class="flow-room-member-audio '+audioState+'"><i></i>'+audioLabel+'</div>':'',self=member.user_id===cloudUser?.id;
+  const intent=isOnline&&p.label?'<div class="flow-room-member-intent">'+escapeHtml(p.label)+'</div>':'',streak=Number(p?.study_streak)||0,streakBadge=streak>0?'<div class="flow-room-member-streak">✦ '+streak+' DAY STUDY STREAK</div>':'',audioState=!isOnline?'':p.audio_muted?'muted':p.audio_enabled!==true?'disabled':p.audio_playing?'listening':'ready',audioLabel=audioState==='listening'?(self?'LISTENING ON MY DESK':'LISTENING'):audioState==='muted'?'MUTED':audioState==='disabled'?'ENABLE AUDIO':audioState==='ready'?'AUDIO READY':'',audioBadge=audioState?'<div class="flow-room-member-audio '+audioState+'"><i></i>'+audioLabel+'</div>':'';
   const activity=raw==='studying'?'FOCUS SESSION ACTIVE':raw==='paused'?'SESSION PAUSED':raw==='break'?'TAKING A BREAK':raw==='stopped'?'LAST SESSION SAVED':raw==='ready'?'READY TO START':'AWAY FROM ROOM';
   const breakLeft=raw==='break'&&Number(p?.break_ends_at)>Date.now()?Math.max(0,Math.ceil((Number(p.break_ends_at)-Date.now())/1000)):0;
   const activityText=breakLeft?activity+' · '+flowRoomClock(breakLeft)+' LEFT':activity;
