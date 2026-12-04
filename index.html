@@ -8235,7 +8235,7 @@ function updateCloudSyncUi(message=null,stateName=null){
 }
 async function loadSupabaseSdk(){
  if(window.supabase?.createClient)return window.supabase.createClient;
- if(!cloudSdkPromise){cloudSdkPromise=import('https://esm.sh/@supabase/supabase-js@2').then(mod=>mod.createClient).catch(error=>{cloudSdkPromise=null;throw new Error('Could not load Supabase client library. Check your internet connection and try again. '+error.message)})}
+ if(!cloudSdkPromise){cloudSdkPromise=import('https://esm.sh/@supabase/supabase-js@2.91.0').then(mod=>mod.createClient).catch(error=>{cloudSdkPromise=null;throw new Error('Could not load Supabase client library. Check your internet connection and try again. '+error.message)})}
  return await cloudSdkPromise;
 }
 async function initCloudSync(force=false){
@@ -8609,7 +8609,8 @@ function proApplyPlannerPreview(){
 let flowRoomViewMode=(()=>{try{return localStorage.getItem('jee-flow-room-view')==='shared'?'shared':'personal'}catch(e){return'personal'}})();
 let flowRoomCurrent=null,flowRoomMemberships=[],flowRoomDiscoverableRooms=[],flowRoomMembers=[],flowRoomPresence=[],flowRoomTasks=[],flowRoomMessages=[],flowRoomChannel=null;
 let flowRoomScreenSharers=[],flowRoomScreenStream=null,flowRoomScreenSourceStream=null,flowRoomScreenProcessor=null,flowRoomScreenHeartbeat=null,flowRoomScreenLastRefreshAt=0,flowRoomScreenStatus='Choose SHARE MY SCREEN while Flow is running.',flowRoomScreenBusy=false;
-const flowRoomScreenPeers=new Map(),flowRoomScreenRemoteStreams=new Map(),flowRoomScreenPendingIce=new Map(),flowRoomScreenPeerInitPromises=new Map(),flowRoomScreenRetryCounts=new Map();
+const flowRoomScreenPeers=new Map(),flowRoomScreenRemoteStreams=new Map(),flowRoomScreenPendingIce=new Map(),flowRoomScreenPeerInitPromises=new Map(),flowRoomScreenRetryCounts=new Map(),flowRoomScreenRelayRenderers=new Map();
+let flowRoomScreenFrameRelayTimer=null,flowRoomScreenFrameRelayBusy=false,flowRoomScreenFrameRelaySequence=0;
 let flowRoomScreenIceServersCache=null,flowRoomScreenIceServersLoadedAt=0,flowRoomScreenIceServersPromise=null,flowRoomScreenTurnState='unknown';
 let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomPresenceLastSentAt=0,flowRoomStoppedAt=0,flowRoomStoppedSnapshot=null;
 function flowRoomModeSwitch(active){return '<div class="flow-room-mode-switch"><button type="button" class="'+(active==='personal'?'active':'')+'" data-flow-room-mode="personal">PERSONAL FLOW</button><button type="button" class="'+(active==='shared'?'active':'')+'" data-flow-room-mode="shared">STUDY TOGETHER ↗</button></div>'}
@@ -8801,13 +8802,108 @@ function flowRoomScreenScheduleRetry(ownerId,peerId){
 function flowRoomScreenScreenBroadcastRetry(){
  flowRoomScreenBroadcast({action:'viewer-online'}).catch(error=>console.warn('Could not request a screen-share retry',error));
 }
+function flowRoomScreenStopFrameRelay(){
+ if(flowRoomScreenFrameRelayTimer){clearInterval(flowRoomScreenFrameRelayTimer);flowRoomScreenFrameRelayTimer=null}
+ flowRoomScreenFrameRelayBusy=false;
+}
+function flowRoomScreenRequestFrameRelay(ownerId){
+ if(!ownerId||ownerId===cloudUser?.id)return;
+ flowRoomScreenBroadcast({action:'relay-needed',userId:ownerId,requestedBy:cloudUser?.id||''})
+  .catch(error=>console.warn('Could not request the room screen relay',error));
+}
+function flowRoomScreenStartFrameRelay(){
+ if(flowRoomScreenFrameRelayTimer||!flowRoomScreenStream||!flowRoomScreenProcessor?.canvas||!flowRoomChannel||!cloudUser?.id)return false;
+ const relayCanvas=document.createElement('canvas');
+ relayCanvas.width=960;relayCanvas.height=540;
+ const relayContext=relayCanvas.getContext('2d',{alpha:false,desynchronized:true});
+ if(!relayContext)return false;
+ flowRoomScreenFrameRelayTimer=setInterval(async()=>{
+  if(flowRoomScreenFrameRelayBusy||!flowRoomScreenStream||!flowRoomCurrent||!flowRoomChannel||!flowRoomScreenProcessor?.canvas)return;
+  flowRoomScreenFrameRelayBusy=true;
+  try{
+   relayContext.drawImage(flowRoomScreenProcessor.canvas,0,0,relayCanvas.width,relayCanvas.height);
+   const blob=await new Promise(resolve=>relayCanvas.toBlob(resolve,'image/jpeg',0.38));
+   if(!blob||blob.size>220*1024)return;
+   const frame=new Uint8Array(await blob.arrayBuffer());
+   const userBytes=new TextEncoder().encode(String(cloudUser.id));
+   if(userBytes.length!==36)return;
+   const packet=new Uint8Array(44+frame.length);
+   packet.set([0x4a,0x53,0x46,0x31],0);
+   packet.set(userBytes,4);
+   new DataView(packet.buffer).setUint32(40,++flowRoomScreenFrameRelaySequence);
+   packet.set(frame,44);
+   const result=await flowRoomChannel.send({type:'broadcast',event:'screen-frame',payload:packet.buffer});
+   if(result==='error'||result?.status==='error'){
+    console.warn('Shared screen backup frame was rejected by Realtime.',result);
+    flowRoomScreenSetStatus('Backup screen relay was rejected. Check Supabase Realtime payload limits.');
+   }
+  }catch(error){console.warn('Backup screen frame relay failed',error)}
+  finally{flowRoomScreenFrameRelayBusy=false}
+ },500);
+ flowRoomScreenSetStatus('Backup room relay active · 2 frames/sec. Your friend can see your desktop without TURN.');
+ console.info('Shared screen backup relay started for',cloudUser.id);
+ return true;
+}
+async function flowRoomScreenHandleFrameRelay(raw){
+ const payload=raw?.payload??raw;
+ let bytes=null;
+ if(payload instanceof ArrayBuffer)bytes=new Uint8Array(payload);
+ else if(ArrayBuffer.isView(payload))bytes=new Uint8Array(payload.buffer,payload.byteOffset,payload.byteLength);
+ else if(payload?.data instanceof ArrayBuffer)bytes=new Uint8Array(payload.data);
+ if(!bytes||bytes.length<=44||bytes[0]!==0x4a||bytes[1]!==0x53||bytes[2]!==0x46||bytes[3]!==0x31)return;
+ const ownerId=new TextDecoder().decode(bytes.subarray(4,40));
+ if(!ownerId||ownerId===cloudUser?.id||!flowRoomMembers.some(m=>m.user_id===ownerId))return;
+ if(!flowRoomScreenSharers.some(share=>share.user_id===ownerId))return;
+ const sequence=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(40);
+ let renderer=flowRoomScreenRelayRenderers.get(ownerId);
+ if(renderer&&sequence<=renderer.sequence)return;
+ if(!renderer){
+  const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;
+  const context=canvas.getContext('2d',{alpha:false,desynchronized:true});if(!context)return;
+  context.fillStyle='#080b0e';context.fillRect(0,0,canvas.width,canvas.height);
+  const stream=canvas.captureStream(5);
+  renderer={canvas,context,stream,sequence:0,busy:false};
+  flowRoomScreenRelayRenderers.set(ownerId,renderer);
+  flowRoomScreenRemoteStreams.set(ownerId,stream);
+  flowRoomScreenAttachVideos();
+ }
+ if(renderer.busy)return;
+ renderer.busy=true;
+ try{
+  const jpeg=bytes.slice(44);
+  const bitmap=await createImageBitmap(new Blob([jpeg],{type:'image/jpeg'}));
+  renderer.context.drawImage(bitmap,0,0,renderer.canvas.width,renderer.canvas.height);
+  bitmap.close?.();
+  renderer.sequence=sequence;
+  flowRoomScreenRemoteStreams.set(ownerId,renderer.stream);
+  flowRoomScreenAttachVideos();
+  flowRoomScreenSetStatus('Backup room relay active · receiving '+flowRoomMessageName(ownerId)+'’s screen.');
+ }catch(error){console.warn('Could not render a backup screen frame',error)}
+ finally{renderer.busy=false}
+}
+function flowRoomScreenArmRelayFallback(ownerId,peerId,pc){
+ const key=flowRoomScreenPeerKey(ownerId,peerId);
+ setTimeout(()=>{
+  if(flowRoomScreenPeers.get(key)!==pc||pc.connectionState==='connected')return;
+  if(ownerId===cloudUser?.id)flowRoomScreenStartFrameRelay();
+  else flowRoomScreenRequestFrameRelay(ownerId);
+ },6500);
+}
 function flowRoomScreenPeerKey(ownerId,peerId){return String(ownerId)+'>'+String(peerId)}
+function flowRoomScreenClearRelayRenderer(ownerId){
+ const renderer=flowRoomScreenRelayRenderers.get(ownerId);
+ if(renderer){
+  renderer.stream?.getTracks?.().forEach(track=>{try{track.stop()}catch(e){}});
+  if(renderer.canvas){renderer.canvas.width=1;renderer.canvas.height=1}
+  flowRoomScreenRelayRenderers.delete(ownerId);
+ }
+}
 function flowRoomScreenPeerClose(ownerId,peerId){
  const key=flowRoomScreenPeerKey(ownerId,peerId),pc=flowRoomScreenPeers.get(key);
  if(pc){pc.onicecandidate=null;pc.ontrack=null;pc.onconnectionstatechange=null;pc.onicecandidateerror=null;try{pc.close()}catch(e){}flowRoomScreenPeers.delete(key)}
  flowRoomScreenPeerInitPromises.delete(key);
  flowRoomScreenPendingIce.delete(key);
- if(ownerId!==cloudUser?.id)flowRoomScreenRemoteStreams.delete(ownerId);
+ if(ownerId!==cloudUser?.id){flowRoomScreenRemoteStreams.delete(ownerId);flowRoomScreenClearRelayRenderer(ownerId)}
 }
 function flowRoomScreenAttachVideos(){
  document.querySelectorAll('[data-flow-room-screen-video]').forEach(video=>{
@@ -8911,12 +9007,18 @@ async function flowRoomScreenMakePeer(ownerId,peerId){
    if(pc.connectionState==='connected'){
     flowRoomScreenRetryCounts.delete(key);
     flowRoomScreenSetStatus(ownerId===cloudUser?.id?'Your screen share is connected.':'Screen connection established; waiting for video frames from '+flowRoomMessageName(ownerId)+'.');
-   }else if(pc.connectionState==='disconnected')flowRoomScreenSetStatus('Screen connection interrupted. Trying to recover…');
+    if(ownerId===cloudUser?.id)flowRoomScreenStopFrameRelay();
+   }else if(pc.connectionState==='disconnected'){
+    flowRoomScreenSetStatus('Screen connection interrupted. Preparing backup room relay…');
+    if(ownerId===cloudUser?.id)flowRoomScreenStartFrameRelay();
+    else flowRoomScreenRequestFrameRelay(ownerId);
+   }
    else if(pc.connectionState==='failed'){
-    flowRoomScreenSetStatus(flowRoomScreenFailureMessage());
+    flowRoomScreenSetStatus('Direct screen connection failed. Switching to the backup room relay…');
     flowRoomScreenPeerClose(ownerId,peerId);
     flowRoomScreenAttachVideos();
-    flowRoomScreenScheduleRetry(ownerId,peerId);
+    if(ownerId===cloudUser?.id)flowRoomScreenStartFrameRelay();
+    else flowRoomScreenRequestFrameRelay(ownerId);
    }
   };
   if(ownerId===cloudUser?.id&&flowRoomScreenStream){
@@ -8926,6 +9028,7 @@ async function flowRoomScreenMakePeer(ownerId,peerId){
    });
   }else{
    pc.ontrack=event=>{
+    flowRoomScreenClearRelayRenderer(ownerId);
     let stream=event.streams?.[0]||flowRoomScreenRemoteStreams.get(ownerId);
     if(!stream)stream=new MediaStream();
     if(!event.streams?.[0]&&!stream.getTracks().includes(event.track))stream.addTrack(event.track);
@@ -8962,6 +9065,7 @@ async function flowRoomScreenConnectViewer(viewerId){
   const offer=await pc.createOffer();
   await pc.setLocalDescription(offer);
   await flowRoomScreenSignal(viewerId,cloudUser.id,'offer',{description:pc.localDescription.toJSON()});
+  flowRoomScreenArmRelayFallback(cloudUser.id,viewerId,pc);
  }catch(error){
   console.warn('Could not start a screen-share connection',error);
   flowRoomScreenPeerClose(cloudUser.id,viewerId);
@@ -8993,7 +9097,8 @@ async function flowRoomScreenHandleSignal(message){
   await pc.setRemoteDescription(message.description);
   await flowRoomScreenFlushIce(flowRoomScreenPeerKey(ownerId,cloudUser.id),pc);
   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
-  await flowRoomScreenSignal(from,ownerId,'answer',{description:pc.localDescription.toJSON()});return;
+  await flowRoomScreenSignal(from,ownerId,'answer',{description:pc.localDescription.toJSON()});
+  flowRoomScreenArmRelayFallback(ownerId,from,pc);return;
  }
  const key=ownerId===cloudUser.id?flowRoomScreenPeerKey(ownerId,from):flowRoomScreenPeerKey(ownerId,cloudUser.id),pc=flowRoomScreenPeers.get(key);
  if(kind==='ice'&&message.candidate&&!pc){const list=flowRoomScreenPendingIce.get(key)||[];list.push(message.candidate);flowRoomScreenPendingIce.set(key,list);return}
@@ -9043,7 +9148,7 @@ async function flowRoomScreenStartShare(){
 async function flowRoomScreenStopShare(reason='Screen sharing stopped'){
  const stream=flowRoomScreenStream,sourceStream=flowRoomScreenSourceStream,processor=flowRoomScreenProcessor,roomId=flowRoomCurrent?.id,userId=cloudUser?.id;
  if(!stream&&!sourceStream&&!flowRoomScreenSharers.some(s=>s.user_id===userId))return false;
- flowRoomScreenStream=null;flowRoomScreenSourceStream=null;flowRoomScreenProcessor=null;
+ flowRoomScreenStream=null;flowRoomScreenSourceStream=null;flowRoomScreenProcessor=null;flowRoomScreenStopFrameRelay();
  if(flowRoomScreenHeartbeat){clearInterval(flowRoomScreenHeartbeat);flowRoomScreenHeartbeat=null}
  if(processor)processor.stop();
  if(stream)stream.getTracks().forEach(track=>{try{track.stop()}catch(e){}});
@@ -9056,7 +9161,7 @@ async function flowRoomScreenStopShare(reason='Screen sharing stopped'){
 async function flowRoomScreenHandleControl(message){
  if(!message||message.roomId!==flowRoomCurrent?.id||message.from===cloudUser?.id)return;
  if(message.action==='stopped'&&message.userId){
-  flowRoomScreenPeerClose(message.userId,cloudUser.id);flowRoomScreenRemoteStreams.delete(message.userId);
+  flowRoomScreenPeerClose(message.userId,cloudUser.id);flowRoomScreenRemoteStreams.delete(message.userId);flowRoomScreenClearRelayRenderer(message.userId);
   await flowRoomScreenRefreshShares(false);flowRoomScreenSetStatus(flowRoomMessageName(message.userId)+' stopped sharing.');flowRoomScreenRender();
  }else if(message.action==='started'){
   await flowRoomScreenRefreshShares(false);flowRoomScreenRender();if(flowRoomScreenStream)await flowRoomScreenConnectViewers();
@@ -9065,6 +9170,8 @@ async function flowRoomScreenHandleControl(message){
    try{await flowRoomLoadMembers()}catch(error){console.warn('Could not refresh room members for a new screen viewer',error)}
   }
   await flowRoomScreenConnectViewer(message.from);
+ }else if(message.action==='relay-needed'&&message.userId===cloudUser?.id&&flowRoomScreenStream){
+  flowRoomScreenStartFrameRelay();
  }
 }
 function flowRoomMyTimerMarkup(){
@@ -9187,7 +9294,7 @@ async function flowRoomLoadMembers(){
 }
 async function flowRoomLoadTasks(){const {data,error}=await cloudClient.from('flow_room_tasks').select('id,room_id,created_by,title,done,created_at').eq('room_id',flowRoomCurrent.id).order('created_at',{ascending:true});if(error)throw error;flowRoomTasks=data||[]}
 async function flowRoomLoadMessages(){const {data,error}=await cloudClient.from('flow_room_messages').select('id,room_id,user_id,body,created_at').eq('room_id',flowRoomCurrent.id).order('created_at',{ascending:false}).limit(60);if(error)throw error;flowRoomMessages=(data||[]).reverse().map(m=>({...m,display_name:flowRoomMessageName(m.user_id)}))}
-async function flowRoomCloseRealtime(){if(flowRoomScreenStream||flowRoomScreenSharers.some(s=>s.user_id===cloudUser?.id))await flowRoomScreenStopShare('You left the shared room.');for(const key of [...flowRoomScreenPeers.keys()]){const parts=key.split('>');flowRoomScreenPeerClose(parts[0],parts[1])}flowRoomScreenRemoteStreams.clear();flowRoomScreenSharers=[];if(flowRoomChannel&&cloudClient){try{await cloudClient.removeChannel(flowRoomChannel)}catch(e){}}flowRoomChannel=null;flowRoomPresence=[];flowRoomPresenceLastSentAt=0}
+async function flowRoomCloseRealtime(){flowRoomScreenStopFrameRelay();if(flowRoomScreenStream||flowRoomScreenSharers.some(s=>s.user_id===cloudUser?.id))await flowRoomScreenStopShare('You left the shared room.');for(const key of [...flowRoomScreenPeers.keys()]){const parts=key.split('>');flowRoomScreenPeerClose(parts[0],parts[1])}flowRoomScreenRemoteStreams.clear();for(const ownerId of [...flowRoomScreenRelayRenderers.keys()])flowRoomScreenClearRelayRenderer(ownerId);flowRoomScreenSharers=[];if(flowRoomChannel&&cloudClient){try{await cloudClient.removeChannel(flowRoomChannel)}catch(e){}}flowRoomChannel=null;flowRoomPresence=[];flowRoomPresenceLastSentAt=0}
 async function flowRoomOpen(roomId,roomData=null){
  const user=await flowRoomEnsureSession();if(!user)throw new Error('Sign in with Google before opening a shared room.');
  await flowRoomCloseRealtime();let room=roomData;
@@ -9206,6 +9313,7 @@ async function flowRoomOpen(roomId,roomData=null){
   })
   .on('broadcast',{event:'screen-control'},event=>flowRoomScreenHandleControl(event?.payload).catch(error=>console.warn('Screen-share control update failed',error)))
   .on('broadcast',{event:'screen-signal'},event=>flowRoomScreenHandleSignal(event?.payload).catch(error=>{console.warn('Screen-share signalling failed',error);flowRoomScreenSetStatus('A screen connection could not be completed.')}))
+  .on('broadcast',{event:'screen-frame'},event=>flowRoomScreenHandleFrameRelay(event).catch(error=>console.warn('Backup screen frame handler failed',error)))
   .subscribe(async status=>{
    if(status==='SUBSCRIBED'){flowRoomStatus='Live updates connected';flowRoomPresenceLastSentAt=0;try{await flowRoomSyncMyPresence(true);await flowRoomScreenRefreshShares(false)}catch(e){}flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();flowRoomScreenRender();flowRoomScreenConnectViewers().catch(()=>{});flowRoomScreenBroadcast({action:'viewer-online'}).catch(()=>{})}
    else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')flowRoomStatus='Room data is saved; live updates are reconnecting.';
