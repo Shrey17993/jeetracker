@@ -8962,6 +8962,33 @@ function proDeleteCalendarItem(id){
   save();renderProMode('calendar',true);toast('Calendar entry restored.');
  });
 }
+function proClearCalendarMonth(){
+ const cursor=proCalendarCursor,year=cursor.getFullYear(),month=cursor.getMonth(),monthKey=year+'-'+String(month+1).padStart(2,'0');
+ const monthName=cursor.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+ const removed=[];
+ (state.tasks||[]).forEach((task,index)=>{if(task&&typeof task.date==='string'&&task.date.slice(0,7)===monthKey)removed.push({task,index})});
+ if(!removed.length){toast('There are no scheduled tasks to clear in '+monthName+'.');return}
+ const confirmed=window.confirm('Clear all '+removed.length+' scheduled item(s) from '+monthName+'?\n\nThis removes study tasks, exams and Daily PYQ entries for this month. Flow logs and study history will stay untouched. You can undo this clear immediately afterwards.');
+ if(!confirmed)return;
+ state.preferences=state.preferences||{};
+ const dismissed=Array.isArray(state.preferences.dailyPyqDismissedDates)?state.preferences.dailyPyqDismissedDates:[];
+ const before=new Set(dismissed),addedDismissals=[];
+ const dayCount=new Date(year,month+1,0).getDate();
+ for(let day=1;day<=dayCount;day++){
+  const date=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+  ['Physics','Maths','Chemistry'].forEach(subject=>{const key=date+'|'+subject;if(!before.has(key)){dismissed.push(key);addedDismissals.push(key)}});
+ }
+ state.preferences.dailyPyqDismissedDates=dismissed;
+ const removeIds=new Set(removed.map(entry=>entry.task));
+ state.tasks=state.tasks.filter(task=>!removeIds.has(task));
+ save();renderProMode('calendar',true);
+ toast(removed.length+' item(s) cleared from '+monthName+'.','UNDO',()=>{
+  const present=new Set(state.tasks);
+  removed.sort((a,b)=>a.index-b.index).forEach(entry=>{if(!present.has(entry.task))state.tasks.splice(Math.min(entry.index,state.tasks.length),0,entry.task)});
+  if(Array.isArray(state.preferences?.dailyPyqDismissedDates))state.preferences.dailyPyqDismissedDates=state.preferences.dailyPyqDismissedDates.filter(key=>!addedDismissals.includes(key));
+  save();renderProMode('calendar',true);toast('Calendar items restored for '+monthName+'.');
+ });
+}
 function proRenderFullscreenCalendar(cursor){
  const year=cursor.getFullYear(),month=cursor.getMonth(),offset=(new Date(year,month,1).getDay()+6)%7;
  const monthKey=year+'-'+String(month+1).padStart(2,'0');
@@ -8979,7 +9006,7 @@ function proRenderFullscreenCalendar(cursor){
   }).join('');
   return '<section class="pro-fcalendar-day '+(isToday?'is-today ':'')+(isSelected?'is-selected ':'')+(other?'is-other-month ':'')+'" data-pro-calendar-drop-date="'+date+'"><div class="pro-fcalendar-day-head"><button type="button" data-pro-calendar-day-select="'+date+'" aria-label="Select '+escapeHtml(fmtDate(date,{month:'long',day:'numeric',year:'numeric'}))+'"><span>'+d.getDate()+'</span>'+(isToday?'<small>TODAY</small>':'')+'</button><span class="pro-fcalendar-day-count">'+(dayTasks.length?dayTasks.length+' '+(dayTasks.length===1?'ITEM':'ITEMS'):'')+'</span></div><div class="pro-fcalendar-day-tasks">'+(chips||'<span class="pro-fcalendar-drop-hint">Drop tasks here</span>')+'</div></section>';
  }).join('');
- return '<section class="pro-calendar-fullscreen" id="proCalendarFullscreen" role="dialog" aria-modal="true" aria-label="Full-screen calendar"><header class="pro-fcalendar-header"><div class="pro-fcalendar-title"><span class="pro-section-kicker">FULL-SCREEN PLANNER</span><h1>'+escapeHtml(cursor.toLocaleDateString('en-IN',{month:'long',year:'numeric'}))+'</h1><p>'+monthTasks.length+' scheduled items · '+openCount+' still to do · Drag a task onto another day to reschedule it</p></div><div class="pro-fcalendar-controls"><button type="button" class="pro-button-secondary" data-pro-calendar-today>TODAY</button><button type="button" class="pro-icon-button" data-pro-calendar-month-shift="-1" aria-label="Previous month">←</button><button type="button" class="pro-icon-button" data-pro-calendar-month-shift="1" aria-label="Next month">→</button><button type="button" class="pro-button-secondary" data-pro-calendar-add-task>＋ ADD TASK</button><button type="button" class="pro-fcalendar-close" data-pro-calendar-fullscreen="close" aria-label="Exit full-screen calendar" title="Exit full screen">× <span>EXIT</span></button></div></header><div class="pro-fcalendar-scroll"><div class="pro-fcalendar-weekdays">'+['MON','TUE','WED','THU','FRI','SAT','SUN'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="pro-fcalendar-grid">'+cells+'</div></div><footer class="pro-fcalendar-footer"><span><i class="task-dot"></i> STUDY TASK</span><span><i class="exam-dot"></i> TEST / EXAM</span><span><i class="focus-dot"></i> COMPLETED</span><span class="pro-fcalendar-footer-hint">Drag any study task to a different date · Daily PYQ rows stay linked to their day</span></footer></section>';
+ return '<section class="pro-calendar-fullscreen" id="proCalendarFullscreen" role="dialog" aria-modal="true" aria-label="Full-screen calendar"><header class="pro-fcalendar-header"><div class="pro-fcalendar-title"><span class="pro-section-kicker">FULL-SCREEN PLANNER</span><h1>'+escapeHtml(cursor.toLocaleDateString('en-IN',{month:'long',year:'numeric'}))+'</h1><p>'+monthTasks.length+' scheduled items · '+openCount+' still to do · Drag a task onto another day to reschedule it</p></div><div class="pro-fcalendar-controls"><button type="button" class="pro-button-secondary" data-pro-calendar-today>TODAY</button><button type="button" class="pro-icon-button" data-pro-calendar-month-shift="-1" aria-label="Previous month">←</button><button type="button" class="pro-icon-button" data-pro-calendar-month-shift="1" aria-label="Next month">→</button><button type="button" class="pro-button-secondary" data-pro-calendar-add-task>＋ ADD TASK</button><button type="button" class="pro-button-secondary pro-fcalendar-clear" data-pro-calendar-clear-month> CLEAR MONTH </button><button type="button" class="pro-fcalendar-close" data-pro-calendar-fullscreen="close" aria-label="Exit full-screen calendar" title="Exit full screen">× <span>EXIT</span></button></div></header><div class="pro-fcalendar-scroll"><div class="pro-fcalendar-weekdays">'+['MON','TUE','WED','THU','FRI','SAT','SUN'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="pro-fcalendar-grid">'+cells+'</div></div><footer class="pro-fcalendar-footer"><span><i class="task-dot"></i> STUDY TASK</span><span><i class="exam-dot"></i> TEST / EXAM</span><span><i class="focus-dot"></i> COMPLETED</span><span class="pro-fcalendar-footer-hint">Drag any study task to a different date · Daily PYQ rows stay linked to their day</span></footer></section>';
 }
 function proRenderCalendar(){
  const cursor=proCalendarCursor,year=cursor.getFullYear(),month=cursor.getMonth(),offset=(new Date(year,month,1).getDay()+6)%7,selected=state.selectedDate||todayKey();
@@ -9272,6 +9299,8 @@ if(proContent){
   if(today){const d=new Date();proCalendarCursor=new Date(d.getFullYear(),d.getMonth(),1);state.monthCursor={year:d.getFullYear(),month:d.getMonth()};state.selectedDate=todayKey();save();renderProMode('calendar',true);return}
   const day=e.target.closest('[data-pro-calendar-day-select]');
   if(day){state.selectedDate=day.dataset.proCalendarDaySelect;save();renderProMode('calendar',true);return}
+  const clear=e.target.closest('[data-pro-calendar-clear-month]');
+  if(clear){proClearCalendarMonth();return}
   const add=e.target.closest('[data-pro-calendar-add-task]');
   if(add){const date=state.selectedDate||todayKey(),title=prompt('Task for '+fmtDate(date,{month:'short',day:'numeric'}));if(!title||!title.trim())return;state.tasks.push({id:uid(),date,title:title.trim().slice(0,100),subject:'Physics',kind:'Plain task',minutes:Number(state.preferences.defaultTaskMinutes)||60,priority:'normal',notes:'',done:false});save();renderProMode('calendar',true);toast('Task added to '+fmtDate(date,{month:'short',day:'numeric'})+'.')}
  });
@@ -9905,6 +9934,10 @@ body *,body *::before,body *::after{
 
 .pro-calendar-context-menu{z-index:10030}
 .pro-calendar-context-menu button.is-danger{color:#e9a69c}
+
+
+.pro-fcalendar-controls .pro-fcalendar-clear{border-color:rgba(221,112,101,.32);color:#e6a198;background:rgba(160,62,54,.075)}
+.pro-fcalendar-controls .pro-fcalendar-clear:hover{border-color:rgba(221,112,101,.68);background:rgba(160,62,54,.16);color:#ffc0b7}
 
 </style>
 
