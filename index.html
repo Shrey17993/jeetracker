@@ -6158,6 +6158,186 @@ header.topbar,
 @media(prefers-reduced-motion:reduce){
  .flow-room-mode-switch button,.flow-room-member-card.station,.flow-room-directory-card{transition:none!important}
 }
+
+
+/* 2026-12 Today command-center + Shared Flow lounge refinement */
+#mergedClassicPages .pro-today-hero{
+ min-height:196px;grid-template-columns:minmax(0,1fr) minmax(290px,350px);
+ gap:clamp(20px,3vw,38px);margin:4px 0 13px;padding:clamp(22px,2.8vw,34px);
+ border-radius:20px;background:
+ radial-gradient(520px 260px at 88% 4%,color-mix(in srgb,var(--pro-accent) 14%,transparent),transparent 72%),
+ linear-gradient(135deg,#1b232d 0%,#141c25 57%,#10171f 100%);
+}
+#mergedClassicPages .pro-today-hero h1{font-size:clamp(39px,4vw,54px);margin:12px 0 9px}
+#mergedClassicPages .pro-today-hero-copy p{max-width:650px;font-size:13px;line-height:1.65}
+#mergedClassicPages .pro-today-hero-side{gap:9px}
+#mergedClassicPages .pro-today-hero .pro-classic-date{justify-self:end;padding:7px 10px;font-size:8px}
+#mergedClassicPages .pro-today-goal{display:grid;gap:9px;padding:12px 13px;border:1px solid rgba(205,220,238,.12);border-radius:13px;background:rgba(4,10,17,.32)}
+#mergedClassicPages .pro-today-goal>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#mergedClassicPages .pro-today-goal>div>span{font:800 9px ui-monospace,monospace;letter-spacing:1px;color:#a8b8c8}
+#mergedClassicPages .pro-today-goal>div>strong{font:750 19px ui-monospace,monospace;color:#f4f6f8;font-variant-numeric:tabular-nums}
+#mergedClassicPages .pro-today-goal>div>strong small{font-size:10px;color:#a9b7c7}
+#mergedClassicPages .pro-today-goal>i{height:7px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+#mergedClassicPages .pro-today-goal>i>b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--pro-accent),#b8d1dc);box-shadow:0 0 14px var(--gm-glow)}
+#mergedClassicPages .pro-goal-caption{font-size:9px;color:#9cabb9}
+#mergedClassicPages .pro-today-hero .pro-classic-hero-cta{min-height:53px;padding:9px 12px;border-radius:12px}
+#mergedClassicPages .pro-today-kpis{gap:10px;margin:0 0 13px}
+#mergedClassicPages .pro-today-kpis .pro-classic-stat{min-height:89px;padding:13px 16px;border-radius:14px;gap:4px}
+#mergedClassicPages .pro-today-kpis .pro-classic-stat>span{font-size:8px;letter-spacing:1.15px}
+#mergedClassicPages .pro-today-kpis .pro-classic-stat>strong{font-size:23px;line-height:1.12}
+#mergedClassicPages .pro-today-kpis .pro-classic-stat>small{font-size:10px}
+#mergedClassicPages .pro-today-kpis .pro-today-next-kpi{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mergedClassicPages .pro-daily-pyq-host{margin:0 0 13px}
+#mergedClassicPages .pro-today-workspace{margin-bottom:14px}
+#mergedClassicPages .pro-today-tasks{padding:21px 22px;border-radius:18px}
+#mergedClassicPages .pro-today-tasks .pro-card-head{margin-bottom:10px}
+#mergedClassicPages .pro-today-tasks .pro-card-head h2{font-size:22px;letter-spacing:-.55px}
+#mergedClassicPages .pro-today-tasks .pro-card-head p{margin-top:5px;font-size:11px}
+#mergedClassicPages .pro-today-tasks .pro-task-list{display:grid;gap:2px}
+#mergedClassicPages .pro-today-tasks .pro-task-row{min-height:68px;padding:12px 10px;border-radius:12px;grid-template-columns:29px minmax(0,1fr) auto;gap:12px}
+#mergedClassicPages .pro-today-tasks .pro-task-main strong{font-size:13px;line-height:1.45}
+#mergedClassicPages .pro-today-tasks .pro-task-main small{font-size:10px;line-height:1.5}
+#mergedClassicPages .pro-today-tasks .pro-task-meta{gap:9px}
+#mergedClassicPages .pro-today-quick-add{display:grid;grid-template-columns:minmax(230px,1fr) minmax(125px,160px) auto;align-items:center;gap:9px;margin-top:16px;padding-top:15px;border-top:1px solid rgba(190,210,232,.1)}
+#mergedClassicPages .pro-today-quick-add>[name="title"]{min-width:0;height:43px}
+#mergedClassicPages .pro-today-quick-add>[name="subject"]{height:43px}
+#mergedClassicPages .pro-today-quick-add>button{min-height:43px;white-space:nowrap}
+#mergedClassicPages .pro-task-advanced{grid-column:1/-1;justify-self:start;min-width:0}
+#mergedClassicPages .pro-task-advanced summary{padding:5px 0;color:#9cabb9;font:800 9px ui-monospace,monospace;letter-spacing:.9px;cursor:pointer;list-style:none}
+#mergedClassicPages .pro-task-advanced summary::-webkit-details-marker{display:none}
+#mergedClassicPages .pro-task-advanced summary:after{content:"＋";margin-left:7px;color:var(--pro-accent)}
+#mergedClassicPages .pro-task-advanced[open] summary:after{content:"−"}
+#mergedClassicPages .pro-task-advanced-fields{display:flex;align-items:end;gap:9px;padding:8px 0 2px}
+#mergedClassicPages .pro-task-advanced-fields label{display:grid;gap:5px;color:#9cabb9;font-size:10px}
+#mergedClassicPages .pro-task-advanced-fields .pro-input,#mergedClassicPages .pro-task-advanced-fields .pro-select{height:37px;min-width:130px}
+#mergedClassicPages .pro-today-analytics{margin-top:0}
+#mergedClassicPages .pro-today-analytics>.pro-card{min-height:190px}
+@media(max-width:900px){
+ #mergedClassicPages .pro-today-hero{grid-template-columns:minmax(0,1fr) minmax(240px,300px)}
+}
+@media(max-width:650px){
+ #mergedClassicPages .pro-today-hero{grid-template-columns:1fr;gap:16px;padding:20px 18px}
+ #mergedClassicPages .pro-today-hero h1{font-size:37px}
+ #mergedClassicPages .pro-today-hero .pro-classic-date{justify-self:start}
+ #mergedClassicPages .pro-today-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #mergedClassicPages .pro-today-kpis .pro-classic-stat{min-height:82px;padding:12px}
+ #mergedClassicPages .pro-today-kpis .pro-classic-stat>strong{font-size:21px}
+ #mergedClassicPages .pro-today-tasks{padding:16px 13px}
+ #mergedClassicPages .pro-today-quick-add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #mergedClassicPages .pro-today-quick-add>[name="title"]{grid-column:1/-1}
+ #mergedClassicPages .pro-today-quick-add>button{grid-column:1/-1}
+ #mergedClassicPages .pro-task-advanced{grid-column:1/-1}
+ #mergedClassicPages .pro-task-advanced-fields{flex-wrap:wrap}
+ #mergedClassicPages .pro-today-tasks .pro-task-row{grid-template-columns:27px minmax(0,1fr);gap:9px}
+ #mergedClassicPages .pro-today-tasks .pro-task-meta{grid-column:2;justify-content:flex-start;flex-wrap:wrap}
+}
+
+/* Shared Flow: balanced full-height stage, real chat workspace and clearer desks */
+.flow-room-layout{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,390px);
+ align-items:stretch;gap:0;width:100%;min-width:0;
+ min-height:min(850px,calc(100svh - 154px));border-radius:24px;
+}
+.flow-room-stage{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.flow-room-stage-main{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.flow-room-room-intro{align-items:center;gap:20px}
+.flow-room-room-counts{grid-template-columns:repeat(2,minmax(0,1fr));flex:0 0 208px;align-self:stretch}
+.flow-room-room-count{min-width:0;min-height:92px}
+.flow-room-focus-pulse{min-height:58px;padding:10px 15px}
+.flow-room-roster-block{padding:17px}
+.flow-room-roster{grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:stretch;gap:10px}
+.flow-room-member-card.station{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+ min-width:0;min-height:188px;padding:15px 15px 13px;border-radius:16px;
+}
+.flow-room-member-card.station .flow-room-station-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.flow-room-member-card.station .flow-room-station-number{font:800 8px ui-monospace,monospace;letter-spacing:1.25px;color:#9e8a70}
+.flow-room-member-card.station .flow-room-member-state{display:inline-flex;align-items:center;gap:6px;font-size:8px;padding:5px 8px}
+.flow-room-member-state i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor;opacity:.85}
+.flow-room-member-card.station .flow-room-station-person{margin:15px 0 14px;gap:12px}
+.flow-room-member-card.station .flow-room-avatar{width:48px;height:48px;flex-basis:48px;font-size:14px}
+.flow-room-member-card.station .flow-room-member-name{font-size:14px;line-height:1.3}
+.flow-room-member-card.station .flow-room-member-subject{font-size:11px}
+.flow-room-member-card.station .flow-room-member-intent{font-size:10px;line-height:1.4}
+.flow-room-member-card.station .flow-room-station-clock{margin-top:auto;padding-top:11px}
+.flow-room-member-card.station .flow-room-station-clock>strong{font-size:17px}
+.flow-room-sidebar{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+ min-width:0;min-height:0;max-height:none;overflow:hidden;
+}
+.flow-room-chat{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.flow-room-chat .flow-room-widget-head{flex:0 0 auto}
+.flow-room-chat-messages{
+ flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;
+ overscroll-behavior:contain;scrollbar-gutter:stable;padding:7px 3px 13px;
+}
+.flow-room-chat-line{max-width:92%;padding:10px 12px;border-radius:13px 13px 13px 4px}
+.flow-room-chat-line p{font-size:12px;line-height:1.55}
+.flow-room-chat-author strong{font-size:10px}
+.flow-room-chat-author time{font-size:9px}
+.flow-room-chat-compose{flex:0 0 auto;position:relative;margin-top:9px}
+.flow-room-chat-compose input{height:42px;font-size:12px}
+.flow-room-chat-compose button{min-width:65px}
+.flow-room-status-line{flex:0 0 auto}
+@media(min-width:1101px){
+ .flow-room-layout{min-height:calc(100svh - 162px)}
+ .flow-room-stage-main{padding:clamp(22px,2.4vw,34px);gap:20px}
+ .flow-room-sidebar{height:auto}
+ .flow-room-chat{min-height:0}
+}
+@media(max-width:1100px){
+ .flow-room-layout{grid-template-columns:minmax(0,1fr);min-height:0}
+ .flow-room-stage{min-height:640px}
+ .flow-room-stage-main{overflow:visible}
+ .flow-room-sidebar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(340px,auto) auto;max-height:none;overflow:visible}
+ .flow-room-own-timer{grid-column:1/-1}
+ .flow-room-chat{grid-column:1/-1;min-height:340px}
+ .flow-room-chat-messages{max-height:360px}
+}
+@media(max-width:760px){
+ .flow-room-stage{min-height:0}
+ .flow-room-stage-main{padding:18px 13px;overflow:visible}
+ .flow-room-room-intro{align-items:flex-start;flex-direction:column}
+ .flow-room-room-counts{width:100%;flex:0 0 auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .flow-room-roster{grid-template-columns:minmax(0,1fr)}
+ .flow-room-member-card.station{min-height:174px}
+ .flow-room-sidebar{display:flex;flex-direction:column}
+ .flow-room-own-timer{width:100%}
+ .flow-room-chat{min-height:360px;width:100%}
+ .flow-room-chat-messages{max-height:300px;min-height:180px}
+ .flow-room-stage-foot{gap:8px}
+}
+@media(max-width:420px){
+ .flow-room-stage-actions button{flex:1 1 auto}
+ .flow-room-roster-heading{align-items:flex-start;flex-direction:column}
+ .flow-room-member-card.station{min-height:164px}
+ .flow-room-chat{min-height:330px}
+}
+
+/* Fullscreen uses the monitor as one coherent study surface */
+#page-merged:fullscreen .flow-room-layout,
+#page-merged.flow-room-fullscreen-fallback .flow-room-layout{
+ width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+ grid-template-columns:minmax(0,1fr) minmax(360px,410px)!important;
+}
+#page-merged:fullscreen .flow-room-stage,
+#page-merged.flow-room-fullscreen-fallback .flow-room-stage{height:100%!important;min-height:0!important;overflow:hidden!important}
+#page-merged:fullscreen .flow-room-stage-main,
+#page-merged.flow-room-fullscreen-fallback .flow-room-stage-main{min-height:0!important;overflow-y:auto!important;flex:1 1 auto!important}
+#page-merged:fullscreen .flow-room-sidebar,
+#page-merged.flow-room-fullscreen-fallback .flow-room-sidebar{
+ height:100%!important;min-height:0!important;max-height:none!important;overflow:hidden!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto!important;
+}
+#page-merged:fullscreen .flow-room-chat,
+#page-merged.flow-room-fullscreen-fallback .flow-room-chat{min-height:0!important;height:100%!important}
+#page-merged:fullscreen .flow-room-chat-messages,
+#page-merged.flow-room-fullscreen-fallback .flow-room-chat-messages{min-height:0!important;max-height:none!important;flex:1 1 auto!important}
+@media(max-width:900px){
+ #page-merged:fullscreen .flow-room-layout,
+ #page-merged.flow-room-fullscreen-fallback .flow-room-layout{grid-template-columns:minmax(0,1fr) minmax(320px,36vw)!important}
+}
+
 </style></head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -8278,29 +8458,26 @@ function proRenderHead(kicker,title,description,extra){
 }
 function proRenderToday(){
  const today=todayKey(),tasks=proDayTasks(today),open=tasks.filter(t=>!t.done).sort((a,b)=>priorityRank(a.priority)-priorityRank(b.priority)),done=tasks.filter(t=>t.done).length;
- const revisions=proDueRevisions(today),dueRevisions=revisions.filter(p=>String(p.dueOn||today)<=today),seconds=daySeconds(today),goalSeconds=Math.max(1,(Number(state.goalHours)||7.5)*3600),pct=Math.min(100,Math.round(seconds/goalSeconds*100));
+ const seconds=daySeconds(today),goalSeconds=Math.max(1,(Number(state.goalHours)||7.5)*3600),pct=Math.min(100,Math.round(seconds/goalSeconds*100));
  const next=open[0],planned=tasks.reduce((n,t)=>n+Math.max(0,Number(t.minutes)||0),0),week=Array.from({length:7},(_,i)=>{const date=addDays(today,i-6);return {date,minutes:mins(daySeconds(date))}});
  const weekTotal=week.reduce((a,x)=>a+x.minutes*60,0),maxWeek=Math.max(60,...week.map(x=>x.minutes));
  const subjectMinutes=SUBJECTS.slice(0,3).map(subject=>({subject,minutes:mins(subjectSeconds(today,subject))})),subjectMax=Math.max(1,...subjectMinutes.map(x=>x.minutes));
  const weeklyHtml=week.map(x=>'<div class="pro-week-day"><div class="pro-week-bar-wrap"><i class="pro-week-bar" style="height:'+Math.max(3,Math.round(x.minutes/maxWeek*100))+'%"></i></div><small>'+escapeHtml(fmtDate(x.date,{weekday:'short'}).slice(0,2))+'</small></div>').join('');
  const visibleTasks=proPrefs().proShowTasks===false?[]:(proPrefs().hideCompletedTasks?tasks.filter(t=>!t.done):tasks).slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||priorityRank(a.priority)-priorityRank(b.priority));
  const taskHtml=visibleTasks.slice(0,10).map(t=>'<div class="pro-task-row '+(t.done?'is-done':'')+'"><button type="button" class="pro-task-check '+(t.done?'done':'')+'" data-pro-action="complete-task" data-task-id="'+escapeHtml(t.id)+'" aria-label="'+(t.done?'Mark task incomplete':'Mark task complete')+'">'+(t.done?'✓':'')+'</button><div class="pro-task-main"><strong>'+escapeHtml(t.title)+'</strong><small>'+escapeHtml(t.subject)+' · '+escapeHtml(String(t.kind||'Study'))+' · '+Math.max(5,Number(t.minutes)||60)+' MIN'+(t.actualSeconds?' · '+mins(t.actualSeconds)+'M TRACKED':'')+'</small></div><div class="pro-task-meta"><span class="pro-tag">'+escapeHtml(String(t.priority||'normal').toUpperCase())+'</span><span class="pro-task-duration">'+hhmm(Math.max(5,Number(t.minutes)||60))+'</span>'+(t.done?'<span class="pro-task-complete-label">COMPLETE</span>':'<button type="button" class="pro-mini-button" data-pro-action="start-task" data-task-id="'+escapeHtml(t.id)+'">START</button>')+'</div></div>').join('');
- const revisionHtml=dueRevisions.slice(0,5).map(p=>'<div class="pro-revision-row"><div><strong>'+escapeHtml(p.chapter)+'</strong><small>'+escapeHtml(p.subject)+' · DUE '+escapeHtml(fmtDate(p.dueOn||today,{month:'short',day:'numeric'}))+'</small></div><button type="button" class="pro-mini-button" data-pro-action="start-revision" data-revision-id="'+escapeHtml(p.id)+'">RECALL</button></div>').join('');
  const subjectHtml=subjectMinutes.map(x=>'<div class="pro-subject-line"><span>'+escapeHtml(x.subject)+'</span><div class="pro-subject-track"><i style="width:'+Math.round(x.minutes/subjectMax*100)+'%"></i></div><small>'+x.minutes+'m</small></div>').join('');
  const heroDate=fmtDate(today,{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase();
- let out='<section class="pro-classic-hero"><div class="pro-classic-hero-copy"><span class="pro-classic-eyebrow"><i></i> JEE MAIN + ADVANCED · 2027</span><h1>Make <em>today count.</em></h1><p>'+(next?'You do not need a perfect day. Pick up <strong>'+escapeHtml(next.title)+'</strong> and make the next block count.':'You do not need a perfect day. You need one focused block. Use the planner to shape your next move.')+'</p></div><aside class="pro-classic-hero-side"><div class="pro-classic-date">'+escapeHtml(heroDate)+'</div><button type="button" class="pro-classic-hero-cta" data-pro-action="start-next"><span class="pro-classic-cta-icon">▶</span><span><strong>'+(next?'Start next task':'Start a focus session')+'</strong><small>'+(next?escapeHtml(next.title):'45 minutes · one clear target')+'</small></span><span class="pro-classic-cta-arrow">↗</span></button><div class="pro-classic-goal"><div><span>DAILY GOAL</span><strong>'+hhmm(mins(seconds))+' <small>of '+Number(state.goalHours||7.5).toFixed(1)+'h</small></strong></div><i><b style="width:'+pct+'%"></b></i></div></aside></section>';
- out+='<section class="pro-classic-stats" aria-label="Study statistics"><article class="pro-classic-stat"><span>PLANNED</span><strong>'+hhmm(planned)+'</strong><small>Across '+tasks.length+' '+(tasks.length===1?'task':'tasks')+'</small></article><article class="pro-classic-stat"><span>TASKS DONE</span><strong>'+done+' / '+tasks.length+'</strong><small>Marked complete</small></article><article class="pro-classic-stat"><span>FOCUSED TIME</span><strong>'+hhmm(mins(seconds))+'</strong><small>Clocked sessions</small></article><article class="pro-classic-stat"><span>DAILY GOAL</span><strong>'+pct+'%</strong><small>Target '+Number(state.goalHours||7.5).toFixed(1)+'h</small></article></section>';
+ const defaultMinutes=Math.max(5,Number(state.preferences.defaultTaskMinutes)||60);
+ let out='<section class="pro-classic-hero pro-today-hero"><div class="pro-classic-hero-copy"><span class="pro-classic-eyebrow"><i></i> JEE MAIN + ADVANCED · 2027</span><h1>Make <em>today count.</em></h1><p>'+(next?'Your next priority is <strong>'+escapeHtml(next.title)+'</strong>. Start there, then take the day one focused block at a time.':'No task is waiting at the top of your list. Add one clear target and start a focused block.')+'</p></div><aside class="pro-classic-hero-side"><div class="pro-classic-date">'+escapeHtml(heroDate)+'</div><div class="pro-classic-goal pro-today-goal"><div><span>DAILY STUDY GOAL</span><strong>'+hhmm(mins(seconds))+' <small>of '+Number(state.goalHours||7.5).toFixed(1)+'h</small></strong></div><i><b style="width:'+pct+'%"></b></i><small class="pro-goal-caption">'+pct+'% completed · '+hhmm(Math.max(0,Math.ceil((goalSeconds-seconds)/60)))+' remaining</small></div><button type="button" class="pro-classic-hero-cta" data-pro-action="start-next"><span class="pro-classic-cta-icon">▶</span><span><strong>'+(next?'Start next task':'Start a focus session')+'</strong><small>'+(next?escapeHtml(next.title):'45 minutes · one clear target')+'</small></span><span class="pro-classic-cta-arrow">↗</span></button></aside></section>';
+ out+='<section class="pro-classic-stats pro-today-kpis" aria-label="Today at a glance"><article class="pro-classic-stat"><span>PLANNED TIME</span><strong>'+hhmm(planned)+'</strong><small>Across '+tasks.length+' '+(tasks.length===1?'task':'tasks')+'</small></article><article class="pro-classic-stat"><span>TASKS COMPLETE</span><strong>'+done+' / '+tasks.length+'</strong><small>'+open.length+' remaining</small></article><article class="pro-classic-stat"><span>FOCUSED TIME</span><strong>'+hhmm(mins(seconds))+'</strong><small>Tracked Flow sessions</small></article><article class="pro-classic-stat"><span>NEXT PRIORITY</span><strong class="pro-today-next-kpi">'+(next?escapeHtml(next.subject||'Study'):'All clear')+'</strong><small>'+(next?escapeHtml(String(next.priority||'normal').toUpperCase())+' · '+Math.max(5,Number(next.minutes)||60)+' min':'No open tasks')+'</small></article></section>';
  out+='<div id="proDailyPyqHost" class="pro-daily-pyq-host"></div>';
- const showTasks=proPrefs().proShowTasks!==false,showRevisions=proPrefs().proShowRevisions!==false;
- if(showTasks||showRevisions){
-  out+='<section class="pro-today-workspace">';
-  if(showTasks)out+='<section class="pro-card pro-card-pad pro-today-tasks"><div class="pro-card-head"><div><span class="pro-section-kicker">TODAY · EXECUTION</span><h2>Today\'s tasks</h2><p>'+done+' of '+tasks.length+' done · '+hhmm(planned)+' planned · '+mins(seconds)+'m clocked</p></div><button type="button" class="pro-mini-button" data-pro-action="nav-planner">PLAN WEEK ↗</button></div><div class="pro-task-list">'+(taskHtml||'<div class="pro-empty">'+(showTasks?'No tasks scheduled. Add one below or build a recovery plan.':'Task list hidden in workspace settings.')+'</div>')+'</div>'+(showTasks?'<form class="pro-inline-form" id="proAddTaskForm"><input class="pro-input" name="title" maxlength="100" placeholder="Add a task for today" required/><select class="pro-select" name="subject"><option>Physics</option><option>Chemistry</option><option>Maths</option></select><select class="pro-select" name="kind"><option>PYQs</option><option>Revision</option><option>Analysis</option><option>Plain task</option></select><input class="pro-input" name="minutes" type="number" min="5" max="600" step="5" value="'+Math.max(5,Number(state.preferences.defaultTaskMinutes)||60)+'" aria-label="Planned minutes"/><button class="pro-button" type="submit">ADD TASK</button></form>':'')+'</section>';
-  if(showRevisions)out+='<section class="pro-card pro-card-pad pro-today-revisions"><div class="pro-card-head"><div><span class="pro-section-kicker">SPACED RECALL</span><h2>Revision queue</h2><p>Schedule a chapter once, then revisit it with spaced recall.</p></div><span class="pro-tag">'+dueRevisions.length+' DUE</span></div>'+(revisionHtml||'<div class="pro-empty">Nothing is due right now. Your next recall will appear here.</div>')+'<div class="pro-panel-foot"><button type="button" class="pro-button-secondary" data-pro-action="nav-planner">OPEN STUDY PLANNER</button></div></section>';
-  out+='</section>';
+ const showTasks=proPrefs().proShowTasks!==false;
+ if(showTasks){
+  out+='<section class="pro-today-workspace"><section class="pro-card pro-card-pad pro-today-tasks"><div class="pro-card-head"><div><span class="pro-section-kicker">TODAY · EXECUTION</span><h2>Today’s focus</h2><p>'+open.length+' open · '+done+' completed · '+hhmm(planned)+' planned</p></div><button type="button" class="pro-mini-button" data-pro-action="nav-planner">OPEN PLANNER ↗</button></div><div class="pro-task-list">'+(taskHtml||'<div class="pro-empty">Your task list is clear. Add your next study block below.</div>')+'</div><form class="pro-inline-form pro-today-quick-add" id="proAddTaskForm"><input class="pro-input" name="title" maxlength="100" placeholder="What is the next task?" required/><select class="pro-select" name="subject" aria-label="Task subject"><option>Physics</option><option>Chemistry</option><option>Maths</option></select><button class="pro-button" type="submit">ADD TASK +</button><details class="pro-task-advanced"><summary>MORE OPTIONS</summary><div class="pro-task-advanced-fields"><select class="pro-select" name="kind" aria-label="Task type"><option>PYQs</option><option>Revision</option><option>Analysis</option><option>Plain task</option></select><label>Planned minutes<input class="pro-input" name="minutes" type="number" min="5" max="600" step="5" value="'+defaultMinutes+'"/></label></div></details></form></section></section>';
  }
  const showWeekly=proPrefs().proShowWeekly!==false,showSubjects=proPrefs().proShowSubjectBars!==false;
  if(showWeekly||showSubjects){
-  out+='<section class="pro-analytics-grid">';
+  out+='<section class="pro-analytics-grid pro-today-analytics">';
   if(showWeekly)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">CONSISTENCY</span><h2>Last seven days</h2><p>Actual tracked study time, including active Flow time</p></div><strong class="pro-analytics-total">'+proFormatHours(weekTotal)+'</strong></div><div class="pro-week-chart">'+weeklyHtml+'</div></section>';
   if(showSubjects)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">SUBJECT MIX</span><h2>Today by subject</h2><p>Recorded Flow time</p></div></div><div class="pro-subject-bars">'+subjectHtml+'</div></section>';
   out+='</section>';
@@ -8481,7 +8658,7 @@ document.addEventListener('keydown',event=>{
   flowRoomUpdateFullscreenButton();
  }
 });
-function flowRoomRenderIfVisible(keepScroll=true){if(proView==='focus'&&flowRoomViewMode==='shared'&&document.getElementById('page-merged')?.classList.contains('active'))renderProMode('focus',keepScroll)}
+function flowRoomRenderIfVisible(keepScroll=true){if(proView==='focus'&&flowRoomViewMode==='shared'&&document.getElementById('page-merged')?.classList.contains('active')){renderProMode('focus',keepScroll);const chat=document.getElementById('flowRoomChatMessages');if(chat)chat.scrollTop=chat.scrollHeight}}
 async function flowRoomEnsureSession(){
  await loadSharedCloudConfig();if(!cloudClient)await initCloudSync(true);if(!cloudClient)throw new Error('The shared-room connection is not configured yet.');
  const {data,error}=await cloudClient.auth.getSession();if(error)throw error;const session=data?.session;if(!session?.user){cloudUser=null;return null}
