@@ -6243,6 +6243,8 @@ const CLOUD_DIRTY_KEY='jee2027-cloud-dirty-v1';
 let cloudClient=null,cloudSdkPromise=null,cloudUser=null,cloudBaseUpdatedAt=null,cloudReady=false,cloudNeedsChoice=false,cloudConflict=false,cloudBusy=false,cloudSuppressAutosave=false,cloudSaveTimeout=null,cloudSyncInterval=null,cloudSessionHandling=false,cloudPendingSession=null,cloudRealtimeChannel=null,cloudRealtimeUserId=null,cloudLocalDirty=false,cloudApplyingRemote=false;
 let cloudPushSubscriptionCount=0,backgroundPushThisDeviceEnabled=false,backgroundPushStatusText='',backgroundPushScheduleTimeout=null,backgroundPushStatusInterval=null;
 let questionBank=null,questionBankPromise=null;
+// Initialize the active merged workspace before any startup callbacks can reference it.
+let proView='today';
 function ensureQuestionBank(){
  if(questionBank)return Promise.resolve(questionBank);
  if(!questionBankPromise){
@@ -6425,7 +6427,7 @@ function page(name){
   x.classList.toggle('active',active);
   if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');
  });
- if(name==='settings')renderSettings();
+ if(name==='settings'&&typeof renderSettings==='function')renderSettings();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.nav)));
@@ -7615,7 +7617,7 @@ if(state.activeSession?.status==='running')ensureTimerInterval();
 applyPreferences();
 ensureDayRollover(false);
 renderToday();
-renderSettings();
+if(typeof renderSettings==='function')renderSettings();
 // The visible Today workspace is ready immediately. Hydrate dormant Classic
 // pages during idle time so their fallback views remain fully usable without
 // competing with the first paint.
@@ -7635,7 +7637,7 @@ window.addEventListener('pageshow',()=>{ensureDayRollover();if(state.activeSessi
 
 
 /* Shared advanced page renderers inside the Classic workspace. */
-let proView='today',proCalendarCursor=new Date(Number(state.monthCursor?.year)||new Date().getFullYear(),Number.isInteger(Number(state.monthCursor?.month))?Number(state.monthCursor?.month):new Date().getMonth(),1),proPlanDraft=null,proLibraryQuery='',proSyllabusQuery='',proRoadmapOpenKey='',proSyllabusSearchTimer=null,proChallengeSearchTimer=null;
+let proCalendarCursor=new Date(Number(state.monthCursor?.year)||new Date().getFullYear(),Number.isInteger(Number(state.monthCursor?.month))?Number(state.monthCursor?.month):new Date().getMonth(),1),proPlanDraft=null,proLibraryQuery='',proSyllabusQuery='',proRoadmapOpenKey='',proSyllabusSearchTimer=null,proChallengeSearchTimer=null;
 function proPrefs(){return state.preferences||(state.preferences={})}
 function proApplyAppearance(){
  const app=document.getElementById('mergedClassicPages');if(!app)return;const p=proPrefs();
