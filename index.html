@@ -5821,7 +5821,7 @@ main,#mainContent,.page,.page.active,
 <section class="page" id="page-challenge">
 <div class="challenge-hero-head">
 <div>
-<div class="eyebrow">EDUNITI PYQ LIBRARY · PHYSICS</div>
+<div class="eyebrow">JEE MAIN PYQ LIBRARY · PHYSICS</div>
 <h1>Challenge</h1>
 <p>Physics chapters are ranked by recent JEE Main historical weightage. Choose a paper, open a chapter, and solve the original questions one by one.</p>
 </div>
@@ -8096,7 +8096,7 @@ function proRenderSyllabus(){
 function proRenderChallenge(){
  if(!questionBank){
   ensureQuestionBank().catch(error=>toast(error.message));
-  return proRenderHead('EDUNITI PYQ LIBRARY · PHYSICS','Challenge','The question bank loads when you open this workspace.','<div class="pro-date-chip">LOADING QUESTION BANK</div>')+'<section class="pro-card pro-card-pad"><div class="pro-empty">Loading the question bank…</div></section>';
+  return proRenderHead('JEE MAIN PYQ LIBRARY · PHYSICS','Challenge','The question bank loads when you open this workspace.','<div class="pro-date-chip">LOADING QUESTION BANK</div>')+'<section class="pro-card pro-card-pad"><div class="pro-empty">Loading the question bank…</div></section>';
  }
  const packs=questionBank.packs,all=challengeYears.flatMap(y=>packQuestions(packs[y]));
  const solved=challengeStatusCount(all,'solved'),revisit=all.filter(q=>['review','incorrect'].includes(questionProgress(q.id).status)).length;
