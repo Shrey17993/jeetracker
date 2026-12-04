@@ -8726,7 +8726,9 @@ async function flowRoomScreenHandleSignal(message){
   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
   await flowRoomScreenSignal(from,ownerId,'answer',{description:pc.localDescription.toJSON()});return;
  }
- const key=ownerId===cloudUser.id?flowRoomScreenPeerKey(ownerId,from):flowRoomScreenPeerKey(ownerId,cloudUser.id),pc=flowRoomScreenPeers.get(key);if(!pc)return;
+ const key=ownerId===cloudUser.id?flowRoomScreenPeerKey(ownerId,from):flowRoomScreenPeerKey(ownerId,cloudUser.id),pc=flowRoomScreenPeers.get(key);
+ if(kind==='ice'&&message.candidate&&!pc){const list=flowRoomScreenPendingIce.get(key)||[];list.push(message.candidate);flowRoomScreenPendingIce.set(key,list);return}
+ if(!pc)return;
  if(kind==='answer'&&ownerId===cloudUser.id){await pc.setRemoteDescription(message.description);await flowRoomScreenFlushIce(key,pc)}
  else if(kind==='ice'&&message.candidate){
   if(pc.remoteDescription){try{await pc.addIceCandidate(message.candidate)}catch(error){console.warn('Could not add a screen-share ICE candidate',error)}}
@@ -8737,6 +8739,7 @@ async function flowRoomScreenStartShare(){
  if(flowRoomScreenStream)return true;
  if(!flowRoomCurrent||!flowRoomChannel||!cloudUser?.id)throw new Error('Open a shared study room before sharing your screen.');
  if(state.activeSession?.status!=='running'||(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()))throw new Error('Start or resume your Flow timer before sharing.');
+ if(flowRoomScreenSharers.filter(x=>x.user_id!==cloudUser.id).length>=2)throw new Error('Two other people are already sharing in this room. Wait until a screen is free.');
  if(!navigator.mediaDevices?.getDisplayMedia)throw new Error('This browser does not support screen sharing. Open the room in Brave or Chrome.');
  // getDisplayMedia must be called before awaited network work to preserve the browser's user gesture.
  const capturePromise=navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1600},height:{ideal:900},frameRate:{ideal:15,max:15}},audio:false,preferCurrentTab:false,selfBrowserSurface:'exclude',monitorTypeSurfaces:'include',systemAudio:'exclude'});
