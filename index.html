@@ -6936,7 +6936,7 @@ function renderAll(){ensureDayRollover(false);renderToday();renderRoadmap();rend
 // Task creation and actions
 if(typeof renderRevisionChapterOptions==='function')renderRevisionChapterOptions();
 const revisionSubjectControl=document.getElementById('revisionSubject');
-if(revisionSubjectControl)revisionSubjectControl.addEventListener('change',renderRevisionChapterOptions);
+if(revisionSubjectControl&&typeof renderRevisionChapterOptions==='function')revisionSubjectControl.addEventListener('change',renderRevisionChapterOptions);
 document.querySelectorAll('[data-revision-filter]').forEach(b=>b.addEventListener('click',()=>{state.preferences.revisionFilter=b.dataset.revisionFilter;save();renderRevisions()}));
 const revisionFormControl=document.getElementById('revisionForm');
 if(revisionFormControl)revisionFormControl.addEventListener('submit',e=>{e.preventDefault();const form=new FormData(e.target),subject=String(form.get('subject')),chapter=(chapters[subject]||[])[Number(form.get('chapter'))];if(chapter)addRevisionPlan(subject,chapter)});
@@ -6986,7 +6986,7 @@ document.body.addEventListener('change',e=>{const el=e.target;if(el.dataset.pyqT
 document.body.addEventListener('submit',e=>{const form=e.target.closest('form[data-roadmap-form]');if(!form)return;e.preventDefault();const key=form.dataset.roadmapForm,text=String(new FormData(form).get('item')||'').trim();if(!text)return;state.roadmap[key]=state.roadmap[key]||[];state.roadmap[key].push({id:uid(),text,done:false});save();renderRoadmap();const detail=document.querySelector(`[data-roadmap-key="${key}"]`);if(detail)detail.open=true;toast(`Added to ${key}.`)});
 // Calendar controls
 document.getElementById('calToday').addEventListener('click',()=>{const now=new Date();state.selectedDate=todayKey();state.monthCursor={year:now.getFullYear(),month:now.getMonth()};save();renderCalendar();renderToday()});document.getElementById('calPrev').addEventListener('click',()=>{const d=new Date(state.monthCursor.year,state.monthCursor.month-1,1);state.monthCursor={year:d.getFullYear(),month:d.getMonth()};save();renderCalendar()});document.getElementById('calNext').addEventListener('click',()=>{const d=new Date(state.monthCursor.year,state.monthCursor.month+1,1);state.monthCursor={year:d.getFullYear(),month:d.getMonth()};save();renderCalendar()});document.getElementById('calAddTask').addEventListener('click',()=>openCalendarEntryDialog('task'));
-document.getElementById('calendarEntryKind').addEventListener('change',syncCalendarEntryFields);
+if(typeof syncCalendarEntryFields==='function')document.getElementById('calendarEntryKind').addEventListener('change',syncCalendarEntryFields);
 document.getElementById('calendarEntryForm').addEventListener('submit',e=>{e.preventDefault();addCalendarEntry(e.target)});
 document.getElementById('calExpand').addEventListener('click',()=>{renderExpandedCalendar();document.getElementById('expandedCalendarDialog').showModal()});
 document.getElementById('expandedCalPrev').addEventListener('click',()=>{const d=new Date(state.monthCursor.year,state.monthCursor.month-1,1);state.monthCursor={year:d.getFullYear(),month:d.getMonth()};save();renderCalendar()});
