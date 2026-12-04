@@ -8623,11 +8623,201 @@ let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomRemoving
 function flowRoomModeSwitch(active){return '<div class="flow-room-mode-switch"><button type="button" class="'+(active==='personal'?'active':'')+'" data-flow-room-mode="personal">PERSONAL FLOW</button><button type="button" class="'+(active==='shared'?'active':'')+'" data-flow-room-mode="shared">STUDY TOGETHER ↗</button></div>'}
 function flowRoomDefaultName(){const meta=cloudUser?.user_metadata||{};return flowRoomDisplayName||meta.full_name||meta.name||(cloudUser?.email?cloudUser.email.split('@')[0]:'Student')}
 function flowRoomInitials(name){return String(name||'Student').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'S'}
-function flowRoomClock(seconds){const s=Math.max(0,Math.floor(Number(seconds)||0));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function flowRoomClock(seconds){const s=Math.max(0,Math.floor(Number(seconds)||0));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%3600%60).padStart(2,'0')}
+
+let flowRoomAudioState=null,flowRoomAudioControllerId='',flowRoomAudioPlayer=null,flowRoomAudioPlayerReady=false,flowRoomAudioPlaylistLoaded=false,flowRoomAudioMuted=true,flowRoomAudioApiPromise=null,flowRoomAudioSuppressPlayerEventsUntil=0,flowRoomAudioLastBroadcastAt=0;
+const FLOW_ROOM_AUDIO_CHANNEL_ID='UCzcX5F2v0b2iwsCdWKBw00A';
+const FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST='UUzcX5F2v0b2iwsCdWKBw00A';
+function flowRoomAudioMarkup(){
+ const status=flowRoomAudioState?.status==='playing'?'PLAYING FOR THE ROOM':'READY · ROOM PLAYBACK PAUSED';
+ const title=flowRoomAudioState?.title||'Choose any mix from the channel playlist';
+ return '<section class="flow-room-widget flow-room-audio-card"><div class="flow-room-audio-heading"><div><span class="flow-room-audio-kicker">SHARED SOUNDTRACK · FLOW STATE STUDIO</span><strong>Room audio</strong><small>One shared video for everyone · mute is private to each device</small></div><span class="flow-room-audio-live"><i></i><b id="flowRoomAudioStatus">'+status+'</b></span></div><div class="flow-room-audio-body"><div class="flow-room-audio-player-slot" id="flowRoomAudioPlayerMount"><div class="flow-room-audio-loading">Loading the Flow State Studio player…</div></div><div class="flow-room-audio-side"><div class="flow-room-audio-current"><span>NOW SELECTED</span><strong id="flowRoomAudioTitle">'+escapeHtml(title)+'</strong><small>Use the playlist inside the player, or the previous / next buttons, to choose a different video.</small></div><div class="flow-room-audio-controls"><button type="button" class="flow-room-audio-primary" data-flow-room-audio-action="play">▶ PLAY FOR ROOM</button><button type="button" data-flow-room-audio-action="pause">PAUSE FOR ROOM</button><button type="button" data-flow-room-audio-action="previous">← PREVIOUS</button><button type="button" data-flow-room-audio-action="next">NEXT VIDEO →</button><button type="button" class="flow-room-audio-mute" data-flow-room-audio-action="mute" id="flowRoomAudioMuteButton">UNMUTE ON THIS DEVICE</button></div><div class="flow-room-audio-footnote"><span id="flowRoomAudioMuteStatus">MUTED ON THIS DEVICE</span><span>Each person controls their own volume.</span></div><a class="flow-room-audio-channel-link" href="https://www.youtube.com/@theFlowStateStudio" target="_blank" rel="noopener noreferrer">OPEN FLOW STATE STUDIO CHANNEL ↗</a></div></div></section>';
+}
+function flowRoomAudioEnsureDock(){
+ let dock=document.getElementById('flowRoomAudioPersistentDock');
+ if(dock)return dock;
+ dock=document.createElement('div');dock.id='flowRoomAudioPersistentDock';dock.className='flow-room-audio-persistent-dock';
+ const player=document.createElement('div');player.id='flowRoomAudioYoutube';dock.appendChild(player);document.body.appendChild(dock);
+ return dock;
+}
+function flowRoomAudioBeforeRender(){
+ const dock=document.getElementById('flowRoomAudioPersistentDock');
+ if(dock&&dock.parentNode!==document.body)document.body.appendChild(dock);
+ if(dock){dock.style.display='block';dock.style.position='fixed';dock.style.left='-10000px';dock.style.top='0';dock.style.zIndex='-1';}
+}
+function flowRoomAudioAfterRender(){
+ const mount=document.getElementById('flowRoomAudioPlayerMount');
+ if(!mount){
+  const dock=document.getElementById('flowRoomAudioPersistentDock');
+  if(dock){dock.style.display='none';if(flowRoomAudioPlayerReady){flowRoomAudioSuppressPlayerEventsUntil=Date.now()+2500;try{flowRoomAudioPlayer.pauseVideo()}catch(e){}}}
+  return;
+ }
+ const dock=flowRoomAudioEnsureDock();
+ dock.style.display='block';dock.style.position='relative';dock.style.left='auto';dock.style.top='auto';dock.style.zIndex='auto';
+ mount.replaceChildren(dock);
+ flowRoomAudioEnsurePlayer();
+ flowRoomAudioUpdateUi();
+}
+function flowRoomAudioLoadApi(){
+ if(window.YT?.Player)return Promise.resolve(window.YT);
+ if(flowRoomAudioApiPromise)return flowRoomAudioApiPromise;
+ flowRoomAudioApiPromise=new Promise((resolve,reject)=>{
+  const previous=window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady=()=>{
+   try{if(typeof previous==='function')previous()}catch(error){console.warn('Existing YouTube API callback failed',error)}
+   if(window.YT?.Player)resolve(window.YT);else reject(new Error('The YouTube player API did not initialise.'));
+  };
+  let script=document.querySelector('script[src*="youtube.com/iframe_api"]');
+  if(!script){
+   script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;
+   script.onerror=()=>reject(new Error('Could not load the YouTube player. Check your connection or browser extensions.'));
+   document.head.appendChild(script);
+  }
+ });
+ return flowRoomAudioApiPromise;
+}
+function flowRoomAudioEnsurePlayer(){
+ if(flowRoomAudioPlayer||document.getElementById('flowRoomAudioYoutube')?.dataset.playerLoading==='true')return;
+ const target=document.getElementById('flowRoomAudioYoutube');if(!target)return;
+ target.dataset.playerLoading='true';
+ flowRoomAudioLoadApi().then(YT=>{
+  if(flowRoomAudioPlayer)return;
+  flowRoomAudioPlayer=new YT.Player('flowRoomAudioYoutube',{
+   width:'360',height:'203',
+   playerVars:{controls:1,rel:0,playsinline:1,iv_load_policy:3,enablejsapi:1,origin:location.origin},
+   events:{
+    onReady:event=>{
+     flowRoomAudioPlayer=event.target;flowRoomAudioPlayerReady=true;
+     try{flowRoomAudioPlayer.setVolume(70);if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else flowRoomAudioPlayer.unMute();flowRoomAudioPlayer.cuePlaylist({list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,listType:'playlist',index:0});flowRoomAudioPlaylistLoaded=true}catch(error){console.warn('Flow room playlist could not be queued',error)}
+     flowRoomAudioUpdateUi();
+     if(flowRoomAudioState)flowRoomAudioApplyState(flowRoomAudioState);
+    },
+    onStateChange:event=>{
+     flowRoomAudioUpdateUi();
+     if(Date.now()<flowRoomAudioSuppressPlayerEventsUntil||!flowRoomCurrent||!cloudUser?.id)return;
+     const YTState=window.YT?.PlayerState||{};
+     if(event.data===YTState.PLAYING)flowRoomAudioPublishCurrent('playing').catch(error=>console.warn('Room audio sync failed',error));
+     else if(event.data===YTState.PAUSED||event.data===YTState.ENDED)flowRoomAudioPublishCurrent('paused').catch(error=>console.warn('Room audio sync failed',error));
+    },
+    onError:event=>{
+     const status=document.getElementById('flowRoomAudioStatus');
+     if(status)status.textContent='VIDEO UNAVAILABLE · SKIP TO ANOTHER MIX';
+     console.warn('Flow State Studio video could not be embedded',event.data);
+    }
+   }
+  });
+ }).catch(error=>{
+  const mount=document.getElementById('flowRoomAudioPlayerMount');
+  if(mount)mount.innerHTML='<div class="flow-room-audio-loading">'+escapeHtml(error.message||'YouTube player unavailable.')+'</div>';
+ });
+}
+function flowRoomAudioUpdateUi(){
+ const title=document.getElementById('flowRoomAudioTitle'),status=document.getElementById('flowRoomAudioStatus'),mute=document.getElementById('flowRoomAudioMuteButton'),muteStatus=document.getElementById('flowRoomAudioMuteStatus');
+ let videoTitle='Choose any mix from the channel playlist';
+ try{videoTitle=flowRoomAudioPlayer?.getVideoData?.()?.title||flowRoomAudioState?.title||videoTitle}catch(e){}
+ if(title)title.textContent=videoTitle;
+ if(status)status.textContent=flowRoomAudioState?.status==='playing'?'PLAYING FOR THE ROOM':'READY · ROOM PLAYBACK PAUSED';
+ if(mute)mute.textContent=flowRoomAudioMuted?'UNMUTE ON THIS DEVICE':'MUTE ON THIS DEVICE';
+ if(muteStatus)muteStatus.textContent=flowRoomAudioMuted?'MUTED ON THIS DEVICE':'SOUND ON THIS DEVICE';
+}
+function flowRoomAudioBuildSnapshot(status){
+ const player=flowRoomAudioPlayer,playlist=player?.getPlaylist?.()||[];
+ let index=Number(player?.getPlaylistIndex?.());
+ if(!Number.isFinite(index)||index<0)index=0;
+ let video={};try{video=player?.getVideoData?.()||{}}catch(e){}
+ const videoId=video.video_id||playlist[index]||flowRoomAudioState?.videoId||'';
+ return {roomId:flowRoomCurrent?.id||'',playlistId:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,videoId,index,status,positionSeconds:Math.max(0,Number(player?.getCurrentTime?.())||0),updatedAtMs:Date.now(),controllerId:cloudUser?.id||'',title:video.title||flowRoomAudioState?.title||''};
+}
+async function flowRoomAudioPublishCurrent(status){
+ if(!flowRoomCurrent||!flowRoomChannel||!cloudUser?.id||!flowRoomAudioPlayerReady)return false;
+ const snapshot=flowRoomAudioBuildSnapshot(status);
+ flowRoomAudioState=snapshot;flowRoomAudioControllerId=cloudUser.id;flowRoomAudioLastBroadcastAt=Date.now();
+ try{
+  await flowRoomChannel.send({type:'broadcast',event:'room-audio',payload:snapshot});
+  await flowRoomChannel.track(flowRoomMyPresence());
+  flowRoomAudioUpdateUi();return true;
+ }catch(error){console.warn('Shared room audio could not be broadcast',error);return false}
+}
+function flowRoomAudioApplyState(snapshot){
+ if(!snapshot||!flowRoomAudioPlayerReady||!flowRoomAudioPlayer)return;
+ const player=flowRoomAudioPlayer,index=Math.max(0,Math.floor(Number(snapshot.index)||0));
+ const elapsed=snapshot.status==='playing'?Math.max(0,(Date.now()-Number(snapshot.updatedAtMs||Date.now()))/1000):0;
+ const target=Math.max(0,Number(snapshot.positionSeconds)||0)+elapsed;
+ const seekAndSet=()=>{
+  try{
+   if(snapshot.status==='playing'){
+    const current=Math.max(0,Number(player.getCurrentTime())||0);
+    if(Math.abs(current-target)>3)player.seekTo(target,true);
+    player.playVideo();
+   }else{
+    player.pauseVideo();
+    player.seekTo(target,true);
+   }
+  }catch(error){console.warn('Could not align room audio playback',error)}
+ };
+ flowRoomAudioSuppressPlayerEventsUntil=Date.now()+4500;
+ try{
+  if(flowRoomAudioMuted)player.mute();
+  const list=player.getPlaylist?.()||[];
+  if(!flowRoomAudioPlaylistLoaded||!list.length){
+   if(snapshot.status==='playing')player.loadPlaylist({list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,listType:'playlist',index,startSeconds:target});
+   else player.cuePlaylist({list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,listType:'playlist',index,startSeconds:target});
+   flowRoomAudioPlaylistLoaded=true;
+   setTimeout(seekAndSet,1100);return;
+  }
+  const currentIndex=Number(player.getPlaylistIndex?.());
+  if(!Number.isFinite(currentIndex)||currentIndex!==index){player.playVideoAt(index);setTimeout(seekAndSet,900)}
+  else seekAndSet();
+ }catch(error){console.warn('Could not apply shared room audio state',error)}
+}
+function flowRoomAudioReceive(snapshot){
+ if(!snapshot||snapshot.roomId!==flowRoomCurrent?.id)return;
+ if(flowRoomAudioState&&Number(snapshot.updatedAtMs)<=Number(flowRoomAudioState.updatedAtMs||0))return;
+ flowRoomAudioState=snapshot;flowRoomAudioControllerId=snapshot.controllerId||'';
+ flowRoomAudioApplyState(snapshot);flowRoomAudioUpdateUi();
+}
+function flowRoomAudioSyncFromPresence(){
+ if(!flowRoomCurrent)return;
+ const candidates=(flowRoomPresence||[]).map(p=>p?.room_audio).filter(snapshot=>snapshot&&snapshot.roomId===flowRoomCurrent.id);
+ candidates.sort((a,b)=>Number(b.updatedAtMs||0)-Number(a.updatedAtMs||0));
+ if(candidates[0]){flowRoomAudioReceive(candidates[0]);return}
+ if(flowRoomAudioState?.controllerId&&flowRoomAudioState.status==='playing'){
+  const controllerStillHere=(flowRoomPresence||[]).some(p=>p?.user_id===flowRoomAudioState.controllerId);
+  if(!controllerStillHere){flowRoomAudioState={...flowRoomAudioState,status:'paused',positionSeconds:flowRoomAudioBuildSnapshot('paused').positionSeconds,updatedAtMs:Date.now()};flowRoomAudioSuppressPlayerEventsUntil=Date.now()+3000;try{flowRoomAudioPlayer?.pauseVideo()}catch(e){}flowRoomAudioUpdateUi()}
+ }
+}
+async function flowRoomAudioControl(action){
+ if(action==='mute'){
+  flowRoomAudioMuted=!flowRoomAudioMuted;
+  try{localStorage.setItem('jee-flow-room-audio-muted',flowRoomAudioMuted?'true':'false')}catch(e){}
+  if(flowRoomAudioPlayerReady){try{if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else{flowRoomAudioPlayer.unMute();flowRoomAudioPlayer.setVolume(70)}}catch(e){}}
+  flowRoomAudioUpdateUi();return;
+ }
+ if(!flowRoomCurrent||!flowRoomAudioPlayerReady||!flowRoomAudioPlayer)throw new Error('The Flow State Studio player is still loading. Try again in a moment.');
+ if(action==='play'){
+  if(!(flowRoomAudioPlayer.getPlaylist?.()||[]).length){flowRoomAudioPlayer.loadPlaylist({list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,listType:'playlist',index:0});flowRoomAudioPlaylistLoaded=true}
+  else flowRoomAudioPlayer.playVideo();
+  flowRoomAudioControllerId=cloudUser?.id||'';setTimeout(()=>flowRoomAudioPublishCurrent('playing'),900);return;
+ }
+ if(action==='pause'){flowRoomAudioSuppressPlayerEventsUntil=0;flowRoomAudioPlayer.pauseVideo();flowRoomAudioControllerId=cloudUser?.id||'';setTimeout(()=>flowRoomAudioPublishCurrent('paused'),350);return}
+ if(action==='next'||action==='previous'){
+  if(!(flowRoomAudioPlayer.getPlaylist?.()||[]).length)flowRoomAudioPlayer.cuePlaylist({list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,listType:'playlist',index:0});
+  else if(action==='next')flowRoomAudioPlayer.nextVideo();else flowRoomAudioPlayer.previousVideo();
+  flowRoomAudioControllerId=cloudUser?.id||'';setTimeout(()=>flowRoomAudioPublishCurrent('playing'),900);return;
+ }
+}
+function flowRoomAudioResetRoom(){
+ flowRoomAudioState=null;flowRoomAudioControllerId='';flowRoomAudioLastBroadcastAt=0;
+ if(flowRoomAudioPlayerReady){flowRoomAudioSuppressPlayerEventsUntil=Date.now()+3500;try{flowRoomAudioPlayer.pauseVideo()}catch(e){}}
+ flowRoomAudioUpdateUi();
+}
+
 function flowRoomMyPresence(){
  const session=state.activeSession,breakActive=!!(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()),stopped=!session&&!breakActive&&flowRoomStoppedAt>0,last=flowRoomStoppedSnapshot||{};
  const studyStatus=breakActive?'break':session?.status==='running'?'studying':session?.status==='paused'?'paused':stopped?'stopped':'ready';
- return {user_id:cloudUser?.id||'',display_name:flowRoomDefaultName(),study_status:studyStatus,subject:session?.subject||last.subject||flowSubject||'Physics',label:session?.label||last.label||'',elapsed_seconds:session?elapsedSession():stopped?Math.max(0,Number(last.elapsed_seconds)||0):0,updated_at_ms:Date.now(),break_ends_at:breakActive?Number(state.breakTimer.endsAt):null,stopped_at_ms:stopped?flowRoomStoppedAt:null};
+ const presence={user_id:cloudUser?.id||'',display_name:flowRoomDefaultName(),study_status:studyStatus,subject:session?.subject||last.subject||flowSubject||'Physics',label:session?.label||last.label||'',elapsed_seconds:session?elapsedSession():stopped?Math.max(0,Number(last.elapsed_seconds)||0):0,updated_at_ms:Date.now(),break_ends_at:breakActive?Number(state.breakTimer.endsAt):null,stopped_at_ms:stopped?flowRoomStoppedAt:null};
+ if(flowRoomAudioState&&flowRoomAudioState.controllerId===cloudUser?.id)presence.room_audio=flowRoomAudioState;
+ return presence;
 }
 function flowRoomPresenceSeconds(p){const base=Math.max(0,Number(p?.elapsed_seconds)||0);return p?.study_status==='studying'&&Number(p?.updated_at_ms)>0?base+Math.max(0,Math.floor((Date.now()-Number(p.updated_at_ms))/1000)):base}
 function flowRoomOnline(){
@@ -8720,7 +8910,7 @@ function proRenderSharedSpace(){
  }
  const room=flowRoomCurrent,online=flowRoomOnline(),studying=online.filter(p=>p.study_status==='studying').length;
  const chatHtml=flowRoomMessages.length?flowRoomMessages.slice(-50).map(m=>{const stamp=m.created_at?new Date(m.created_at):null,time=stamp&&!Number.isNaN(stamp.getTime())?stamp.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'',canDelete=m.user_id===cloudUser?.id||room.owner_id===cloudUser?.id;return '<div class="flow-room-chat-line '+(m.user_id===cloudUser?.id?'mine':'')+'"><div class="flow-room-chat-author"><strong>'+escapeHtml(m.display_name||flowRoomMessageName(m.user_id))+'</strong><span class="flow-room-chat-meta"><time>'+time+'</time>'+(canDelete?'<button type="button" class="flow-room-message-delete" data-flow-room-action="delete-message" data-message-id="'+escapeHtml(m.id)+'" aria-label="Delete message">DELETE</button>':'')+'</span></div><p>'+escapeHtml(m.body)+'</p></div>'}).join(''):'<div class="flow-room-empty flow-room-empty-chat"><span class="flow-room-empty-mark">✦</span><strong>The room is quiet</strong><small>Share a question, a goal, or a quick win with your study partners.</small></div>';
- out+='<div class="flow-room-layout"><section class="flow-room-stage"><div class="flow-room-stage-top"><div class="flow-room-stage-presence"><span class="flow-room-live"><i></i> LIVE STUDY LOUNGE</span><span class="flow-room-roster-meta" id="flowRoomOnlineMeta">'+escapeHtml(flowRoomPresenceSummary())+'</span></div><div class="flow-room-stage-actions"><button type="button" data-flow-room-action="back-to-rooms">← ALL ROOMS</button><button type="button" class="flow-room-fullscreen-toggle" data-flow-room-action="toggle-fullscreen" aria-pressed="false" title="Enter fullscreen study view">⛶ FULL SCREEN</button>'+(room.owner_id===cloudUser?.id?'<button type="button" data-flow-room-action="close-room">CLOSE ROOM</button>':'<button type="button" data-flow-room-action="leave-room">LEAVE ROOM</button>')+'</div></div><div class="flow-room-stage-main"><div class="flow-room-room-intro"><div class="flow-room-room-copy"><span class="flow-room-kicker"><i></i> THE LIBRARY · YOUR STUDY LOUNGE</span><h2>'+escapeHtml(room.name)+'</h2><p>Settle in, start your own Flow, and keep each other moving. Every timer belongs to the student running it.</p><div class="flow-room-room-tags"><span>PERSONAL TIMERS</span><span>LIVE PRESENCE</span><span>ROOM CHAT</span></div></div><div class="flow-room-room-counts"><div class="flow-room-room-count primary"><strong id="flowRoomOnlineCount">'+online.length+'</strong><span>ONLINE NOW</span></div><div class="flow-room-room-count"><strong id="flowRoomStudyingCount">'+studying+'</strong><span>IN FOCUS</span></div></div></div><div class="flow-room-focus-pulse"><div class="flow-room-focus-pulse-copy"><span>LIVE FOCUS PULSE</span><strong id="flowRoomFocusPulseText">CHECKING FOCUS STATUS</strong></div><div id="flowRoomFocusPulse">'+flowRoomFocusPulseMarkup()+'</div></div>'+flowRoomTaskBoardMarkup()+'<div class="flow-room-roster-block"><div class="flow-room-roster-heading"><div><strong>THE STUDY FLOOR</strong><small>Your people, each on their own clock</small></div><span>'+flowRoomMembers.length+' / 12 SEATS</span></div><div class="flow-room-roster" id="flowRoomRoster">'+flowRoomPresenceMarkup()+'</div></div></div><div class="flow-room-stage-foot"><span><i></i> '+escapeHtml(flowRoomStatus||'LIVE PRESENCE CONNECTED')+'</span><span>Personal timers and study logs stay separate.</span></div></section><aside class="flow-room-sidebar">'+flowRoomMyTimerMarkup()+'<section class="flow-room-widget flow-room-chat"><div class="flow-room-widget-head"><div><strong>ROOM CHAT</strong><small>KEEP THE ROOM IN SYNC</small></div><div class="flow-room-chat-heading-actions">'+(room.owner_id===cloudUser?.id?'<button type="button" class="flow-room-clear-chat" data-flow-room-action="clear-chat">CLEAR CHAT</button>':'')+'<span class="flow-room-chat-live"><i></i> LIVE</span></div></div><div class="flow-room-chat-messages" id="flowRoomChatMessages">'+chatHtml+'</div><div class="flow-room-chat-quick" aria-label="Quick room messages"><button type="button" data-flow-room-action="quick-message" data-message="Starting a focus block.">FOCUSING</button><button type="button" data-flow-room-action="quick-message" data-message="Taking a short break.">ON A BREAK</button><button type="button" data-flow-room-action="quick-message" data-message="Back — ready to study.">BACK</button><button type="button" data-flow-room-action="quick-message" data-message="Can someone help me with a question?">NEED HELP</button></div><form class="flow-room-chat-compose" data-flow-room-form="message"><input name="body" maxlength="500" placeholder="Send a helpful message…" autocomplete="off" required/><button type="submit">SEND ↗</button></form></section><div class="flow-room-status-line" id="flowRoomStatusLine">'+escapeHtml(flowRoomStatus||'Live room updates connected.')+'</div></aside></div>';
+ out+='<div class="flow-room-layout"><section class="flow-room-stage"><div class="flow-room-stage-top"><div class="flow-room-stage-presence"><span class="flow-room-live"><i></i> LIVE STUDY LOUNGE</span><span class="flow-room-roster-meta" id="flowRoomOnlineMeta">'+escapeHtml(flowRoomPresenceSummary())+'</span></div><div class="flow-room-stage-actions"><button type="button" data-flow-room-action="back-to-rooms">← ALL ROOMS</button><button type="button" class="flow-room-fullscreen-toggle" data-flow-room-action="toggle-fullscreen" aria-pressed="false" title="Enter fullscreen study view">⛶ FULL SCREEN</button>'+(room.owner_id===cloudUser?.id?'<button type="button" data-flow-room-action="close-room">CLOSE ROOM</button>':'<button type="button" data-flow-room-action="leave-room">LEAVE ROOM</button>')+'</div></div><div class="flow-room-stage-main"><div class="flow-room-room-intro"><div class="flow-room-room-copy"><span class="flow-room-kicker"><i></i> THE LIBRARY · YOUR STUDY LOUNGE</span><h2>'+escapeHtml(room.name)+'</h2><p>Settle in, start your own Flow, and keep each other moving. Every timer belongs to the student running it.</p><div class="flow-room-room-tags"><span>PERSONAL TIMERS</span><span>LIVE PRESENCE</span><span>ROOM CHAT</span></div></div><div class="flow-room-room-counts"><div class="flow-room-room-count primary"><strong id="flowRoomOnlineCount">'+online.length+'</strong><span>ONLINE NOW</span></div><div class="flow-room-room-count"><strong id="flowRoomStudyingCount">'+studying+'</strong><span>IN FOCUS</span></div></div></div><div class="flow-room-focus-pulse"><div class="flow-room-focus-pulse-copy"><span>LIVE FOCUS PULSE</span><strong id="flowRoomFocusPulseText">CHECKING FOCUS STATUS</strong></div><div id="flowRoomFocusPulse">'+flowRoomFocusPulseMarkup()+'</div></div>'+flowRoomAudioMarkup()+'<div class="flow-room-roster-block"><div class="flow-room-roster-heading"><div><strong>THE STUDY FLOOR</strong><small>Your people, each on their own clock</small></div><span>'+flowRoomMembers.length+' / 12 SEATS</span></div><div class="flow-room-roster" id="flowRoomRoster">'+flowRoomPresenceMarkup()+'</div></div></div><div class="flow-room-stage-foot"><span><i></i> '+escapeHtml(flowRoomStatus||'LIVE PRESENCE CONNECTED')+'</span><span>Personal timers and study logs stay separate.</span></div></section><aside class="flow-room-sidebar">'+flowRoomMyTimerMarkup()+'<section class="flow-room-widget flow-room-chat"><div class="flow-room-widget-head"><div><strong>ROOM CHAT</strong><small>KEEP THE ROOM IN SYNC</small></div><div class="flow-room-chat-heading-actions">'+(room.owner_id===cloudUser?.id?'<button type="button" class="flow-room-clear-chat" data-flow-room-action="clear-chat">CLEAR CHAT</button>':'')+'<span class="flow-room-chat-live"><i></i> LIVE</span></div></div><div class="flow-room-chat-messages" id="flowRoomChatMessages">'+chatHtml+'</div><div class="flow-room-chat-quick" aria-label="Quick room messages"><button type="button" data-flow-room-action="quick-message" data-message="Starting a focus block.">FOCUSING</button><button type="button" data-flow-room-action="quick-message" data-message="Taking a short break.">ON A BREAK</button><button type="button" data-flow-room-action="quick-message" data-message="Back — ready to study.">BACK</button><button type="button" data-flow-room-action="quick-message" data-message="Can someone help me with a question?">NEED HELP</button></div><form class="flow-room-chat-compose" data-flow-room-form="message"><input name="body" maxlength="500" placeholder="Send a helpful message…" autocomplete="off" required/><button type="submit">SEND ↗</button></form></section><div class="flow-room-status-line" id="flowRoomStatusLine">'+escapeHtml(flowRoomStatus||'Live room updates connected.')+'</div></aside></div>';
  return out;
 }
 function flowRoomIsFullscreen(){
@@ -8826,7 +9016,7 @@ async function flowRoomHandleMemberRemoved(message){
 }
 async function flowRoomCloseRealtime(){
  if(flowRoomChannel&&cloudClient){try{await cloudClient.removeChannel(flowRoomChannel)}catch(e){}}
- flowRoomChannel=null;flowRoomPresence=[];flowRoomPresenceLastSentAt=0;
+ flowRoomChannel=null;flowRoomPresence=[];flowRoomPresenceLastSentAt=0;flowRoomAudioResetRoom();
 }
 async function flowRoomOpen(roomId,roomData=null){
  const user=await flowRoomEnsureSession();if(!user)throw new Error('Sign in with Google before opening a shared room.');
@@ -8837,7 +9027,8 @@ async function flowRoomOpen(roomId,roomData=null){
  await Promise.all([flowRoomLoadMembers(),flowRoomLoadTasks(),flowRoomLoadMessages()]);
  flowRoomMessages=flowRoomMessages.map(m=>({...m,display_name:flowRoomMessageName(m.user_id)}));
  flowRoomChannel=cloudClient.channel('flow-room:'+room.id,{config:{private:false,presence:{key:user.id},broadcast:{self:false,ack:true}}});
- flowRoomChannel.on('presence',{event:'sync'},()=>{flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();flowRoomRefreshPresenceUi()})
+ flowRoomChannel.on('presence',{event:'sync'},()=>{flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();flowRoomAudioSyncFromPresence();flowRoomRefreshPresenceUi()})
+  .on('broadcast',{event:'room-audio'},event=>flowRoomAudioReceive(event?.payload))
   .on('broadcast',{event:'member-removed'},event=>flowRoomHandleMemberRemoved(event?.payload).catch(error=>console.warn('Room removal notice could not be handled',error)))
   .on('broadcast',{event:'room-refresh'},async event=>{
    const kind=event?.payload?.kind;
@@ -8848,7 +9039,7 @@ async function flowRoomOpen(roomId,roomData=null){
    if(status==='SUBSCRIBED'){
     flowRoomStatus='Live updates connected';flowRoomPresenceLastSentAt=0;
     try{await flowRoomSyncMyPresence(true)}catch(e){}
-    flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();
+    flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();flowRoomAudioSyncFromPresence();
    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')flowRoomStatus='Room data is saved; live updates are reconnecting.';
    else if(status==='CLOSED')flowRoomStatus='Room updates disconnected.';
    flowRoomRefreshPresenceUi();
@@ -9156,12 +9347,14 @@ function renderProMode(view,keepScroll=false){
   content.style.setProperty('opacity','1','important');
   const markup=renderers[proView]();
   if(typeof markup!=='string'||!markup.trim())throw new Error('The '+pageLabel+' page renderer returned empty content.');
+  if(typeof flowRoomAudioBeforeRender==='function')flowRoomAudioBeforeRender();
   content.innerHTML=markup;
   if(!content.childElementCount)throw new Error('The '+pageLabel+' page did not mount any visible sections.');
   if(proView==='today')proMountDailyPyq();
   if(proView==='challenge'&&questionBank)proMountChallenge();
   if(proView==='library')window.dispatchEvent(new Event('jee-tracker-library-opened'));
   proApplyAppearance();
+  if(typeof flowRoomAudioAfterRender==='function')flowRoomAudioAfterRender();
   proUpdateHeaderStatus();
   if(proView==='focus'){
    proUpdateFocusLive();
@@ -9472,8 +9665,12 @@ if(proContent){
  proContent.addEventListener('click',async e=>{
   const mode=e.target.closest('[data-flow-room-mode]');
   if(mode){flowRoomViewMode=mode.dataset.flowRoomMode==='shared'?'shared':'personal';try{localStorage.setItem('jee-flow-room-view',flowRoomViewMode)}catch(err){}renderProMode('focus');if(flowRoomViewMode==='shared')await flowRoomRefreshLobby();return}
-  const button=e.target.closest('[data-flow-room-action]');if(!button)return;const action=button.dataset.flowRoomAction;
+  const audioButton=e.target.closest('[data-flow-room-audio-action]');
+  const button=e.target.closest('[data-flow-room-action]');
+  if(!audioButton&&!button)return;
+  const action=audioButton?audioButton.dataset.flowRoomAudioAction:button.dataset.flowRoomAction;
   try{
+   if(audioButton){await flowRoomAudioControl(action);return}
    if(action==='connect-google'){try{localStorage.setItem('jee-flow-room-view','shared')}catch(err){}await connectGoogleCloud();return}
    if(action==='refresh-rooms'){await flowRoomRefreshLobby();return}
    if(action==='open'){await flowRoomOpen(button.dataset.roomId);return}
@@ -9517,6 +9714,7 @@ if(proContent){
 setInterval(()=>{
  const now=Date.now(),merged=document.getElementById('page-merged');
  if(document.visibilityState!=='hidden'&&flowRoomChannel&&now-flowRoomPresenceLastSentAt>12000)flowRoomSyncMyPresence().catch(()=>{});
+ if(flowRoomCurrent&&flowRoomChannel&&flowRoomAudioState?.controllerId===cloudUser?.id&&flowRoomAudioState.status==='playing'&&flowRoomAudioPlayerReady&&flowRoomAudioPlayer&&now-flowRoomAudioLastBroadcastAt>=12000)flowRoomAudioPublishCurrent('playing').catch(()=>{});
  if(merged?.classList.contains('active')&&proView==='focus'&&document.visibilityState!=='hidden'){
   proUpdateFocusLive();
   if(flowRoomViewMode==='shared'){updateFlowRoomMyTimerDom();updateFlowRoomMemberTimersDom()}
@@ -9938,6 +10136,37 @@ body *,body *::before,body *::after{
 
 .pro-fcalendar-controls .pro-fcalendar-clear{border-color:rgba(221,112,101,.32);color:#e6a198;background:rgba(160,62,54,.075)}
 .pro-fcalendar-controls .pro-fcalendar-clear:hover{border-color:rgba(221,112,101,.68);background:rgba(160,62,54,.16);color:#ffc0b7}
+
+
+/* SHARED ROOM AUDIO · PER-DEVICE MUTE */
+.flow-room-audio-card{margin:18px 0 20px;padding:17px;border:1px solid rgba(151,178,207,.18);border-radius:15px;background:linear-gradient(135deg,rgba(89,125,164,.095),rgba(255,255,255,.018) 56%),rgba(255,255,255,.012)}
+.flow-room-audio-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:13px}
+.flow-room-audio-heading>div{display:grid;gap:4px}
+.flow-room-audio-kicker{color:#d8a849;font:800 9px ui-monospace,monospace;letter-spacing:1.25px}
+.flow-room-audio-heading strong{color:#edf1f5;font-size:16px;font-weight:700}
+.flow-room-audio-heading small{color:#8f9aa7;font-size:11px;line-height:1.5}
+.flow-room-audio-live{display:flex;align-items:center;gap:7px;color:#9abca9;font:800 8px ui-monospace,monospace;letter-spacing:.65px;white-space:nowrap}
+.flow-room-audio-live i{width:7px;height:7px;border-radius:50%;background:#8fc5a8;box-shadow:0 0 9px rgba(143,197,168,.4)}
+.flow-room-audio-body{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:18px;align-items:center}
+.flow-room-audio-player-slot{display:flex;align-items:center;justify-content:center;min-width:0;min-height:203px;overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:#05070a}
+.flow-room-audio-persistent-dock{width:360px;max-width:100%;height:203px;overflow:hidden;border-radius:10px;background:#05070a}
+.flow-room-audio-persistent-dock iframe{display:block;width:100%!important;height:203px!important;border:0!important}
+.flow-room-audio-loading{display:grid;place-items:center;min-height:203px;padding:18px;color:#8996a4;font-size:11px;text-align:center}
+.flow-room-audio-side{display:grid;gap:12px;min-width:0}
+.flow-room-audio-current{display:grid;gap:5px;min-width:0}
+.flow-room-audio-current>span{color:#8793a0;font:800 8px ui-monospace,monospace;letter-spacing:1px}
+.flow-room-audio-current strong{overflow:hidden;color:#e8edf3;font-size:13px;line-height:1.4;text-overflow:ellipsis}
+.flow-room-audio-current small{color:#8592a0;font-size:10px;line-height:1.55}
+.flow-room-audio-controls{display:flex;flex-wrap:wrap;gap:7px}
+.flow-room-audio-controls button{min-height:33px;padding:7px 10px;border:1px solid rgba(255,255,255,.11);border-radius:8px;background:rgba(255,255,255,.035);color:#d5dce5;font:800 8px ui-monospace,monospace;letter-spacing:.45px;cursor:pointer;transition:background .14s,border-color .14s}
+.flow-room-audio-controls button:hover{border-color:rgba(215,170,82,.45);background:rgba(215,170,82,.08)}
+.flow-room-audio-controls .flow-room-audio-primary{border-color:rgba(215,170,82,.35);background:rgba(215,170,82,.13);color:#f2c979}
+.flow-room-audio-controls .flow-room-audio-mute{border-color:rgba(131,185,239,.25);color:#b3d0ec}
+.flow-room-audio-footnote{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#748291;font:8px ui-monospace,monospace;letter-spacing:.45px}
+.flow-room-audio-footnote span:first-child{color:#b4c3d0}
+.flow-room-audio-channel-link{width:max-content;max-width:100%;color:#d7ad58;font:800 8px ui-monospace,monospace;letter-spacing:.65px;text-decoration:none}
+.flow-room-audio-channel-link:hover{text-decoration:underline}
+@media(max-width:860px){.flow-room-audio-body{grid-template-columns:1fr}.flow-room-audio-player-slot{width:100%;min-height:203px}.flow-room-audio-heading{align-items:flex-start;flex-direction:column}.flow-room-audio-footnote{align-items:flex-start;flex-direction:column;gap:4px}}
 
 </style>
 
