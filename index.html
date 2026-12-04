@@ -7136,7 +7136,7 @@ function startTimer(subject=flowSubject||'Physics',taskId=null,label=''){
  flowSubject=chosen;
  state.activeSession={id:uid(),date:state.selectedDate||todayKey(),subject:chosen,taskId:taskId||null,label:String(label||'').trim(),status:'running',startedAt:now,segmentStartedAt:now,elapsedSeconds:0,lastHeartbeatAt:now,lastClockWallAt:now};
  save();ensureTimerInterval();
- if(typeof flowRoomCurrent!=='undefined'&&flowRoomCurrent&&flowRoomViewMode==='shared'&&flowRoomChannel)flowRoomScreenStartShare().catch(error=>{flowRoomScreenSetStatus(error.message||'Screen sharing could not start.');flowRoomScreenRender()});
+ if(typeof flowRoomCurrent!=='undefined'&&flowRoomCurrent&&flowRoomViewMode==='shared'&&flowRoomChannel&&document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus')flowRoomScreenStartShare().catch(error=>{flowRoomScreenSetStatus(error.message||'Screen sharing could not start.');flowRoomScreenRender()});
  if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus')renderProMode('focus',true);
  return true;
 }
@@ -7149,7 +7149,7 @@ function pauseTimer(){
 function resumeTimer(){
  const session=state.activeSession;if(!session||session.status!=='paused')return false;
  session.status='running';session.segmentStartedAt=Date.now();session.resumedAt=Date.now();session.lastHeartbeatAt=session.segmentStartedAt;session.lastClockWallAt=session.segmentStartedAt;save();ensureTimerInterval();
- if(typeof flowRoomCurrent!=='undefined'&&flowRoomCurrent&&flowRoomViewMode==='shared'&&flowRoomChannel)flowRoomScreenStartShare().catch(error=>{flowRoomScreenSetStatus(error.message||'Screen sharing could not restart.');flowRoomScreenRender()});
+ if(typeof flowRoomCurrent!=='undefined'&&flowRoomCurrent&&flowRoomViewMode==='shared'&&flowRoomChannel&&document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus')flowRoomScreenStartShare().catch(error=>{flowRoomScreenSetStatus(error.message||'Screen sharing could not restart.');flowRoomScreenRender()});
  if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus')renderProMode('focus',true);
  return true;
 }
@@ -7855,8 +7855,8 @@ document.getElementById('flowLogDate').addEventListener('change',e=>{state.flowL
 const flowFocusButton=document.getElementById('flowFocusMode');flowFocusButton.addEventListener('click',()=>{const enabled=!document.body.classList.contains('flow-focus-mode');document.body.classList.toggle('flow-focus-mode',enabled);flowFocusButton.setAttribute('aria-pressed',String(enabled));flowFocusButton.textContent=enabled?'EXIT FOCUS VIEW':'FOCUS VIEW'});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('flow-focus-mode')){document.body.classList.remove('flow-focus-mode');flowFocusButton.setAttribute('aria-pressed','false');flowFocusButton.textContent='FOCUS VIEW'}});
 document.getElementById('timerToggle').addEventListener('click',()=>{if(state.activeSession)stopTimer();else startTimer(flowSubject,null,document.getElementById('sessionLabel').value.trim())});
 document.getElementById('timerPause').addEventListener('click',()=>{if(state.activeSession?.status==='paused')resumeTimer();else pauseTimer()});
-document.querySelectorAll('[data-flow-break]').forEach(b=>b.addEventListener('click',()=>startFlowBreak(Number(b.dataset.flowBreak))));
-document.getElementById('cancelFlowBreak').addEventListener('click',cancelFlowBreak);
+document.querySelectorAll('[data-flow-break]').forEach(b=>b.addEventListener('click',()=>{startFlowBreak(Number(b.dataset.flowBreak));if(typeof flowRoomScreenStream!=='undefined'&&flowRoomScreenStream)flowRoomScreenStopShare('Break started. Screen sharing has stopped.').catch(()=>{})}));
+document.getElementById('cancelFlowBreak').addEventListener('click',()=>{cancelFlowBreak();if(state.activeSession?.status==='running'&&flowRoomCurrent&&flowRoomViewMode==='shared'&&document.getElementById('page-merged')?.classList.contains('active'))flowRoomScreenStartShare().catch(error=>flowRoomScreenSetStatus(error.message||'Screen share did not restart.'))});
 if(typeof accountabilityTick==='function'){accountabilityInterval=setInterval(accountabilityTick,15000);accountabilityTick();}
 document.getElementById('manualTimeForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),m=Number(f.get('minutes'));if(!m||m<1)return;const logDate=String(f.get('date')||state.flowLogDate||todayKey());state.flowLogDate=logDate;state.logs.push({id:uid(),date:logDate,subject:f.get('subject'),label:String(f.get('note')||'Manual study block').trim(),seconds:m*60,startedAt:Date.now(),manual:true});save();e.target.reset();renderFlow();renderToday();toast('Manual time added.')});document.getElementById('goalHours').addEventListener('change',e=>{state.goalHours=Math.max(1,Math.min(16,Number(e.target.value)||7.5));state.preferences.dailyGoalHours=state.goalHours;save();renderFlow();renderToday();if(typeof renderSettings==='function')renderSettings()});
 // Syllabus search
@@ -8700,6 +8700,7 @@ function flowRoomScreenMakePeer(ownerId,peerId){
  }else{
   pc.ontrack=event=>{
    const stream=event.streams?.[0]||new MediaStream([event.track]);flowRoomScreenRemoteStreams.set(ownerId,stream);flowRoomScreenAttachVideos();
+   event.track.addEventListener('ended',()=>{flowRoomScreenPeerClose(ownerId,cloudUser.id);flowRoomScreenRender()},{once:true});
    flowRoomScreenSetStatus('Receiving '+flowRoomMessageName(ownerId)+'’s shared screen.');
   };
  }
@@ -9294,7 +9295,7 @@ if(proContent){
   }
   const pageButton=e.target.closest('[data-pro-view]');if(pageButton){renderProMode(pageButton.dataset.proView);return}
   const subject=e.target.closest('[data-pro-subject]');if(subject){flowSubject=subject.dataset.proSubject;renderProMode('focus');return}
-  const breakButton=e.target.closest('[data-pro-break]');if(breakButton){startFlowBreak(Number(breakButton.dataset.proBreak));renderProMode('focus');return}
+  const breakButton=e.target.closest('[data-pro-break]');if(breakButton){startFlowBreak(Number(breakButton.dataset.proBreak));if(typeof flowRoomScreenStream!=='undefined'&&flowRoomScreenStream)flowRoomScreenStopShare('Break started. Screen sharing has stopped.').catch(()=>{});renderProMode('focus');return}
   const button=e.target.closest('[data-pro-action]');if(!button)return;const action=button.dataset.proAction;
   if(action==='complete-task'){const task=state.tasks.find(t=>String(t.id)===String(button.dataset.taskId));if(task){task.done=!task.done;save();renderProMode(proView,true)}return}
   if(action==='start-task'){const task=state.tasks.find(t=>String(t.id)===String(button.dataset.taskId));if(task){startTimer(task.subject,task.id,task.title);renderProMode('focus')}return}
@@ -9305,7 +9306,7 @@ if(proContent){
   if(action==='pause-focus'){pauseTimer();renderProMode('focus');return}
   if(action==='resume-focus'){resumeTimer();renderProMode('focus');return}
   if(action==='stop-focus'){stopTimer();renderProMode('focus');return}
-  if(action==='cancel-break'){cancelFlowBreak();renderProMode('focus');return}
+  if(action==='cancel-break'){cancelFlowBreak();if(state.activeSession?.status==='running'&&flowRoomCurrent&&flowRoomViewMode==='shared'&&document.getElementById('page-merged')?.classList.contains('active'))flowRoomScreenStartShare().catch(error=>flowRoomScreenSetStatus(error.message||'Screen share did not restart.'));renderProMode('focus');return}
   if(action==='planner-preview'){proBuildPlannerPreview();return}
   if(action==='planner-apply'){proApplyPlannerPreview();return}
   if(action==='planner-clear'){proPlanDraft=null;renderProMode('planner');return}
@@ -9360,7 +9361,7 @@ if(proContent){
    if(action==='my-resume'){resumeTimer();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
    if(action==='my-stop'){stopTimer();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
    if(action==='my-break'){startFlowBreak(Number(button.dataset.minutes)||5);if(flowRoomScreenStream)flowRoomScreenStopShare('Break started. Screen sharing has stopped.').catch(()=>{});renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
-   if(action==='my-cancel-break'){cancelFlowBreak();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
+   if(action==='my-cancel-break'){cancelFlowBreak();if(state.activeSession?.status==='running')flowRoomScreenStartShare().catch(error=>flowRoomScreenSetStatus(error.message||'Screen share did not restart.'));renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
    if(action==='leave-room'){await flowRoomLeaveOrClose(false);return}
    if(action==='close-room'){await flowRoomLeaveOrClose(true);return}
   }catch(error){flowRoomStatus=error.message||'The room action could not be completed.';flowRoomRenderIfVisible(true)}
