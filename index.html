@@ -8651,7 +8651,10 @@ function flowRoomScreenAttachVideos(){
  });
 }
 function flowRoomScreenRender(){
- if(proView==='focus'&&flowRoomViewMode==='shared'&&document.getElementById('page-merged')?.classList.contains('active'))flowRoomRenderIfVisible(true);
+ if(proView!=='focus'||flowRoomViewMode!=='shared'||!document.getElementById('page-merged')?.classList.contains('active'))return;
+ const panel=document.getElementById('flowRoomScreenSharePanel');
+ if(panel){panel.outerHTML=flowRoomScreenMarkup();flowRoomScreenAttachVideos();return;}
+ flowRoomRenderIfVisible(true);
 }
 function flowRoomScreenMarkup(){
  const active=flowRoomScreenSharers.filter(x=>x?.user_id),mine=active.some(x=>x.user_id===cloudUser?.id);
@@ -8664,7 +8667,7 @@ function flowRoomScreenMarkup(){
  if(mine)action='<button type="button" class="flow-room-screen-primary" data-flow-room-action="stop-screen-share">STOP SHARING</button>';
  else if(running)action='<button type="button" class="flow-room-screen-primary" data-flow-room-action="share-screen" '+(count>=2||flowRoomScreenBusy?'disabled':'')+'>'+(flowRoomScreenBusy?'OPENING SCREEN PICKER…':count>=2?'2 SHARES IN USE':'SHARE MY SCREEN ↗')+'</button>';
  else action='<span class="flow-room-screen-locked">START FLOW TO SHARE</span>';
- return '<section class="flow-room-screen-share-panel"><div class="flow-room-screen-heading"><div><span class="flow-room-screen-eyebrow">LIVE DESKTOP WINDOWS</span><strong>Study screens</strong><small>Up to two people can share their entire screen at once. Video only; no system audio.</small></div><div class="flow-room-screen-heading-actions"><span class="flow-room-screen-count">'+count+' / 2 SHARING</span>'+action+'</div></div>'+(cards?'<div class="flow-room-screen-grid">'+cards+'</div>':'<div class="flow-room-screen-empty"><span class="flow-room-screen-empty-icon">▣</span><div><strong>No screens shared yet</strong><small>Start Flow to share automatically, or use SHARE MY SCREEN while your timer is running. Choose “Entire Screen” in the browser picker.</small></div></div>')+'<div class="flow-room-screen-status" id="flowRoomScreenStatus">'+escapeHtml(flowRoomScreenStatus)+'</div></section>';
+ return '<section id="flowRoomScreenSharePanel" class="flow-room-screen-share-panel"><div class="flow-room-screen-heading"><div><span class="flow-room-screen-eyebrow">LIVE DESKTOP WINDOWS</span><strong>Study screens</strong><small>Up to two people can share their entire screen at once. Video only; no system audio.</small></div><div class="flow-room-screen-heading-actions"><span class="flow-room-screen-count">'+count+' / 2 SHARING</span>'+action+'</div></div>'+(cards?'<div class="flow-room-screen-grid">'+cards+'</div>':'<div class="flow-room-screen-empty"><span class="flow-room-screen-empty-icon">▣</span><div><strong>No screens shared yet</strong><small>Start Flow to share automatically, or use SHARE MY SCREEN while your timer is running. Choose “Entire Screen” in the browser picker.</small></div></div>')+'<div class="flow-room-screen-status" id="flowRoomScreenStatus">'+escapeHtml(flowRoomScreenStatus)+'</div></section>';
 }
 function flowRoomScreenSetStatus(message){
  flowRoomScreenStatus=String(message||'');const el=document.getElementById('flowRoomScreenStatus');if(el)el.textContent=flowRoomScreenStatus;
@@ -8694,11 +8697,19 @@ function flowRoomScreenMakePeer(ownerId,peerId){
  const key=flowRoomScreenPeerKey(ownerId,peerId);let pc=flowRoomScreenPeers.get(key);if(pc)return pc;
  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});flowRoomScreenPeers.set(key,pc);
  pc.onicecandidate=event=>{if(event.candidate)flowRoomScreenSignal(ownerId===cloudUser?.id?peerId:ownerId,ownerId,'ice',{candidate:event.candidate.toJSON()}).catch(()=>{})};
- pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))flowRoomScreenPeerClose(ownerId,peerId)};
+ pc.onconnectionstatechange=()=>{
+  if(pc.connectionState==='connected')flowRoomScreenSetStatus('Receiving '+flowRoomMessageName(ownerId)+'’s shared screen.');
+  else if(pc.connectionState==='disconnected')flowRoomScreenSetStatus('Screen connection interrupted. Trying to recover…');
+  else if(pc.connectionState==='failed'){
+   flowRoomScreenSetStatus('Screen connection failed. This network may require a TURN relay.');
+   flowRoomScreenPeerClose(ownerId,peerId);
+   flowRoomScreenAttachVideos();
+  }
+ };
  if(ownerId===cloudUser?.id&&flowRoomScreenStream){
   flowRoomScreenStream.getTracks().forEach(track=>{
    const sender=pc.addTrack(track,flowRoomScreenStream);
-   try{const params=sender.getParameters();params.encodings=params.encodings||[{}];params.encodings[0].maxBitrate=700000;sender.setParameters(params).catch(()=>{})}catch(e){}
+   try{const params=sender.getParameters();params.encodings=params.encodings||[{}];params.encodings[0].maxBitrate=420000;params.degradationPreference='maintain-framerate';sender.setParameters(params).catch(()=>{})}catch(e){}
   });
  }else{
   pc.ontrack=event=>{
@@ -8709,22 +8720,48 @@ function flowRoomScreenMakePeer(ownerId,peerId){
  }
  return pc;
 }
+async function flowRoomScreenConnectViewer(viewerId){
+ if(!flowRoomScreenStream||!flowRoomCurrent||!cloudUser?.id||!viewerId||viewerId===cloudUser.id)return;
+ const member=flowRoomMembers.some(m=>m.user_id===viewerId);
+ if(!member)return;
+ const key=flowRoomScreenPeerKey(cloudUser.id,viewerId);
+ let existing=flowRoomScreenPeers.get(key);
+ if(existing&&['failed','closed'].includes(existing.connectionState)){flowRoomScreenPeerClose(cloudUser.id,viewerId);existing=null;}
+ if(existing)return;
+ const pc=flowRoomScreenMakePeer(cloudUser.id,viewerId);
+ try{
+  const offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await flowRoomScreenSignal(viewerId,cloudUser.id,'offer',{description:pc.localDescription.toJSON()});
+ }catch(error){
+  console.warn('Could not start a screen-share connection',error);
+  flowRoomScreenPeerClose(cloudUser.id,viewerId);
+  flowRoomScreenSetStatus('Could not connect to '+flowRoomMessageName(viewerId)+'. Retrying when they reconnect…');
+ }
+}
 async function flowRoomScreenConnectViewers(){
  if(!flowRoomScreenStream||!flowRoomCurrent||!cloudUser?.id)return;
  const viewers=flowRoomOnline().filter(p=>p.user_id&&p.user_id!==cloudUser.id);
- for(const viewer of viewers){
-  const key=flowRoomScreenPeerKey(cloudUser.id,viewer.user_id);if(flowRoomScreenPeers.has(key))continue;
-  try{const pc=flowRoomScreenMakePeer(cloudUser.id,viewer.user_id),offer=await pc.createOffer();await pc.setLocalDescription(offer);await flowRoomScreenSignal(viewer.user_id,cloudUser.id,'offer',{description:pc.localDescription.toJSON()})}
-  catch(error){console.warn('Could not start a screen-share connection',error);flowRoomScreenPeerClose(cloudUser.id,viewer.user_id)}
- }
+ for(const viewer of viewers)await flowRoomScreenConnectViewer(viewer.user_id);
 }
 async function flowRoomScreenHandleSignal(message){
  if(!message||message.roomId!==flowRoomCurrent?.id||message.to!==cloudUser?.id||!message.from||message.from===cloudUser.id)return;
  const ownerId=String(message.ownerId||''),from=String(message.from),kind=message.kind;
- if(!ownerId||!flowRoomMembers.some(m=>m.user_id===from))return;
+ if(!ownerId)return;
+ if(!flowRoomMembers.some(m=>m.user_id===from)){
+  try{await flowRoomLoadMembers()}catch(error){console.warn('Could not refresh room members before screen signalling',error)}
+  if(!flowRoomMembers.some(m=>m.user_id===from))return;
+ }
  if(kind==='offer'){
-  if(ownerId!==from||!flowRoomScreenSharers.some(s=>s.user_id===ownerId))return;
-  const pc=flowRoomScreenMakePeer(ownerId,cloudUser.id);await pc.setRemoteDescription(message.description);
+  if(ownerId!==from)return;
+  if(!flowRoomScreenSharers.some(s=>s.user_id===ownerId)){
+   try{await flowRoomScreenRefreshShares(false)}catch(error){console.warn('Could not refresh active screen shares',error)}
+   if(!flowRoomScreenSharers.some(s=>s.user_id===ownerId))return;
+  }
+  let pc=flowRoomScreenPeers.get(flowRoomScreenPeerKey(ownerId,cloudUser.id));
+  if(pc&&pc.signalingState!=='stable')flowRoomScreenPeerClose(ownerId,cloudUser.id);
+  pc=flowRoomScreenMakePeer(ownerId,cloudUser.id);
+  await pc.setRemoteDescription(message.description);
   await flowRoomScreenFlushIce(flowRoomScreenPeerKey(ownerId,cloudUser.id),pc);
   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
   await flowRoomScreenSignal(from,ownerId,'answer',{description:pc.localDescription.toJSON()});return;
@@ -8745,7 +8782,7 @@ async function flowRoomScreenStartShare(){
  if(flowRoomScreenSharers.filter(x=>x.user_id!==cloudUser.id).length>=2)throw new Error('Two other people are already sharing in this room. Wait until a screen is free.');
  if(!navigator.mediaDevices?.getDisplayMedia)throw new Error('This browser does not support screen sharing. Open the room in Brave or Chrome.');
  // getDisplayMedia must be called before awaited network work to preserve the browser's user gesture.
- const capturePromise=navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1600},height:{ideal:900},frameRate:{ideal:15,max:15}},audio:false,preferCurrentTab:false,selfBrowserSurface:'exclude',monitorTypeSurfaces:'include',systemAudio:'exclude'});
+ const capturePromise=navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1280,max:1280},height:{ideal:720,max:720},frameRate:{ideal:12,max:15},resizeMode:'crop-and-scale'},audio:false,preferCurrentTab:false,selfBrowserSurface:'exclude',monitorTypeSurfaces:'include',systemAudio:'exclude'});
  flowRoomScreenBusy=true;flowRoomScreenSetStatus('Choose “Entire Screen” in the browser picker.');flowRoomScreenRender();let stream=null,claimed=false;
  try{
   stream=await capturePromise;
@@ -8784,6 +8821,11 @@ async function flowRoomScreenHandleControl(message){
   await flowRoomScreenRefreshShares(false);flowRoomScreenSetStatus(flowRoomMessageName(message.userId)+' stopped sharing.');flowRoomScreenRender();
  }else if(message.action==='started'){
   await flowRoomScreenRefreshShares(false);flowRoomScreenRender();if(flowRoomScreenStream)await flowRoomScreenConnectViewers();
+ }else if(message.action==='viewer-online'&&message.from&&flowRoomScreenStream){
+  if(!flowRoomMembers.some(m=>m.user_id===message.from)){
+   try{await flowRoomLoadMembers()}catch(error){console.warn('Could not refresh room members for a new screen viewer',error)}
+  }
+  await flowRoomScreenConnectViewer(message.from);
  }
 }
 function flowRoomMyTimerMarkup(){
