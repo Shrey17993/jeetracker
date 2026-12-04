@@ -8968,7 +8968,7 @@ function proRenderFullscreenCalendar(cursor){
    const isDaily=!!t.dailyPyq,isExam=!!t.isTest,subject=String(t.subject||'STUDY');
    const title=isDaily?'Daily PYQ · '+subject:String(t.title||(isExam?'Exam':'Study task'));
    const detail=isDaily?Math.max(0,Number(t.pyqSolved)||0)+' / '+Math.max(0,Number(t.pyqTarget)||0)+' PYQs':(isExam?String(t.testType||'EXAM')+' · EXAM':subject+' · '+Math.max(5,Number(t.minutes)||60)+' MIN');
-   const dragAttrs=isDaily?'':'draggable="true" data-pro-calendar-drag-task="'+escapeHtml(t.id)+'"';
+   const dragAttrs=isDaily?'':'draggable="true" data-pro-calendar-drag-task="'+escapeHtml(t.id)+'" data-pro-calendar-task-menu="'+escapeHtml(t.id)+'"';
    return '<button type="button" class="pro-fcalendar-task '+(t.done?'is-done ':'')+(isExam?'is-exam ':'')+(isDaily?'is-daily ':'')+'" '+dragAttrs+' title="'+(isDaily?'Daily PYQ tracker item':'Drag to move · '+escapeHtml(title))+'" aria-label="'+escapeHtml(title)+' · '+escapeHtml(detail)+'"><span class="pro-fcalendar-grip" aria-hidden="true">⠿</span><span class="pro-fcalendar-task-copy"><strong>'+escapeHtml(title)+'</strong><small>'+escapeHtml(detail)+'</small></span><span class="pro-fcalendar-task-status" aria-hidden="true">'+(t.done?'✓':'')+'</span></button>';
   }).join('');
   return '<section class="pro-fcalendar-day '+(isToday?'is-today ':'')+(isSelected?'is-selected ':'')+(other?'is-other-month ':'')+'" data-pro-calendar-drop-date="'+date+'"><div class="pro-fcalendar-day-head"><button type="button" data-pro-calendar-day-select="'+date+'" aria-label="Select '+escapeHtml(fmtDate(date,{month:'long',day:'numeric',year:'numeric'}))+'"><span>'+d.getDate()+'</span>'+(isToday?'<small>TODAY</small>':'')+'</button><span class="pro-fcalendar-day-count">'+(dayTasks.length?dayTasks.length+' '+(dayTasks.length===1?'ITEM':'ITEMS'):'')+'</span></div><div class="pro-fcalendar-day-tasks">'+(chips||'<span class="pro-fcalendar-drop-hint">Drop tasks here</span>')+'</div></section>';
@@ -9172,10 +9172,65 @@ function proUpdateHeaderStatus(){
  if(pill.dataset.statusLabel===label)return;
  pill.dataset.statusLabel=label;pill.classList.toggle('is-active',active);pill.innerHTML='<i></i> '+escapeHtml(label);
 }
+
+let editingTaskId=null;
+function closeDialog(dialogId){
+ const dialog=document.getElementById(dialogId);
+ if(dialog&&dialog.open)dialog.close();
+}
+function openTaskEditor(taskId){
+ const task=(state.tasks||[]).find(item=>String(item.id)===String(taskId));
+ if(!task||task.dailyPyq)return false;
+ editingTaskId=task.id;
+ const values={
+  editTaskTitle:task.title||'',
+  editTaskDate:task.date||todayKey(),
+  editTaskMinutes:Math.max(5,Math.min(600,Number(task.minutes)||60)),
+  editTaskSubject:task.subject||'Physics',
+  editTaskKind:task.kind||'Plain task',
+  editTaskPriority:task.priority||'normal',
+  editTaskStatus:task.done?'true':'false',
+  editTaskNotes:task.notes||''
+ };
+ Object.entries(values).forEach(([id,value])=>{const field=document.getElementById(id);if(field)field.value=String(value)});
+ const dialog=document.getElementById('taskEditorDialog');
+ if(dialog&&!dialog.open)dialog.showModal();
+ document.getElementById('editTaskTitle')?.focus();
+ return true;
+}
+let proCalendarContextTaskId=null;
+function hideProCalendarContextMenu(){
+ document.getElementById('proCalendarContextMenu')?.remove();
+ proCalendarContextTaskId=null;
+}
+function showProCalendarContextMenu(taskId,x,y){
+ hideProCalendarContextMenu();
+ const task=(state.tasks||[]).find(item=>String(item.id)===String(taskId));
+ if(!task||task.dailyPyq)return;
+ proCalendarContextTaskId=String(task.id);
+ const menu=document.createElement('div');
+ menu.id='proCalendarContextMenu';
+ menu.className='pro-calendar-context-menu';
+ menu.setAttribute('role','menu');
+ menu.style.left=Math.max(8,Math.min(x,window.innerWidth-174))+'px';
+ menu.style.top=Math.max(8,Math.min(y,window.innerHeight-104))+'px';
+ menu.innerHTML='<div class="pro-calendar-context-title">TASK ACTIONS</div><button type="button" role="menuitem" data-pro-calendar-context-action="edit"><span>✎</span> Edit task</button><button type="button" role="menuitem" class="is-danger" data-pro-calendar-context-action="delete"><span>×</span> Delete task</button>';
+ document.getElementById('proCalendarFullscreen')?.appendChild(menu);
+}
+
 const proContent=document.getElementById('proContent');
 
 if(proContent){
+ proContent.addEventListener('contextmenu',e=>{
+  if(!proCalendarFullscreenOpen||!e.target.closest('#proCalendarFullscreen'))return;
+  const chip=e.target.closest('[data-pro-calendar-task-menu]');
+  if(!chip)return;
+  e.preventDefault();showProCalendarContextMenu(chip.dataset.proCalendarTaskMenu,e.clientX,e.clientY);
+ });
  proContent.addEventListener('click',e=>{
+  const contextAction=e.target.closest('[data-pro-calendar-context-action]');
+  if(contextAction){const id=proCalendarContextTaskId,action=contextAction.dataset.proCalendarContextAction;hideProCalendarContextMenu();if(action==='edit')openTaskEditor(id);else if(action==='delete')proDeleteCalendarItem(id);return}
+  if(!e.target.closest('#proCalendarContextMenu'))hideProCalendarContextMenu();
   const full=e.target.closest('[data-pro-calendar-fullscreen]');
   if(full){proCalendarFullscreenOpen=full.dataset.proCalendarFullscreen==='open';renderProMode('calendar',true);return}
   const shift=e.target.closest('[data-pro-calendar-month-shift]');
@@ -9212,7 +9267,9 @@ if(proContent){
  });
  proContent.addEventListener('dragend',()=>proContent.querySelectorAll('.is-dragging,.is-drop-target').forEach(el=>el.classList.remove('is-dragging','is-drop-target')));
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&proCalendarFullscreenOpen){proCalendarFullscreenOpen=false;renderProMode('calendar',true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('proCalendarContextMenu')){hideProCalendarContextMenu();e.stopPropagation();return}if(e.key==='Escape'&&proCalendarFullscreenOpen){proCalendarFullscreenOpen=false;renderProMode('calendar',true)}});
+document.addEventListener('click',e=>{if(proCalendarContextTaskId&&!e.target.closest('#proCalendarContextMenu')&&!e.target.closest('[data-pro-calendar-task-menu]'))hideProCalendarContextMenu()});
+document.addEventListener('submit',e=>{if(e.target?.id==='taskEditorForm'&&proCalendarFullscreenOpen){setTimeout(()=>{if(proCalendarFullscreenOpen)renderProMode('calendar',true)},0)}});
 
 if(proContent){
  proContent.addEventListener('submit',e=>{
@@ -9794,6 +9851,15 @@ body *,body *::before,body *::after{
 .pro-fcalendar-footer-hint{margin-left:auto;color:#647180;letter-spacing:0}
 @media(max-width:900px){.pro-fcalendar-header{align-items:flex-start;flex-direction:column}.pro-fcalendar-controls{width:100%;flex-wrap:wrap}.pro-fcalendar-day{min-height:120px;padding:6px}.pro-fcalendar-task{padding:5px 4px}.pro-fcalendar-task-copy strong{font-size:9px}.pro-fcalendar-footer-hint{display:none}}
 @media(max-width:620px){.pro-calendar-fullscreen{padding:10px!important}.pro-fcalendar-scroll{overflow:auto}.pro-fcalendar-weekdays,.pro-fcalendar-grid{min-width:850px}.pro-fcalendar-controls{gap:5px}.pro-fcalendar-title p{max-width:95vw}.pro-fcalendar-footer{gap:9px;flex-wrap:wrap}.pro-fcalendar-close span{display:none}}
+
+
+.pro-calendar-context-menu{position:fixed;z-index:10030;width:164px;padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:11px;background:rgba(18,22,29,.98);box-shadow:0 16px 44px rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#e9edf2}
+.pro-calendar-context-title{padding:6px 8px 7px;color:#84909d;font:800 8px ui-monospace,monospace;letter-spacing:1px}
+.pro-calendar-context-menu button{display:flex;align-items:center;gap:9px;width:100%;min-height:34px;padding:7px 9px;border:0;border-radius:7px;background:transparent;color:#e4e9ef;text-align:left;font:600 11px Inter,ui-sans-serif,system-ui,sans-serif;cursor:pointer}
+.pro-calendar-context-menu button:hover,.pro-calendar-context-menu button:focus-visible{outline:0;background:rgba(255,255,255,.08)}
+.pro-calendar-context-menu button span{width:15px;color:#e9b34d;text-align:center;font-size:14px}
+.pro-calendar-context-menu button.is-danger{color:#e9a69c}
+.pro-calendar-context-menu button.is-danger span{color:#e58f82}
 
 </style>
 
