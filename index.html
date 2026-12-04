@@ -6934,7 +6934,7 @@ function renderChallenge(){
 
 function renderAll(){ensureDayRollover(false);renderToday();renderRoadmap();renderCalendar();renderFlow();renderSyllabus();renderChallenge()}
 // Task creation and actions
-renderRevisionChapterOptions();
+if(typeof renderRevisionChapterOptions==='function')renderRevisionChapterOptions();
 const revisionSubjectControl=document.getElementById('revisionSubject');
 if(revisionSubjectControl)revisionSubjectControl.addEventListener('change',renderRevisionChapterOptions);
 document.querySelectorAll('[data-revision-filter]').forEach(b=>b.addEventListener('click',()=>{state.preferences.revisionFilter=b.dataset.revisionFilter;save();renderRevisions()}));
