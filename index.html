@@ -6539,6 +6539,71 @@ const roadmapTemplates=Object.fromEntries(Array.from({length:15},(_,i)=>['QFT-'+
 ]]));
 const roadmapOrder={main:['JEE-Main-MustDo'],QFT:Array.from({length:15},(_,i)=>'QFT-'+(i+1))};
 
+
+const challengeYears=['2019','2025','2021','2020'];
+const matrixBlocks=[{
+ title:'PHYSICS · JEE MAIN HISTORICAL WEIGHTAGE · HIGH TO LOW',
+ rows:[
+  {key:'current',name:'Current Electricity',aliases:['current electricity']},
+  {key:'thermal',name:'Thermal Properties & Heat Transfer',aliases:['thermal properties','heat transfer']},
+  {key:'kinematics',name:'Kinematics',aliases:['kinematics']},
+  {key:'ray-optics',name:'Ray Optics',aliases:['ray optics']},
+  {key:'thermodynamics',name:'Thermodynamics & KTG',aliases:['thermodynamics','ktg']},
+  {key:'modern',name:'Modern Physics',aliases:['modern physics','dual nature','atomic physics','nuclear physics']},
+  {key:'units',name:'Units, Dimensions, Errors & Vectors',aliases:['units dimensions errors vectors']},
+  {key:'rotation',name:'Rotational Motion',aliases:['rotational motion']},
+  {key:'capacitors',name:'Capacitors',aliases:['capacitors']},
+  {key:'work-energy',name:'Work, Energy & Circular Motion',aliases:['work energy power','work energy circular motion']},
+  {key:'semiconductors',name:'Semiconductors',aliases:['semiconductors']},
+  {key:'moving-charges',name:'Moving Charges, MEC & Magnetism',aliases:['moving charges','magnetism']},
+  {key:'gravitation',name:'Gravitation',aliases:['gravitation']},
+  {key:'laws',name:'Laws of Motion',aliases:['laws of motion']},
+  {key:'ac',name:'Alternating Current',aliases:['alternating current']},
+  {key:'shm',name:'Simple Harmonic Motion',aliases:['simple harmonic motion','oscillations']},
+  {key:'wave-optics',name:'Wave Optics',aliases:['wave optics']},
+  {key:'electrostatics',name:'Electrostatics',aliases:['electrostatics']},
+  {key:'emi',name:'Electromagnetic Induction',aliases:['electromagnetic induction']},
+  {key:'wave-motion',name:'Wave Motion',aliases:['wave motion','waves']},
+  {key:'fluid',name:'Fluid Mechanics',aliases:['fluid mechanics']},
+  {key:'em-waves',name:'Electromagnetic Waves',aliases:['electromagnetic waves']},
+  {key:'solids',name:'Properties of Solids',aliases:['properties of solids']},
+  {key:'com-collision',name:'Centre of Mass & Collision',aliases:['centre of mass collision','com collision']}
+ ]
+}];
+const allMatrixRows=matrixBlocks.flatMap(block=>block.rows);
+function matrixNorm(value){return String(value||'').toLowerCase().replace(/&/g,' and ').replace(/\band\b/g,' ').replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim()}
+function matrixChapter(pack,row){
+ const names=pack?.chapters||[],aliases=(row.aliases||[row.name]).map(matrixNorm);
+ return names.find(ch=>{
+  const name=matrixNorm(ch.name);
+  return aliases.some(alias=>name.includes(alias)||alias.includes(name));
+ })||null;
+}
+function matrixDoneKey(year,key){return 'matrix-'+year+'-'+key}
+let mustDo=[];
+function rebuildMustDoCounts(){
+ mustDo=allMatrixRows.map(row=>{
+  const counts=challengeYears.map(year=>{
+   const pack=questionBank?.packs?.[year],chapter=pack?matrixChapter(pack,row):null;
+   return chapter?{year,count:chapter.count}:null;
+  }).filter(Boolean);
+  return {id:row.key,name:row.name,count:counts.reduce((sum,item)=>sum+item.count,0),detail:counts.map(item=>item.year+': '+item.count).join(' · ')};
+ });
+}
+function mustDoById(id){return mustDo.find(item=>item.id===id)||null}
+const physicsChallengeWeightage={
+ current:6.6,thermal:6.2,kinematics:5.9,'ray-optics':5.5,thermodynamics:7.9,
+ modern:9.1,units:5.4,rotation:4.9,capacitors:4.9,'work-energy':4.2,
+ semiconductors:4.1,'moving-charges':5.2,gravitation:3.8,laws:3.8,ac:3.5,
+ shm:3.4,'wave-optics':3.2,electrostatics:3.1,emi:2.7,'wave-motion':2.3,
+ fluid:2.0,'em-waves':2.4,solids:2.0,'com-collision':2.0
+};
+function physicsChallengeShare(row){
+ return physicsChallengeWeightage[typeof row==='string'?row:row?.key]||0;
+}
+allMatrixRows.sort((a,b)=>physicsChallengeShare(b)-physicsChallengeShare(a));
+matrixBlocks.splice(0,matrixBlocks.length,{title:'PHYSICS · JEE MAIN HISTORICAL WEIGHTAGE · HIGH TO LOW',rows:allMatrixRows});
+
 function roadmapTotals(keys){
  let total=0,done=0;
  keys.forEach(key=>(state.roadmap[key]||[]).forEach(item=>{total++;if(item.done)done++}));
