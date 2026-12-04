@@ -7017,7 +7017,7 @@ document.getElementById('flowLogEditorForm').addEventListener('submit',e=>{e.pre
 document.getElementById('deleteLogFromEditor').addEventListener('click',()=>{if(editingLogId)deleteLogWithUndo(editingLogId)});
 
 // Personalisation and data portability.
-document.getElementById('saveSettings').addEventListener('click',saveSettingsFromForm);
+if(typeof saveSettingsFromForm==='function')document.getElementById('saveSettings').addEventListener('click',saveSettingsFromForm);
 document.getElementById('resetPreferences').addEventListener('click',resetPreferencesOnly);
 document.getElementById('exportBackup').addEventListener('click',exportBackup);
 document.getElementById('importBackupButton').addEventListener('click',()=>document.getElementById('importBackupFile').click());
