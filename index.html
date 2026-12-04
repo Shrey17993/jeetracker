@@ -1852,6 +1852,27 @@ body.compact-mode .panel{padding:16px}
   padding-right:var(--layout-gutter) !important;
   box-sizing:border-box !important;
 }
+
+/* Scroll-aware warm header treatment */
+.topbar{
+  background:
+    radial-gradient(720px 170px at 8% 0%,rgba(255,139,69,.17),transparent 72%),
+    linear-gradient(180deg,rgba(255,139,69,.09),rgba(30,22,17,.83)) !important;
+  border-bottom:1px solid rgba(255,176,111,.15) !important;
+  box-shadow:0 8px 30px rgba(0,0,0,.10) !important;
+  -webkit-backdrop-filter:blur(12px) saturate(135%) !important;
+  backdrop-filter:blur(12px) saturate(135%) !important;
+  transition:background .24s ease,border-color .24s ease,box-shadow .24s ease,backdrop-filter .24s ease;
+}
+.topbar.is-scrolled{
+  background:rgba(10,12,15,.95) !important;
+  border-bottom:1px solid rgba(255,255,255,.085) !important;
+  box-shadow:0 12px 34px rgba(0,0,0,.30) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(125%) !important;
+  backdrop-filter:blur(22px) saturate(125%) !important;
+}
+.topbar::after{display:none !important}
+@media(prefers-reduced-motion:reduce){.topbar{transition:none !important}}
 </style>
 
 <style id="experience-polish-v3">
@@ -5776,7 +5797,7 @@ header.topbar,
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 <div class="shell">
-<header class="topbar" style="background:#080a0d!important">
+<header class="topbar">
 <div class="topbar-top">
 <div class="brand"><span class="brand-mark">✦</span><span>JEE Tracker <small>2027 · MAIN + ADVANCED</small></span></div>
 <nav aria-label="Main navigation" class="nav">
@@ -8710,5 +8731,15 @@ setInterval(()=>{
 })();
 </script>
 
+
+<script id="scroll-aware-header">
+(()=> {
+  const header=document.querySelector('.topbar');
+  if(!header) return;
+  const syncHeaderState=()=>header.classList.toggle('is-scrolled',window.scrollY>28);
+  syncHeaderState();
+  window.addEventListener('scroll',syncHeaderState,{passive:true});
+})();
+</script>
 </body>
 </html>
