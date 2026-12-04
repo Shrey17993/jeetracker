@@ -5307,6 +5307,15 @@ main,#mainContent,.page,.page.active,
  .pro-roadmap-add .pro-button-secondary{width:100%}
 }
 
+/* Roadmap → Today action */
+.roadmap-item-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;flex:none}
+.roadmap-add-today,.pro-roadmap-add-today{min-height:29px;padding:5px 8px;border:1px solid rgba(147,207,173,.25);border-radius:7px;background:rgba(147,207,173,.055);color:#a9d8bb;font:800 8px/1.2 ui-monospace,monospace;letter-spacing:.45px;white-space:nowrap;cursor:pointer}
+.roadmap-add-today:hover,.pro-roadmap-add-today:hover{border-color:rgba(147,207,173,.48);background:rgba(147,207,173,.12);color:#c4f0d1}
+.roadmap-add-today:disabled,.pro-roadmap-add-today:disabled{border-color:rgba(147,207,173,.14);background:rgba(147,207,173,.035);color:#91bd9f;opacity:.75;cursor:default}
+#mergedClassicPages .pro-roadmap-item-actions{flex-wrap:wrap;max-width:100%}
+#mergedClassicPages .pro-roadmap-add-today{font-size:9px;min-height:32px;padding:7px 9px}
+@media(max-width:480px){.roadmap-item-actions{justify-content:flex-start;grid-column:1/-1;padding-left:26px}.roadmap-add-today{min-height:30px}#mergedClassicPages .pro-roadmap-item-actions{padding-left:27px}}
+
 /* GODMODE — site-wide visual quality pass */
 #mergedClassicPages{
  --gm-radius:18px;
@@ -6968,6 +6977,32 @@ function roadmapTotals(keys){
  keys.forEach(key=>(state.roadmap[key]||[]).forEach(item=>{total++;if(item.done)done++}));
  return {total,done,pct:total?Math.round(done/total*100):0};
 }
+function roadmapItemAddedToday(key,id){
+ const today=todayKey();
+ return (state.tasks||[]).some(task=>task.date===today&&String(task.roadmapKey||'')===String(key)&&String(task.roadmapItemId||'')===String(id));
+}
+function roadmapItemTaskDetails(key,item){
+ const text=String(item&&item.text||'').trim(),id=String(item&&item.id||'');
+ const idSubject=id.match(/-chapter-(physics|chemistry|maths)-/i);
+ const textSubject=text.match(/^(Physics|Chemistry|Maths)\s*[·:—-]/i);
+ const rawSubject=idSubject?idSubject[1]:(textSubject?textSubject[1]:'Exam');
+ const pyq=/MUST-DO\s+PYQS?/i.test(text),theory=/\bTHEORY\b/i.test(text);
+ let title=text;
+ if(pyq)title=text.replace(/\s+[—–-]\s+MUST-DO\s+PYQS?$/i,' — Must-Do PYQs');
+ else if(theory)title=text.replace(/\s+[—–-]\s+THEORY$/i,' — Theory');
+ return {subject:rawSubject.charAt(0).toUpperCase()+rawSubject.slice(1).toLowerCase(),title:title,kind:pyq?'PYQs':theory?'Theory':String(key).startsWith('QFT-')?'Analysis':'Roadmap'};
+}
+function addRoadmapItemToToday(key,id,mode){
+ const item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));if(!item)return;
+ if(roadmapItemAddedToday(key,id)){toast('This roadmap item is already in today’s tasks.');return}
+ const details=roadmapItemTaskDetails(key,item),today=todayKey();
+ state.tasks.push({id:uid(),date:today,subject:details.subject,kind:details.kind,title:details.title,minutes:Math.max(5,Number(state.preferences&&state.preferences.defaultTaskMinutes)||60),priority:'normal',notes:'Added from Roadmap · '+key,done:false,roadmapKey:key,roadmapItemId:String(id)});
+ state.selectedDate=today;
+ save();
+ if(mode==='pro'){proRoadmapOpenKey=key;renderProMode('roadmap',true)}
+ else{renderRoadmap()}
+ toast('Added to today’s tasks.');
+}
 let adaptivePlannerDraft=null;
 function renderAdaptivePlanner(){
  const input=document.getElementById('adaptivePlannerCapacity');if(!input)return;const capacity=Math.max(1,Math.min(16,Number(state.preferences?.adaptivePlannerCapacity)||Number(state.goalHours)||7.5));if(document.activeElement!==input)input.value=capacity;
@@ -7010,7 +7045,7 @@ function renderRoadmap(){
   const items=state.roadmap[key]||[],done=items.filter(x=>x.done).length,p=items.length?Math.round(done/items.length*100):0;
   const firstOpen=openKeys.size?openKeys.has(key):(index===0);
   const label=key==='QCT-Chapters'?'QCT · CHAPTER TESTS':key.replace('-',' ');
-  const syllabusHtml=key.startsWith('QPT-')?'<div class="qpt-checklist-label">CHAPTER-WISE THEORY + MUST-DO PYQs</div>':'';return `<details class="roadmap-details" data-roadmap-key="${key}" ${firstOpen?'open':''}><summary><span class="roadmap-chevron">⌄</span><span class="roadmap-test-name">${label}</span><span class="roadmap-test-progress"><i><b style="width:${p}%"></b></i><small>${done} / ${items.length} DONE</small></span></summary><div class="roadmap-items">${syllabusHtml}${items.map(item=>`<div class="roadmap-item ${item.done?'done':''}"><label><input type="checkbox" data-roadmap-check="${key}|${item.id}" ${item.done?'checked':''}><span class="roadmap-tick"></span><span class="roadmap-item-text">${escapeHtml(item.text)}</span></label><div><button class="roadmap-edit" type="button" data-roadmap-edit="${key}|${item.id}" title="Edit checklist item">EDIT</button><button class="roadmap-delete" type="button" data-roadmap-delete="${key}|${item.id}" title="Remove checklist item" aria-label="Remove item">×</button></div></div>`).join('')||'<div class="roadmap-empty">No checklist items yet. Add your first item below.</div>'}<form class="roadmap-add-form" data-roadmap-form="${key}"><input class="field" name="item" maxlength="140" placeholder="Add a checklist item to ${label}…" required><button class="roadmap-add-btn" type="submit" aria-label="Add item">+</button></form></div></details>`;
+  const syllabusHtml=key.startsWith('QPT-')?'<div class="qpt-checklist-label">CHAPTER-WISE THEORY + MUST-DO PYQs</div>':'';return `<details class="roadmap-details" data-roadmap-key="${key}" ${firstOpen?'open':''}><summary><span class="roadmap-chevron">⌄</span><span class="roadmap-test-name">${label}</span><span class="roadmap-test-progress"><i><b style="width:${p}%"></b></i><small>${done} / ${items.length} DONE</small></span></summary><div class="roadmap-items">${syllabusHtml}${items.map(item=>`<div class="roadmap-item ${item.done?'done':''}"><label><input type="checkbox" data-roadmap-check="${key}|${item.id}" ${item.done?'checked':''}><span class="roadmap-tick"></span><span class="roadmap-item-text">${escapeHtml(item.text)}</span></label><div class="roadmap-item-actions"><button class="roadmap-add-today" type="button" data-roadmap-add-today="${key}|${item.id}" ${roadmapItemAddedToday(key,item.id)?'disabled aria-pressed="true"':'aria-pressed="false"'} title="Add this item to today’s tasks">${roadmapItemAddedToday(key,item.id)?'ADDED TODAY':'ADD TO TODAY'}</button><button class="roadmap-edit" type="button" data-roadmap-edit="${key}|${item.id}" title="Edit checklist item">EDIT</button><button class="roadmap-delete" type="button" data-roadmap-delete="${key}|${item.id}" title="Remove checklist item" aria-label="Remove item">×</button></div></div>`).join('')||'<div class="roadmap-empty">No checklist items yet. Add your first item below.</div>'}<form class="roadmap-add-form" data-roadmap-form="${key}"><input class="field" name="item" maxlength="140" placeholder="Add a checklist item to ${label}…" required><button class="roadmap-add-btn" type="submit" aria-label="Add item">+</button></form></div></details>`;
  }).join('');
  document.getElementById('qptRoadmap').innerHTML=renderList(roadmapOrder.QPT);
  document.getElementById('qctRoadmap').innerHTML=renderList(roadmapOrder.QCT);
@@ -7241,6 +7276,7 @@ document.body.addEventListener('click',e=>{
  if(b.dataset.calDate){state.selectedDate=b.dataset.calDate;save();renderCalendar();renderToday()}
  if(b.dataset.expandedCalDate){state.selectedDate=b.dataset.expandedCalDate;save();renderCalendar();renderToday();renderExpandedCalendar()}
  if(b.dataset.calendarFlowDate){state.flowLogDate=b.dataset.calendarFlowDate;page('flow');renderFlow()}
+ if(b.dataset.roadmapAddToday){const [key,id]=b.dataset.roadmapAddToday.split('|');addRoadmapItemToToday(key,id,'classic');return}
  if(b.dataset.roadmapDelete){const [key,id]=b.dataset.roadmapDelete.split('|');deleteRoadmapWithUndo(key,id)}
  if(b.dataset.roadmapEdit){const [key,id]=b.dataset.roadmapEdit.split('|');openRoadmapEditor(key,id)}
  if(b.dataset.editLog)openLogEditor(b.dataset.editLog);
@@ -8321,7 +8357,7 @@ function proRenderRoadmap(){
   const body=group.keys.map((key,index)=>{
    const items=state.roadmap[key]||[],done=items.filter(x=>x.done).length,rate=items.length?Math.round(done/items.length*100):0,label=key==='QCT-Chapters'?'CHAPTER TEST CHECKLIST':key.replace('-',' · '),syllabus=qptSyllabi[key];
    const syllabusHtml=syllabus?'<div class="pro-roadmap-syllabus-note">CHAPTER-WISE CHECKLIST · THEORY + MUST-DO PYQs</div>':'';
-   return '<details class="pro-roadmap-block" data-pro-roadmap-block="'+escapeHtml(key)+'" '+(proRoadmapOpenKey===key||(!proRoadmapOpenKey&&group.number==='01'&&index===0)?'open':'')+'><summary><span class="pro-roadmap-chevron">⌄</span><span class="pro-roadmap-block-copy"><strong>'+escapeHtml(label)+'</strong><small>'+items.length+' CHECKS · '+done+' COMPLETE</small></span><span class="pro-roadmap-block-progress"><i><b style="width:'+rate+'%"></b></i><em>'+rate+'%</em></span></summary><div class="pro-roadmap-block-body">'+syllabusHtml+'<div class="pro-roadmap-checklist">'+items.map(item=>'<div class="pro-roadmap-item '+(item.done?'is-done':'')+'"><label><input type="checkbox" data-pro-roadmap-check="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'" '+(item.done?'checked':'')+'/><span class="pro-roadmap-tick"></span><span class="pro-roadmap-item-copy">'+escapeHtml(item.text)+'</span></label><span class="pro-roadmap-item-actions"><button type="button" data-pro-roadmap-edit="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'">EDIT</button><button type="button" data-pro-roadmap-delete="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'">×</button></span></div>').join('')+'</div><form class="pro-roadmap-add" data-pro-roadmap-add="'+escapeHtml(key)+'"><input class="pro-input" name="item" maxlength="140" placeholder="Add a checklist item…" required/><button class="pro-button-secondary" type="submit">ADD ITEM +</button></form></div></details>';
+   return '<details class="pro-roadmap-block" data-pro-roadmap-block="'+escapeHtml(key)+'" '+(proRoadmapOpenKey===key||(!proRoadmapOpenKey&&group.number==='01'&&index===0)?'open':'')+'><summary><span class="pro-roadmap-chevron">⌄</span><span class="pro-roadmap-block-copy"><strong>'+escapeHtml(label)+'</strong><small>'+items.length+' CHECKS · '+done+' COMPLETE</small></span><span class="pro-roadmap-block-progress"><i><b style="width:'+rate+'%"></b></i><em>'+rate+'%</em></span></summary><div class="pro-roadmap-block-body">'+syllabusHtml+'<div class="pro-roadmap-checklist">'+items.map(item=>'<div class="pro-roadmap-item '+(item.done?'is-done':'')+'"><label><input type="checkbox" data-pro-roadmap-check="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'" '+(item.done?'checked':'')+'/><span class="pro-roadmap-tick"></span><span class="pro-roadmap-item-copy">'+escapeHtml(item.text)+'</span></label><span class="pro-roadmap-item-actions"><button type="button" class="pro-roadmap-add-today" data-pro-roadmap-add-today="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'" '+(roadmapItemAddedToday(key,item.id)?'disabled aria-pressed="true"':'aria-pressed="false"')+' title="Add this item to today’s tasks">'+(roadmapItemAddedToday(key,item.id)?'ADDED TODAY':'ADD TO TODAY')+'</button><button type="button" data-pro-roadmap-edit="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'">EDIT</button><button type="button" data-pro-roadmap-delete="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'">×</button></span></div>').join('')+'</div><form class="pro-roadmap-add" data-pro-roadmap-add="'+escapeHtml(key)+'"><input class="pro-input" name="item" maxlength="140" placeholder="Add a checklist item…" required/><button class="pro-button-secondary" type="submit">ADD ITEM +</button></form></div></details>';
   }).join('');
   return '<section class="pro-roadmap-group"><div class="pro-roadmap-group-head"><span>'+group.number+'</span><div><h2>'+group.title+'</h2><p>'+group.sub+'</p></div><strong>'+summary.done+'<small> / '+summary.total+'</small></strong></div>'+body+'</section>';
  }).join('')+'</div>';
@@ -8479,6 +8515,8 @@ if(proContent){
  proContent.addEventListener('click',e=>{
   const challengeButton=e.target.closest('.pro-challenge-workspace [data-challenge-year],.pro-challenge-workspace [data-challenge-pack],.pro-challenge-workspace [data-challenge-chapter],.pro-challenge-workspace [data-challenge-question],.pro-challenge-workspace [data-challenge-filter],.pro-challenge-workspace [data-open-pack-chapter],.pro-challenge-workspace [data-q-status],.pro-challenge-workspace [data-q-id],.pro-challenge-workspace [data-reveal-question],.pro-challenge-workspace [data-question-step],.pro-challenge-workspace [data-mustdo-chapter],.pro-challenge-workspace [data-challenge],.pro-challenge-workspace [data-mustdo],.pro-challenge-matrix [data-challenge-year],.pro-challenge-matrix [data-open-pack-chapter]');
   if(challengeButton){queueMicrotask(()=>{if(proView==='challenge'&&document.getElementById('page-merged')?.classList.contains('active'))renderProMode('challenge',true)});return}
+  const addRoadmapToday=e.target.closest('[data-pro-roadmap-add-today]');
+  if(addRoadmapToday){const [key,id]=addRoadmapToday.dataset.proRoadmapAddToday.split('|');addRoadmapItemToToday(key,id,'pro');return}
   const roadmapSummary=e.target.closest('.pro-roadmap-block > summary');
   if(roadmapSummary){const details=roadmapSummary.parentElement;queueMicrotask(()=>{proRoadmapOpenKey=details.open?(details.dataset.proRoadmapBlock||''):''});return}
   const roadmapAction=e.target.closest('[data-pro-roadmap-edit],[data-pro-roadmap-delete]');
