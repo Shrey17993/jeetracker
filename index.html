@@ -4891,6 +4891,8 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
  .flow-room-task-row{font-size:13px}
  .flow-room-chat-line p{font-size:13px}
 }
+
+.flow-room-break-lock{display:inline-flex;align-items:center;min-height:38px;padding:8px 10px;border:1px solid rgba(134,163,198,.22);border-radius:9px;background:rgba(93,126,172,.1);color:#c8daf2;font:800 9px ui-monospace,monospace;letter-spacing:.4px}
 </style></head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -7273,7 +7275,7 @@ function flowRoomMyTimerMarkup(){
   if(stopped)out+='<div class="flow-room-my-session-note"><span>LAST SESSION · SAVED</span><small>'+escapeHtml(flowRoomStoppedSnapshot?.label||subject+' focus session')+'</small></div>';
   out+='<div class="flow-room-my-fields"><select data-flow-room-my-subject aria-label="Your study subject"><option '+(subject==='Physics'?'selected':'')+'>Physics</option><option '+(subject==='Chemistry'?'selected':'')+'>Chemistry</option><option '+(subject==='Maths'?'selected':'')+'>Maths</option><option '+(subject==='Exam'?'selected':'')+'>Exam</option></select><input data-flow-room-my-label maxlength="60" placeholder="What are you working on?" value=""/></div><div class="flow-room-my-controls"><button type="button" class="primary" data-flow-room-action="my-start">'+(stopped?'START A NEW FLOW':'START MY FLOW')+'</button></div>';
  }else if(session){
-  out+='<div class="flow-room-my-session-note"><span>'+escapeHtml(subject.toUpperCase())+'</span><small>'+escapeHtml(session.label||'Personal focus session')+'</small></div><div class="flow-room-my-controls">'+(running?'<button type="button" class="primary" data-flow-room-action="my-pause">PAUSE MY TIMER</button>':'<button type="button" class="primary" data-flow-room-action="my-resume">RESUME MY TIMER</button>')+'<button type="button" class="secondary" data-flow-room-action="my-stop">STOP & SAVE</button></div>';
+  out+='<div class="flow-room-my-session-note"><span>'+escapeHtml(subject.toUpperCase())+'</span><small>'+escapeHtml(session.label||'Personal focus session')+'</small></div><div class="flow-room-my-controls">'+(breakActive?'<span class="flow-room-break-lock">SESSION PAUSED DURING BREAK</span>':running?'<button type="button" class="primary" data-flow-room-action="my-pause">PAUSE MY TIMER</button>':'<button type="button" class="primary" data-flow-room-action="my-resume">RESUME MY TIMER</button>')+'<button type="button" class="secondary" data-flow-room-action="my-stop">STOP & SAVE</button></div>';
  }
  if(breakActive)out+='<div class="flow-room-my-break-row"><span>YOUR BREAK REMAINING</span><strong id="flowRoomMyBreakClock">'+clock(Math.max(0,Math.ceil((state.breakTimer.endsAt-Date.now())/1000)))+'</strong></div><div class="flow-room-my-break-actions"><button type="button" data-flow-room-action="my-cancel-break">END BREAK</button></div>';
  else if(session)out+='<div class="flow-room-my-break-actions"><button type="button" data-flow-room-action="my-break" data-minutes="5">TAKE A 5 MIN BREAK</button><button type="button" data-flow-room-action="my-break" data-minutes="10">10 MIN BREAK</button></div>';
