@@ -1842,6 +1842,16 @@ body.compact-mode .panel{padding:16px}
     rgba(9,10,12,0) 100%
   );
 }
+
+/* Full-bleed sticky header: keep its background aligned to the viewport,
+   not clipped to the shell's horizontal content gutters. */
+.topbar{
+  width:calc(100% + 2 * var(--layout-gutter)) !important;
+  margin-left:calc(-1 * var(--layout-gutter)) !important;
+  padding-left:var(--layout-gutter) !important;
+  padding-right:var(--layout-gutter) !important;
+  box-sizing:border-box !important;
+}
 </style>
 
 <style id="experience-polish-v3">
