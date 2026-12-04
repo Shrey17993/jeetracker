@@ -4935,6 +4935,92 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 /* Remove any residual spacing reserved for the now-hidden page-intro banner. */
 #page-merged #mergedClassicPages .pro-content{padding-top:0}
 #page-merged #mergedClassicPages .pro-page-head{display:none!important;margin:0!important;padding:0!important;border:0!important}
+
+/* Full-width workspace + one continuous app-wide edge treatment */
+html,body{width:100%;min-width:320px}
+body{
+ background:
+  radial-gradient(ellipse 105% 125% at -8% 34%,rgba(207,145,83,.075),transparent 72%),
+  radial-gradient(ellipse 105% 125% at 108% 38%,rgba(111,157,188,.082),transparent 72%),
+  linear-gradient(112deg,#0a0b0d 0%,#0b0d10 38%,#0c0f12 68%,#0b0e11 100%)!important;
+}
+.shell{
+ max-width:none!important;
+ width:100%!important;
+ margin:0!important;
+ padding:0 clamp(10px,1.25vw,22px) 48px!important;
+ position:relative;
+ isolation:isolate;
+}
+#mainContent,main{
+ width:100%!important;
+ max-width:none!important;
+ margin:0!important;
+}
+#mainContent>.page{
+ width:100%!important;
+ max-width:none!important;
+}
+#page-merged{
+ width:100%!important;
+ max-width:none!important;
+ margin:0!important;
+ padding-left:0!important;
+ padding-right:0!important;
+ border:0!important;
+ border-radius:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+}
+#page-merged:before,#page-merged:after{content:none!important;display:none!important}
+#page-merged #mergedClassicPages.pro-app,
+#page-merged #mergedClassicPages .pro-main,
+#page-merged #mergedClassicPages .pro-content{
+ width:100%!important;
+ max-width:none!important;
+ margin-left:0!important;
+ margin-right:0!important;
+}
+#page-merged #mergedClassicPages .pro-content{padding-left:0!important;padding-right:0!important}
+/* A single soft perimeter around the entire application, never a two-tone split. */
+body:after{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:1000;
+ pointer-events:none;
+ padding:1px;
+ background:linear-gradient(118deg,
+  rgba(222,166,107,.25) 0%,
+  rgba(210,175,140,.19) 22%,
+  rgba(177,172,163,.14) 43%,
+  rgba(151,165,174,.13) 60%,
+  rgba(128,164,188,.18) 80%,
+  rgba(119,165,193,.24) 100%);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+ -webkit-mask-composite:xor;
+ mask-composite:exclude;
+ opacity:.72;
+}
+/* Let broad, low-opacity ambient light blend naturally behind every page. */
+.shell:before{
+ content:"";
+ position:absolute;
+ z-index:-1;
+ pointer-events:none;
+ inset:0;
+ background:
+  radial-gradient(ellipse 82% 74% at 0% 28%,rgba(203,143,81,.055),transparent 75%),
+  radial-gradient(ellipse 82% 74% at 100% 34%,rgba(111,158,190,.06),transparent 76%),
+  linear-gradient(105deg,rgba(210,158,101,.018),rgba(154,158,159,.008) 48%,rgba(116,158,184,.02));
+}
+/* The tracker header and every page body share the same full-width alignment. */
+.topbar{width:100%;max-width:none!important}
+@media(max-width:680px){
+ .shell{padding:0 10px 36px!important}
+ #page-merged #mergedClassicPages .pro-content{padding-bottom:30px!important}
+ body:after{padding:.75px;opacity:.6}
+}
 </style></head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
