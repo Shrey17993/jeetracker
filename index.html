@@ -6990,7 +6990,7 @@ function roadmapItemTaskDetails(key,item){
  let title=text;
  if(pyq)title=text.replace(/\s+[—–-]\s+MUST-DO\s+PYQS?$/i,' — Must-Do PYQs');
  else if(theory)title=text.replace(/\s+[—–-]\s+THEORY$/i,' — Theory');
- return {subject:rawSubject.charAt(0).toUpperCase()+rawSubject.slice(1).toLowerCase(),title:title,kind:pyq?'PYQs':theory?'Theory':String(key).startsWith('QFT-')?'Analysis':'Roadmap'};
+ return {subject:rawSubject.charAt(0).toUpperCase()+rawSubject.slice(1).toLowerCase(),title:title,kind:pyq?'PYQs':theory?'Revision':String(key).startsWith('QFT-')?'Analysis':'Plain task'};
 }
 function addRoadmapItemToToday(key,id,mode){
  const item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));if(!item)return;
