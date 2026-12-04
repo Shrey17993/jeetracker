@@ -5807,7 +5807,7 @@ main,#mainContent,.page,.page.active,
 <div><div class="eyebrow">PHYSICS · CHEMISTRY · MATHEMATICS · COMPLETION MAP</div><h1>Syllabus</h1><p>All 54 JEE Main Paper 1 units, ordered by historical weightage. Track theory and must-do PYQs across all three subjects, plus Chemistry NCERT.</p></div>
 <div class="syllabus-search-wrap"><span>⌕</span><input autocomplete="off" class="field chapter-search" id="chapterSearch" aria-label="Search Physics, Chemistry and Mathematics chapters" placeholder="Find a chapter…"/></div>
 </div>
-<div class="syllabus-source-note"><span><b>Weightage labels:</b> Historical share of the subject · approximate questions in a 25-question subject paper.</span><span>Estimates from recent JEE Main papers; NTA does not publish fixed chapter-wise percentages, and actual shifts vary.</span><a href="https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/20261024683680768.pdf" target="_blank" rel="noopener">OFFICIAL MAIN 2027 SYLLABUS ↗</a></div>
+<div class="syllabus-source-note"><span><b>Weightage:</b> Share of each subject’s PYQs across 2021–2026 · roughly estimated questions per 25-question subject paper.</span><span>Past-paper shares are not NTA predictions. Removed or reclassified historical topics are excluded from this 2027 checklist, so the displayed shares will not add to 100%.</span><a href="https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/20261024683680768.pdf" target="_blank" rel="noopener">OFFICIAL MAIN 2027 SYLLABUS ↗</a><a href="https://jeeneetpyqs.com/jee-main/chapter-weightage" target="_blank" rel="noopener">2021–2026 PYQ WEIGHTAGE DATA ↗</a></div>
 <section class="syllabus-command">
 <div class="syllabus-overall">
 <div class="ring syllabus-ring-large" id="syllabusRing"><div><strong id="syllabusPct">0%</strong><small>OVERALL</small></div></div>
@@ -6633,7 +6633,11 @@ function physicsChallengeWeightLabel(row){
   'com-collision':'GROUPED WITH ROTATIONAL MOTION · 4.9%',
   thermodynamics:'7.9% COMBINED · THERMODYNAMICS + KTG',
   modern:'9.1% COMBINED · DUAL NATURE + ATOMS/NUCLEI',
-  'moving-charges':'5.2% COMBINED · MAGNETIC EFFECTS'
+  'moving-charges':'5.2% COMBINED · MAGNETIC EFFECTS',
+  electrostatics:'PART OF 8.0% · ELECTROSTATICS',
+  capacitors:'PART OF 8.0% · ELECTROSTATICS',
+  'ray-optics':'PART OF 8.7% · OPTICS',
+  'wave-optics':'PART OF 8.7% · OPTICS'
  };
  return grouped[key]||physicsChallengeShare(key).toFixed(1)+'% HISTORICAL SHARE';
 }
