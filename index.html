@@ -6,7 +6,7 @@
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#090a0c" name="theme-color"/>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
-<meta name="description" content="A personal JEE 2027 study workspace for daily planning, QPT roadmaps, Chemistry and Maths syllabus tracking, Physics PYQs, revision and focused study sessions."/>
+<meta name="description" content="A personal JEE 2027 study workspace for daily planning, weightage-ranked syllabus tracking, Physics PYQs, revision and focused study sessions."/>
 <title>JEE Tracker 2027 — Study Workspace</title>
 <style id="tracker-consolidated-styles">
 /* Consolidated stylesheet segment 1 */
@@ -140,7 +140,7 @@ body{background:radial-gradient(900px 460px at 15% -15%,rgba(132,189,241,.085),t
 .roadmap-total-card>div:last-child{display:grid;gap:3px}.roadmap-total-card strong{font:600 19px Georgia,serif}.roadmap-total-card small{font:12px ui-monospace,monospace;color:var(--muted);letter-spacing:1.2px}
 .roadmap-total-ring{--pct:0;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--amber) calc(var(--pct)*1%),#34373d 0);position:relative;flex:none}.roadmap-total-ring:before{content:"";position:absolute;inset:5px;background:#1b1d20;border-radius:50%}.roadmap-total-ring span{position:relative;font:800 13px ui-monospace,monospace}
 .roadmap-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:17px}.roadmap-summary-card{padding:13px 15px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,color-mix(in srgb,var(--summary-accent) 8%,transparent),transparent 68%),#17191c}.roadmap-summary-card>span{display:block;color:var(--muted);font:800 12px ui-monospace,monospace;letter-spacing:1.25px}.roadmap-summary-card strong{display:block;font:600 22px Georgia,serif;margin:6px 0 8px}.roadmap-summary-card>i{display:block;height:4px;border-radius:10px;background:#30343a;overflow:hidden}.roadmap-summary-card>i>b{display:block;height:100%;background:var(--summary-accent);border-radius:10px}.roadmap-summary-card small{display:block;text-align:right;margin-top:6px;color:var(--muted);font:12px ui-monospace,monospace;letter-spacing:1px}
-.roadmap-tracks{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px;align-items:start}.roadmap-track{padding:17px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.018),transparent 60%),var(--panel);min-width:0}.roadmap-track-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:2px 2px 14px;border-bottom:1px solid rgba(255,255,255,.075);margin-bottom:9px}.track-kicker{font:800 12px ui-monospace,monospace;letter-spacing:1.5px;color:var(--muted)}.roadmap-track-head h2{font:600 27px Georgia,serif;margin:3px 0 0;letter-spacing:-.6px}.roadmap-track-head p{font-size: 13px;color:var(--muted);margin:4px 0 0}.track-count{font:13px ui-monospace,monospace;color:var(--soft);white-space:nowrap;padding:6px 9px;border:1px solid var(--line);border-radius:8px}.roadmap-qpt .track-kicker,.roadmap-qpt .roadmap-test-name{color:var(--blue)}.roadmap-qft .track-kicker,.roadmap-qft .roadmap-test-name{color:var(--mint)}
+.roadmap-tracks{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px;align-items:start}.roadmap-track{padding:17px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.018),transparent 60%),var(--panel);min-width:0}.roadmap-track-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:2px 2px 14px;border-bottom:1px solid rgba(255,255,255,.075);margin-bottom:9px}.track-kicker{font:800 12px ui-monospace,monospace;letter-spacing:1.5px;color:var(--muted)}.roadmap-track-head h2{font:600 27px Georgia,serif;margin:3px 0 0;letter-spacing:-.6px}.roadmap-track-head p{font-size: 13px;color:var(--muted);margin:4px 0 0}.track-count{font:13px ui-monospace,monospace;color:var(--soft);white-space:nowrap;padding:6px 9px;border:1px solid var(--line);border-radius:8px}.roadmap-main-checklist .track-kicker,.roadmap-main-checklist .roadmap-test-name{color:var(--blue)}.roadmap-qft .track-kicker,.roadmap-qft .roadmap-test-name{color:var(--mint)}
 .roadmap-details{border-bottom:1px solid rgba(255,255,255,.07)}.roadmap-details:last-child{border-bottom:0}.roadmap-details summary{list-style:none;display:grid;grid-template-columns:16px minmax(55px,.7fr) minmax(100px,1.3fr);align-items:center;gap:10px;padding:12px 4px;cursor:pointer;user-select:none}.roadmap-details summary::-webkit-details-marker{display:none}.roadmap-chevron{font-size: 15px;color:#7f8790;transition:transform .18s}.roadmap-details[open] .roadmap-chevron{transform:rotate(180deg)}.roadmap-test-name{font-weight:800;font-size: 14px;letter-spacing:.7px}.roadmap-test-progress{display:grid;grid-template-columns:minmax(45px,1fr) auto;align-items:center;gap:9px}.roadmap-test-progress i{height:4px;background:#30343a;border-radius:10px;overflow:hidden}.roadmap-test-progress i b{display:block;height:100%;background:var(--mint);border-radius:10px}.roadmap-test-progress small{font:12px ui-monospace,monospace;letter-spacing:.5px;color:var(--muted);white-space:nowrap}.roadmap-items{padding:0 2px 13px 30px}.roadmap-item{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;border-top:1px solid rgba(255,255,255,.045)}.roadmap-item label{display:flex;align-items:flex-start;gap:9px;cursor:pointer;min-width:0;padding:7px 0;flex:1}.roadmap-item label input{position:absolute;opacity:0;pointer-events:none}.roadmap-tick{width:16px;height:16px;border:1px solid #646c75;border-radius:4px;display:grid;place-items:center;flex:none;margin-top:1px;color:#101315;font-size: 13.5px}.roadmap-item label input:checked+.roadmap-tick{background:var(--mint);border-color:var(--mint)}.roadmap-item.done .roadmap-tick:after{content:"✓"}.roadmap-item-text{font-size: 13px;line-height:1.45;color:#d1d4d5}.roadmap-item.done .roadmap-item-text{color:#777f87;text-decoration:line-through}.roadmap-delete{border:0;background:transparent;color:#626970;font-size: 17px;padding:2px 5px;border-radius:5px;opacity:.7}.roadmap-delete:hover{background:rgba(228,124,117,.1);color:var(--red);opacity:1}.roadmap-add-form{display:flex;gap:7px;margin-top:10px}.roadmap-add-form .field{height:34px;padding:7px 10px;font-size: 13px;flex:1}.roadmap-add-btn{width:35px;border:1px solid rgba(244,182,63,.35);border-radius:9px;background:rgba(244,182,63,.1);color:var(--amber);font-size: 20px;line-height:1}.roadmap-add-btn:hover{background:rgba(244,182,63,.19)}.roadmap-empty{padding:10px;color:var(--muted);font-size: 13px}.roadmap-note{margin-top:13px;padding:11px 13px;color:var(--muted);font-size: 13px;border:1px dashed #383d44;border-radius:11px}
 /* Syllabus */
 .syllabus-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:5px 0 20px}.syllabus-search-wrap{display:flex;align-items:center;gap:8px;width:min(280px,100%);height:40px;padding:0 11px;border:1px solid var(--line);border-radius:10px;background:#15171a;color:var(--muted)}.syllabus-search-wrap>span{font-size: 19px}.syllabus-search-wrap .field{border:0;background:transparent;padding:0;width:100%;box-shadow:none!important}
@@ -627,7 +627,7 @@ body.compact-mode .task-row{padding:7px 2px}body.compact-mode .panel{padding:16p
 .vu-search:focus,.vu-filter:focus{border-color:#82b3e5;box-shadow:0 0 0 3px rgba(130,179,229,.09)}
 .vu-progress{display:flex;align-items:center;justify-content:flex-end;gap:7px;color:#a9b0ba;font:800 12px ui-monospace,monospace;white-space:nowrap}
 .vu-progress strong{color:#c7def5;font-size: 14px}
-.vu-qpt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px}
+.vu-chapter-group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px}
 .vu-qpt{min-width:0;border:1px solid #303640;border-radius:12px;background:rgba(12,15,19,.48);overflow:hidden}
 .vu-qpt[hidden]{display:none}
 .vu-qpt summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;cursor:pointer;list-style:none}
@@ -946,14 +946,14 @@ main {
 /* RELEASE DESIGN SYSTEM: consistent interaction, density and responsive layout */
 :root{--surface-raised:#141519;--focus-ring:0 0 0 3px rgba(229,229,231,.15);--content-max:1840px}
 .shell{max-width:var(--content-max);width:100%;margin-inline:auto;padding-left:clamp(18px,2.4vw,46px);padding-right:clamp(18px,2.4vw,46px)}
-.qpt-syllabus{margin:12px 0 16px;padding:15px;border:1px solid rgba(173,185,201,.19);border-radius:12px;background:rgba(173,185,201,.045)}
+.main-syllabus-weightage{margin:12px 0 16px;padding:15px;border:1px solid rgba(173,185,201,.19);border-radius:12px;background:rgba(173,185,201,.045)}
 .qpt-syllabus-title{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:700 12px ui-monospace,monospace;letter-spacing:1px;color:var(--soft);margin-bottom:11px}
 .qpt-syllabus-title span{font-weight:500;color:var(--muted);letter-spacing:.2px;text-transform:none}
 .qpt-syllabus-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.qpt-subject{min-width:0;padding:11px;border:1px solid rgba(255,255,255,.065);border-radius:10px;background:rgba(0,0,0,.16)}
+.main-weightage-subject{min-width:0;padding:11px;border:1px solid rgba(255,255,255,.065);border-radius:10px;background:rgba(0,0,0,.16)}
 .qpt-subject b{font:800 12px ui-monospace,monospace;letter-spacing:1px;color:var(--amber)}
 .qpt-subject p{font-size:14px;line-height:1.55;color:var(--soft);margin:7px 0 0;overflow-wrap:anywhere}
-.qpt-checklist-label{margin:6px 0 7px;color:var(--muted);font:700 11px ui-monospace,monospace;letter-spacing:1.15px}
+.main-checklist-label{margin:6px 0 7px;color:var(--muted);font:700 11px ui-monospace,monospace;letter-spacing:1.15px}
 .syllabus-source-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin:-3px 0 18px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.018);color:var(--muted);font-size:13px}
 .syllabus-source-note b{color:var(--soft)}.syllabus-source-note a{padding:6px 9px;border:1px solid var(--line);border-radius:8px;color:var(--soft);font-size:11px;font-weight:750;letter-spacing:.45px}
 .syllabus-chapter-name{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
@@ -1070,7 +1070,7 @@ main {
 @media(max-width:800px){.daily-report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.daily-report-grid{grid-template-columns:1fr;gap:17px}}
 @media(max-width:440px){.daily-report-stat{padding:11px}.daily-report-stat strong{font-size:20px}.daily-report-badge{font-size:10px;padding:6px 8px}.daily-subject-top{align-items:flex-start;flex-direction:column;gap:3px}.daily-outcome span{font-size:9px}}
 
-/* QCT and calendar planner additions */
+/* Calendar planner additions */
 .roadmap-qct .roadmap-track-head{border-color:rgba(243,179,62,.18)}
 /* The regular calendar remains unchanged; these styles apply to its extra views. */
 .calendar-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
@@ -2708,7 +2708,7 @@ a{color:var(--amber)}
 .track-count{border-color:var(--line);border-radius:9px;background:rgba(211,228,247,.035);color:var(--soft)}
 .roadmap-qpt .track-kicker,.roadmap-qpt .roadmap-test-name{color:var(--blue)}
 .roadmap-qft .track-kicker,.roadmap-qft .roadmap-test-name{color:var(--mint)}
-.roadmap-qct .track-kicker,.roadmap-qct .roadmap-test-name{color:var(--amber)}
+
 .roadmap-details{border-bottom-color:rgba(194,211,231,.075)}
 .roadmap-details summary{border-radius:10px;transition:background .18s}
 .roadmap-details summary:hover{background:rgba(207,225,245,.035)}
@@ -5240,7 +5240,7 @@ main,#mainContent,.page,.page.active,
  #mergedClassicPages .pro-calendar-delete{width:27px;height:27px}
 }
 
-/* Roadmap layout refinement: keep QPT chapter checks readable at every width. */
+/* Roadmap layout refinement: keep chapter checks readable at every width. */
 .roadmap-track,.roadmap-list,.roadmap-details,.roadmap-items,
 .pro-roadmap-groups,.pro-roadmap-group,.pro-roadmap-block,
 .pro-roadmap-block-body,.pro-roadmap-checklist{min-width:0;max-width:100%}
@@ -5853,7 +5853,7 @@ main,#mainContent,.page,.page.active,
     <div>
       <span class="vu-kicker">PHYSICS · COMPLETE CHAPTER LIBRARY</span>
       <h2>Vinay Uppal — Zero to PYQs</h2>
-      <p class="vu-hub-intro">A separate lecture hub for every Physics chapter in your tracker syllabus — not just the chapters assigned to upcoming QPTs. The Roadmap keeps each QPT’s own syllabus; this library is the full chapter-wise lecture index. Each chapter opens the 2027 Zero to PYQs lesson when available, otherwise a chapter-specific search of Vinay Uppal’s 2026 One Shot material.</p>
+      <p class="vu-hub-intro">A separate lecture hub for the Physics chapters in your tracker syllabus. The Roadmap now tracks all JEE Main Paper 1 units independently, while this library remains the chapter-wise Physics lecture index. Each chapter opens the 2027 Zero to PYQs lesson when available, otherwise a chapter-specific search of Vinay Uppal’s 2026 One Shot material.</p>
       <div class="vu-source-actions"><a class="vu-source-link" href="https://www.youtube.com/@PhysicsWithVinayUppal/search?query=Zero%20to%20PYQs%20JEE%20Mains%202027" target="_blank" rel="noopener noreferrer">2027 ZERO TO PYQS SERIES ↗</a><a class="vu-source-link secondary" href="https://www.youtube.com/@PhysicsWithVinayUppal/playlists" target="_blank" rel="noopener noreferrer">VINAY UPPAL PLAYLISTS ↗</a><a class="vu-source-link secondary" href="https://www.youtube.com/@PhysicsWithVinayUppal" target="_blank" rel="noopener noreferrer">CHANNEL ↗</a></div>
     </div>
   </div>
@@ -6010,7 +6010,7 @@ main,#mainContent,.page,.page.active,
       </div>
     </details>
   </div>
-  <div class="vu-hub-note"><strong>How the links are labelled:</strong> “2027 · Direct Video” opens a chapter-specific video in the 2027 Zero to PYQs series. “2026 · Backup Search” opens a search limited to Vinay Uppal’s channel for the chapter in the 2026 One Shot material. Some 2027 lessons cover two closely related syllabus chapters, so the same lesson may appear on both chapter rows. Watched marks are saved separately from your tasks, QPT roadmap, revision queue and study logs.</div>
+  <div class="vu-hub-note"><strong>How the links are labelled:</strong> “2027 · Direct Video” opens a chapter-specific video in the 2027 Zero to PYQs series. “2026 · Backup Search” opens a search limited to Vinay Uppal’s channel for the chapter in the 2026 One Shot material. Some 2027 lessons cover two closely related syllabus chapters, so the same lesson may appear on both chapter rows. Watched marks are saved separately from your tasks, Main chapter checklist, revision queue and study logs.</div>
 </section>
 </div>
 
@@ -6088,7 +6088,7 @@ main,#mainContent,.page,.page.active,
    <div class="settings-actions"><button class="primary" id="exportBackup" type="button">DOWNLOAD BACKUP</button><button class="secondary" id="importBackupButton" type="button">RESTORE BACKUP</button><input id="importBackupFile" type="file" accept=".json,application/json" hidden/></div>
    <div class="data-health" id="dataHealth" aria-live="polite"></div>
    <div class="settings-fields"><div class="settings-field"><label for="settingBackupReminder">Backup reminder</label><select class="select" id="settingBackupReminder"><option value="7">Every 7 days</option><option value="14">Every 14 days</option><option value="30">Every 30 days</option><option value="0">Never remind me</option></select></div></div>
-   <div class="settings-help" id="backupReminderStatus">Backups include tasks, dates, completion, revision cycles, Flow logs, question notes and statuses, QPT/QFT progress, preferences and watched Physics lectures. Restore validates the file and downloads a safety copy before replacing anything.</div>
+   <div class="settings-help" id="backupReminderStatus">Backups include tasks, dates, completion, revision cycles, Flow logs, question notes and statuses, JEE Main chapter checklist, full-test progress, preferences and watched Physics lectures. Restore validates the file and downloads a safety copy before replacing anything.</div>
    <div class="settings-help local-only-note">DEVICE STORAGE · Your tracker always keeps a local copy. Google account backup adds a separate cloud copy so you can restore your progress on another browser or after an update.</div>
   </section>
   <section class="settings-card cloud-sync-card" aria-labelledby="cloudSyncTitle">
@@ -6105,7 +6105,7 @@ main,#mainContent,.page,.page.active,
     <button class="ghost" id="cloudSignOut" type="button" disabled>SIGN OUT</button>
    </div>
    <div class="cloud-sync-status" id="cloudSyncStatus" role="status" aria-live="polite">Checking the website cloud configuration…</div>
-   <div class="settings-help">Automatic backup runs after changes and at least every 3 minutes while signed in. It includes tasks, revisions, Flow logs, Challenge question progress, QPT/QFT checklists, watched lecture progress, sound preferences and recent searches. Restoring first downloads a safety copy of this device.</div>
+   <div class="settings-help">Automatic backup runs after changes and at least every 3 minutes while signed in. It includes tasks, revisions, Flow logs, Challenge question progress, the JEE Main chapter checklist, full-test checklists, watched lecture progress, sound preferences and recent searches. Restoring first downloads a safety copy of this device.</div>
    <div class="settings-help cloud-security-note">SECURITY · The site uses a public Supabase publishable key delivered through a same-origin Vercel Function. Publishable keys are designed to be public; Row Level Security isolates each account’s backup. Never place a Supabase secret or service-role key in browser code or the function response. One-time setup is documented in INSTALL.txt.</div>
   </section>
  </div>
@@ -6158,7 +6158,7 @@ main,#mainContent,.page,.page.active,
    <div class="dialog-field" id="calendarTaskPriorityField"><label for="calendarEntryPriority">Priority</label><select class="select" id="calendarEntryPriority" name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select></div>
    <div class="dialog-field full calendar-test-fields" id="calendarTestFields" hidden>
     <label for="calendarEntryTestType">Test series</label>
-    <select class="select" id="calendarEntryTestType" name="testType"><option value="EXAM">Exam</option><option value="QPT">QPT · Practice test</option><option value="QFT">QFT · Full test</option><option value="AITS">AITS · All India test</option></select>
+    <select class="select" id="calendarEntryTestType" name="testType"><option value="EXAM">Exam</option><option value="MOCK">MOCK · Practice paper</option><option value="QFT">QFT · Full test</option><option value="AITS">AITS · All India test</option></select>
     <div class="calendar-test-name-wrap"><label for="calendarEntryTestName">Full exam name</label><input class="field" id="calendarEntryTestName" name="testName" maxlength="80" placeholder="e.g. JEE Main Full Mock Test 04"/></div>
     <div class="calendar-test-duration"><span>FIXED TEST DURATION</span><strong>03:00:00</strong><small>180 minutes · full-length exam block</small></div>
    </div>
@@ -6212,7 +6212,7 @@ main,#mainContent,.page,.page.active,
 
 <input id="dataRestoreAuto" type="file" hidden/>
 <dialog class="dialog-scrim" id="roadmapEditorDialog" aria-labelledby="roadmapEditorTitle">
- <div class="dialog-head"><div><h2 id="roadmapEditorTitle">Edit checklist item</h2><p>Personalise the steps for this QPT or QFT paper.</p></div><button class="dialog-close" type="button" data-close-dialog="roadmapEditorDialog" aria-label="Close">×</button></div>
+ <div class="dialog-head"><div><h2 id="roadmapEditorTitle">Edit checklist item</h2><p>Personalise the steps for a JEE Main chapter or full-length test.</p></div><button class="dialog-close" type="button" data-close-dialog="roadmapEditorDialog" aria-label="Close">×</button></div>
  <form class="dialog-form" id="roadmapEditorForm"><div class="dialog-field"><label for="editRoadmapText">Checklist item</label><input class="field" id="editRoadmapText" name="text" maxlength="180" required/></div><div class="dialog-actions"><button class="ghost danger" id="deleteRoadmapFromEditor" type="button">DELETE ITEM</button><div><button class="secondary" type="button" data-close-dialog="roadmapEditorDialog">CANCEL</button><button class="primary" type="submit">SAVE ITEM</button></div></div></form>
 </dialog>
 <dialog class="dialog-scrim" id="flowLogEditorDialog" aria-labelledby="flowLogEditorTitle">
@@ -6227,7 +6227,7 @@ main,#mainContent,.page,.page.active,
 
 <dialog class="global-search-dialog" id="globalSearchDialog" aria-labelledby="globalSearchTitle">
  <div class="global-search-head"><div><span class="eyebrow">QUICK NAVIGATION</span><h2 id="globalSearchTitle">Search your tracker</h2></div><button type="button" class="dialog-close" id="closeGlobalSearch" aria-label="Close search">×</button></div>
- <label class="global-search-input-wrap"><span>⌕</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Search tasks, question notes, study logs, chapters, PDFs, lectures, QPTs…"/><kbd>ESC</kbd></label>
+ <label class="global-search-input-wrap"><span>⌕</span><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Search tasks, question notes, study logs, JEE Main chapters, PDFs and lectures…"/><kbd>ESC</kbd></label>
  <div id="globalSearchResults" class="global-search-results"><div class="empty">Type to search anything in your study hub.</div></div>
  <div class="global-search-foot"><span>↑ ↓ to move · Enter to open</span><span>CTRL / ⌘ + K</span></div>
 </dialog>
@@ -6816,7 +6816,7 @@ function renderChallenge(){
  }).join('');
  document.getElementById('challengeMatrix').innerHTML=`<table class="pyq-matrix"><colgroup><col class="matrix-col-chapter"><col class="matrix-col-priority">${challengeYears.map(()=>'<col class="matrix-col-year">').join('')}</colgroup><thead><tr><th class="matrix-chapter-head">CHAPTER</th><th class="matrix-priority-head">MUST-DO<br>PYQS</th>${yearHeaders}</tr></thead><tbody>${matrixRowsHtml}</tbody></table>`;
  const chapters=selectedPack.chapters;
- chapters.sort((a,b)=>physicsChallengeShare(allMatrixRows.find(row=>matrixChapter(selectedPack,row)?.id===a.id)||'')-physicsChallengeShare(allMatrixRows.find(row=>matrixChapter(selectedPack,row)?.id===b.id)||''));
+ chapters.sort((a,b)=>physicsChallengeShare(allMatrixRows.find(row=>matrixChapter(selectedPack,row)?.id===b.id)||'')-physicsChallengeShare(allMatrixRows.find(row=>matrixChapter(selectedPack,row)?.id===a.id)||''));
  if(challengeUI.chapter>=chapters.length)challengeUI.chapter=0;
  const activeChapter=chapters[challengeUI.chapter]||chapters[0];
  const chapterList=chapters.map((ch,i)=>{
@@ -6937,7 +6937,7 @@ document.body.addEventListener('click',e=>{
  if(b.dataset.syllabusSubject){document.getElementById('subject-panel-'+b.dataset.syllabusSubject)?.scrollIntoView({behavior:'smooth',block:'start'})}
 });
 document.body.addEventListener('change',e=>{const el=e.target;if(el.dataset.pyqTarget!==undefined||el.dataset.pyqSolved!==undefined){const date=el.dataset.pyqDate,subject=el.dataset.pyqSubject,task=state.tasks.find(item=>item.date===date&&item.dailyPyq&&item.subject===subject);if(task){if(el.dataset.pyqTarget!==undefined){task.pyqTarget=Math.max(0,Math.min(1000,Math.floor(Number(el.value)||0)));if(date>=todayKey())state.dailyPyqDefaults[subject]=task.pyqTarget;task.pyqSolved=Math.min(Number(task.pyqSolved)||0,task.pyqTarget)}else task.pyqSolved=Math.max(0,Math.min(Number(task.pyqTarget)||0,Math.floor(Number(el.value)||0)));task.done=task.pyqTarget>0&&task.pyqSolved>=task.pyqTarget;saveDailyPyqProgress();renderToday()}return;}if(el.dataset.syllabus!==undefined){state.syllabus[el.dataset.syllabus]=el.checked;save();renderSyllabus()}if(el.dataset.roadmapCheck){const [key,id]=el.dataset.roadmapCheck.split('|');const item=(state.roadmap[key]||[]).find(x=>x.id===id);if(item)item.done=el.checked;save();renderRoadmap()}if(el.dataset.matrixDone){const [year,key]=el.dataset.matrixDone.split('|');state.challenge[matrixDoneKey(year,key)]=el.checked;save();renderChallenge()}if(el.dataset.challenge!==undefined){state.challenge[el.dataset.challenge]=el.checked;save();renderChallenge()}if(el.dataset.mustdo){state.mustDo[el.dataset.mustdo]=el.checked;save();renderChallenge()}if(el.dataset.qnote){const cur=state.questionProgress[el.dataset.qnote]||{};if(el.value)cur.note=el.value;else delete cur.note;if(!Object.keys(cur).length)delete state.questionProgress[el.dataset.qnote];else state.questionProgress[el.dataset.qnote]=cur;save();toast('Question note saved.')}});
-// Add custom tasks to any QPT / QFT checklist.
+// Add custom tasks to the Main chapter checklist or a full-test checklist.
 document.body.addEventListener('submit',e=>{const form=e.target.closest('form[data-roadmap-form]');if(!form)return;e.preventDefault();const key=form.dataset.roadmapForm,text=String(new FormData(form).get('item')||'').trim();if(!text)return;state.roadmap[key]=state.roadmap[key]||[];state.roadmap[key].push({id:uid(),text,done:false});save();renderRoadmap();const detail=document.querySelector(`[data-roadmap-key="${key}"]`);if(detail)detail.open=true;toast(`Added to ${key}.`)});
 // Calendar controls
 document.getElementById('calToday').addEventListener('click',()=>{const now=new Date();state.selectedDate=todayKey();state.monthCursor={year:now.getFullYear(),month:now.getMonth()};save();renderCalendar();renderToday()});document.getElementById('calPrev').addEventListener('click',()=>{const d=new Date(state.monthCursor.year,state.monthCursor.month-1,1);state.monthCursor={year:d.getFullYear(),month:d.getMonth()};save();renderCalendar()});document.getElementById('calNext').addEventListener('click',()=>{const d=new Date(state.monthCursor.year,state.monthCursor.month+1,1);state.monthCursor={year:d.getFullYear(),month:d.getMonth()};save();renderCalendar()});document.getElementById('calAddTask').addEventListener('click',()=>openCalendarEntryDialog('task'));
@@ -7523,10 +7523,10 @@ function buildGlobalSearchIndex(){
   const cleanTitle=String(title||''),cleanDetail=String(detail||'');
   items.push({type,title:cleanTitle,detail:cleanDetail,...meta,searchTitle:cleanTitle.toLowerCase(),searchText:(cleanTitle+' '+cleanDetail).toLowerCase()});
  };
- const pages=[['today','Today','Daily plan, date-aware tasks and revision queue'],['roadmap','Roadmap','QPT 1–10 and QFT checklists'],['calendar','Calendar','Planned tasks and actual study time'],['flow','Flow','Timer, breaks, sessions and manual time'],['syllabus','Syllabus','Chemistry and Maths chapter coverage'],['challenge','Challenge','Physics PYQ practice and question status'],['library','Library','PDF resources and Vinay Uppal lectures'],['settings','Settings','Personalisation, local and Google account backups']];
+ const pages=[['today','Today','Daily plan, date-aware tasks and revision queue'],['roadmap','Roadmap','JEE Main must-do chapter checklist and full-length tests'],['calendar','Calendar','Planned tasks and actual study time'],['flow','Flow','Timer, breaks, sessions and manual time'],['syllabus','Syllabus','Physics, Chemistry and Maths weightage-ranked chapter coverage'],['challenge','Challenge','Physics PYQ practice and question status'],['library','Library','PDF resources and Vinay Uppal lectures'],['settings','Settings','Personalisation, local and Google account backups']];
  pages.forEach(x=>add('page',x[1],x[2],{page:x[0]}));
  state.tasks.forEach(t=>add('task',t.title,String(t.subject||'Other')+' · '+fmtDate(t.date,{month:'short',day:'numeric'})+' · '+(t.done?'Done':'Open')+(t.notes?' · '+t.notes:''),{taskId:t.id,date:t.date}));
- Object.entries(chapters).filter(([subject])=>subject!=='Physics').forEach(([subject,list])=>list.forEach(name=>add('chapter',name,subject+' · Syllabus chapter',{subject,chapter:name})));
+ Object.entries(chapters).forEach(([subject,list])=>list.forEach(name=>add('chapter',name,subject+' · Syllabus chapter',{subject,chapter:name})));
  (chapters.Physics||[]).forEach(name=>add('physics-chapter',name,'Physics · Challenge question practice',{chapterName:name}));
  allMatrixRows.forEach(row=>{const mapped=trackerPhysicsChapter(row.name)||row.name;if(!(chapters.Physics||[]).includes(mapped))add('physics-chapter',row.name,'Physics · Challenge PYQ category',{rowKey:row.key,chapterName:mapped})});
  Object.keys(qptSyllabi).forEach(key=>{const qpt=qptSyllabi[key];add('qpt',key.replace('-',' '),Object.entries(qpt).map(([sub,topics])=>sub+': '+topics.join(', ')).join(' · '),{qpt:key})});
@@ -7543,11 +7543,11 @@ function renderGlobalSearch(query){
  const raw=String(query||'').trim(),q=raw.toLowerCase();globalSearchCurrentQuery=raw;
  const source=globalSearchIndexCache||(globalSearchIndexCache=buildGlobalSearchIndex());
  const history=getGlobalSearchHistory();
- const filtered=q?source.filter(x=>x.searchText.includes(q)):source.filter(x=>['page','qpt','qft'].includes(x.type));
+ const filtered=q?source.filter(x=>x.searchText.includes(q)):source.filter(x=>['page','qft'].includes(x.type));
  const score=x=>{const title=x.searchTitle;if(!q)return 0;if(title===q)return 0;if(title.startsWith(q))return 1;if(title.includes(q))return 2;if(x.searchText.includes(q))return 3;return 4};
  const ordered=filtered.sort((a,b)=>score(a)-score(b)).slice(0,24);globalSearchActive=0;
  const recentBlock=!q&&history.length?'<div class="global-search-recents"><span>RECENT SEARCHES</span><div>'+history.slice(0,5).map(term=>'<button type="button" data-search-recent="'+escapeHtml(term)+'">'+escapeHtml(term)+'</button>').join('')+'</div></div>':'';
- globalSearchResults.innerHTML=recentBlock+(ordered.length?ordered.map((x,i)=>'<button class="global-search-result '+(i===0?'active':'')+'" type="button" data-global-search-index="'+i+'"><span class="global-result-type">'+x.type.toUpperCase()+'</span><span class="global-result-copy"><b>'+escapeHtml(x.title)+'</b><small>'+escapeHtml(x.detail)+'</small></span><span class="global-result-arrow">↗</span></button>').join(''):'<div class="empty">No matches. Try a task, question note, chapter, study log, PDF or QPT name.</div>');
+ globalSearchResults.innerHTML=recentBlock+(ordered.length?ordered.map((x,i)=>'<button class="global-search-result '+(i===0?'active':'')+'" type="button" data-global-search-index="'+i+'"><span class="global-result-type">'+x.type.toUpperCase()+'</span><span class="global-result-copy"><b>'+escapeHtml(x.title)+'</b><small>'+escapeHtml(x.detail)+'</small></span><span class="global-result-arrow">↗</span></button>').join(''):'<div class="empty">No matches. Try a task, question note, chapter, study log or PDF.</div>');
  globalSearchItems=ordered;
 }
 function chooseGlobalSearch(index){const item=globalSearchItems[index];if(!item)return;if(item.type!=='recent')rememberGlobalSearch(globalSearchCurrentQuery);globalSearchDialog.close();
@@ -7557,7 +7557,7 @@ function chooseGlobalSearch(index){const item=globalSearchItems[index];if(!item)
  if(item.type==='chapter'){page('syllabus');const input=document.getElementById('chapterSearch');input.value=item.chapter;renderSyllabus();setTimeout(()=>{const el=[...document.querySelectorAll('.syllabus-chapter-name')].find(n=>n.textContent.includes(item.chapter));el?.scrollIntoView({behavior:'smooth',block:'center'})},80);return;}
  if(item.type==='physics-chapter'){page('challenge');const pack=questionBank.packs[challengeUI.pack];let foundIndex=-1;if(item.rowKey){const row=allMatrixRows.find(x=>x.key===item.rowKey),found=row&&pack?matrixChapter(pack,row):null;if(found)foundIndex=pack.chapters.findIndex(ch=>ch.id===found.id)}if(foundIndex<0&&item.chapterName){const target=matrixNorm(item.chapterName);foundIndex=pack.chapters.findIndex(ch=>matrixNorm(ch.name)===target||matrixNorm(ch.name).includes(target)||target.includes(matrixNorm(ch.name)))}if(foundIndex>=0){challengeUI.chapter=foundIndex;challengeUI.filter='all';challengeUI.questionId=null;challengeUI.chapterSearch='';renderChallenge();document.getElementById('challengeWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'})}else renderChallenge();return;}
  if(item.type==='question-note'){challengeUI.pack=item.year;challengeUI.chapter=item.chapterIndex;challengeUI.questionId=item.questionId;challengeUI.filter='all';challengeUI.chapterSearch='';challengeUI.revealed={};page('challenge');renderChallenge();setTimeout(()=>document.getElementById('challengeWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'}),50);return;}
- if(item.type==='qpt'||item.type==='qft'){page('roadmap');const key=item.qpt||item.qft;const el=document.querySelector(`[data-roadmap-key="${key}"]`);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'})}return;}
+ if(item.type==='qft'){page('roadmap');const key=item.qft;const el=document.querySelector(`[data-roadmap-key="${key}"]`);if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'center'})}return;}
  if(item.type==='roadmap-item'){page('roadmap');const el=document.querySelector(`[data-roadmap-key="${item.roadmapKey}"]`);if(el){el.open=true;setTimeout(()=>{const target=[...el.querySelectorAll('.roadmap-item')].find(row=>row.textContent.includes(item.title));target?.scrollIntoView({behavior:'smooth',block:'center'})},50)}return;}
  if(item.type==='resource'){page('library');setLibraryTab('resources');setTimeout(()=>document.querySelectorAll('#libraryResources .resource-card')[item.resourceIndex]?.scrollIntoView({behavior:'smooth',block:'center'}),80);return;}
  if(item.type==='lecture'){page('library');setLibraryTab('lectures');setTimeout(()=>{const el=[...document.querySelectorAll('#vinayUppalPhysicsHub [data-vu-row]')].find(n=>(n.dataset.topic||'')===item.topic);el?.closest('details')?.setAttribute('open','');el?.scrollIntoView({behavior:'smooth',block:'center'})},80);return;}
@@ -8296,7 +8296,7 @@ setInterval(()=>{
   const count=document.getElementById('vuWatchedCount');
   let watched={};
   try{watched=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')||{};}catch(e){watched={};}
-  // Migrate existing checkmarks from the earlier QPT-only lecture list. Keep the
+  // Migrate earlier Physics lecture checkmarks. Keep the
   // original storage key and old entries so this is non-destructive.
   const legacyAliases={
     'physics-units-dimensions-and-errors':['qpt1-units-dimensions'],
