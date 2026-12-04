@@ -8629,9 +8629,7 @@ let flowRoomAudioState=null,flowRoomAudioControllerId='',flowRoomAudioPlayer=nul
 const FLOW_ROOM_AUDIO_CHANNEL_ID='UCzcX5F2v0b2iwsCdWKBw00A';
 const FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST='UUzcX5F2v0b2iwsCdWKBw00A';
 function flowRoomAudioMarkup(){
- const status=flowRoomAudioState?.status==='playing'?'PLAYING FOR THE ROOM':'READY · ROOM PLAYBACK PAUSED';
- const title=flowRoomAudioState?.title||'Choose any mix from the channel playlist';
- return '<section class="flow-room-widget flow-room-audio-card"><div class="flow-room-audio-heading"><div><span class="flow-room-audio-kicker">SHARED SOUNDTRACK · FLOW STATE STUDIO</span><strong>Room audio</strong><small>One shared video for everyone · mute is private to each device</small></div><span class="flow-room-audio-live"><i></i><b id="flowRoomAudioStatus">'+status+'</b></span></div><div class="flow-room-audio-body"><div class="flow-room-audio-player-slot" id="flowRoomAudioPlayerMount"><div class="flow-room-audio-loading">Loading the Flow State Studio player…</div></div><div class="flow-room-audio-side"><div class="flow-room-audio-current"><span>NOW SELECTED</span><strong id="flowRoomAudioTitle">'+escapeHtml(title)+'</strong><small>Use the playlist inside the player, or the previous / next buttons, to choose a different video.</small></div><div class="flow-room-audio-controls"><button type="button" class="flow-room-audio-primary" data-flow-room-audio-action="play">▶ PLAY FOR ROOM</button><button type="button" data-flow-room-audio-action="pause">PAUSE FOR ROOM</button><button type="button" data-flow-room-audio-action="previous">← PREVIOUS</button><button type="button" data-flow-room-audio-action="next">NEXT VIDEO →</button><button type="button" class="flow-room-audio-mute" data-flow-room-audio-action="mute" id="flowRoomAudioMuteButton">UNMUTE ON THIS DEVICE</button></div><div class="flow-room-audio-footnote"><span id="flowRoomAudioMuteStatus">MUTED ON THIS DEVICE</span><span>Each person controls their own volume.</span></div><a class="flow-room-audio-channel-link" href="https://www.youtube.com/@theFlowStateStudio" target="_blank" rel="noopener noreferrer">OPEN FLOW STATE STUDIO CHANNEL ↗</a></div></div></section>';
+ return '<section class="flow-room-widget flow-room-audio-card flow-room-audio-unavailable"><div class="flow-room-audio-heading"><div><span class="flow-room-audio-kicker">SHARED SOUNDTRACK · FLOW STATE STUDIO</span><strong>Room audio</strong><small>Audio only · one shared track and independent mute controls</small></div><span class="flow-room-audio-live is-pending"><i></i><b>AUDIO SOURCE NEEDED</b></span></div><div class="flow-room-audio-unavailable-row"><span class="flow-room-audio-symbol" aria-hidden="true">♫</span><div><strong>Audio-only playback is ready for a direct source</strong><p>Connect an official audio stream or file from the creator. Then everyone can listen to the same track, while muting stays private to each device.</p></div></div><div class="flow-room-audio-footnote"><span>NO VIDEO PLAYER</span><a class="flow-room-audio-channel-link" href="https://www.youtube.com/@theFlowStateStudio" target="_blank" rel="noopener noreferrer">FLOW STATE STUDIO ↗</a></div></section>';
 }
 function flowRoomAudioEnsureDock(){
  let dock=document.getElementById('flowRoomAudioPersistentDock');
@@ -9348,14 +9346,12 @@ function renderProMode(view,keepScroll=false){
   content.style.setProperty('opacity','1','important');
   const markup=renderers[proView]();
   if(typeof markup!=='string'||!markup.trim())throw new Error('The '+pageLabel+' page renderer returned empty content.');
-  if(typeof flowRoomAudioBeforeRender==='function')flowRoomAudioBeforeRender();
   content.innerHTML=markup;
   if(!content.childElementCount)throw new Error('The '+pageLabel+' page did not mount any visible sections.');
   if(proView==='today')proMountDailyPyq();
   if(proView==='challenge'&&questionBank)proMountChallenge();
   if(proView==='library')window.dispatchEvent(new Event('jee-tracker-library-opened'));
   proApplyAppearance();
-  if(typeof flowRoomAudioAfterRender==='function')flowRoomAudioAfterRender();
   proUpdateHeaderStatus();
   if(proView==='focus'){
    proUpdateFocusLive();
@@ -9666,12 +9662,8 @@ if(proContent){
  proContent.addEventListener('click',async e=>{
   const mode=e.target.closest('[data-flow-room-mode]');
   if(mode){flowRoomViewMode=mode.dataset.flowRoomMode==='shared'?'shared':'personal';try{localStorage.setItem('jee-flow-room-view',flowRoomViewMode)}catch(err){}renderProMode('focus');if(flowRoomViewMode==='shared')await flowRoomRefreshLobby();return}
-  const audioButton=e.target.closest('[data-flow-room-audio-action]');
-  const button=e.target.closest('[data-flow-room-action]');
-  if(!audioButton&&!button)return;
-  const action=audioButton?audioButton.dataset.flowRoomAudioAction:button.dataset.flowRoomAction;
+  const button=e.target.closest('[data-flow-room-action]');if(!button)return;const action=button.dataset.flowRoomAction;
   try{
-   if(audioButton){await flowRoomAudioControl(action);return}
    if(action==='connect-google'){try{localStorage.setItem('jee-flow-room-view','shared')}catch(err){}await connectGoogleCloud();return}
    if(action==='refresh-rooms'){await flowRoomRefreshLobby();return}
    if(action==='open'){await flowRoomOpen(button.dataset.roomId);return}
@@ -10168,6 +10160,18 @@ body *,body *::before,body *::after{
 .flow-room-audio-channel-link{width:max-content;max-width:100%;color:#d7ad58;font:800 8px ui-monospace,monospace;letter-spacing:.65px;text-decoration:none}
 .flow-room-audio-channel-link:hover{text-decoration:underline}
 @media(max-width:860px){.flow-room-audio-body{grid-template-columns:1fr}.flow-room-audio-player-slot{width:100%;min-height:203px}.flow-room-audio-heading{align-items:flex-start;flex-direction:column}.flow-room-audio-footnote{align-items:flex-start;flex-direction:column;gap:4px}}
+
+
+.flow-room-audio-unavailable{padding:16px 18px}
+.flow-room-audio-live.is-pending{color:#d3ad68}
+.flow-room-audio-live.is-pending i{background:#d3ad68;box-shadow:none}
+.flow-room-audio-unavailable-row{display:flex;align-items:center;gap:14px;padding:13px 0}
+.flow-room-audio-symbol{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid rgba(215,170,82,.25);border-radius:12px;background:rgba(215,170,82,.07);color:#e9c476;font-size:25px}
+.flow-room-audio-unavailable-row>div{min-width:0}
+.flow-room-audio-unavailable-row strong{color:#e8edf3;font-size:13px}
+.flow-room-audio-unavailable-row p{margin:5px 0 0;color:#8995a2;font-size:11px;line-height:1.55}
+.flow-room-audio-unavailable .flow-room-audio-footnote{padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}
+.flow-room-audio-unavailable .flow-room-audio-footnote a{margin-left:auto}
 
 </style>
 
