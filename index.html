@@ -5202,6 +5202,43 @@ main,#mainContent,.page,.page.active,
  #page-merged:fullscreen .flow-room-sidebar,
  #page-merged.flow-room-fullscreen-fallback .flow-room-sidebar{display:flex!important;flex-direction:column!important}
 }
+
+/* Pro Calendar: visible exam titles, editable schedule actions and readable event chips. */
+#mergedClassicPages .pro-cal-cell{gap:5px;min-height:116px}
+#mergedClassicPages .pro-cal-exam-title{
+ display:block;width:100%;padding:4px 6px;border-left:2px solid #e2ad65;border-radius:4px;
+ background:linear-gradient(90deg,rgba(226,173,101,.17),rgba(226,173,101,.045));
+ color:#f0cf9f;font:700 10px/1.3 Inter,ui-sans-serif,sans-serif;
+ white-space:normal;overflow-wrap:anywhere;text-align:left;
+}
+#mergedClassicPages .pro-cal-cell.has-exam{border-color:rgba(225,176,108,.3);background:linear-gradient(145deg,rgba(205,145,75,.08),rgba(5,11,17,.58))}
+#mergedClassicPages .pro-cal-count{margin-top:auto;font-size:8px}
+#mergedClassicPages .pro-cal-completion{font-size:9px!important}
+#mergedClassicPages .pro-calendar-legend{display:flex;flex-wrap:wrap;gap:17px;margin:15px 2px 0;padding-top:12px;border-top:1px solid rgba(190,207,229,.09);color:#9aa9b8;font:800 9px ui-monospace,monospace;letter-spacing:.7px}
+#mergedClassicPages .pro-calendar-legend span{display:inline-flex;align-items:center;gap:7px}
+#mergedClassicPages .pro-calendar-legend i{width:7px;height:7px;border-radius:50%;background:#a7b8cb}
+#mergedClassicPages .pro-calendar-legend .exam-dot{background:#e2ad65;box-shadow:0 0 8px rgba(226,173,101,.24)}
+#mergedClassicPages .pro-calendar-legend .focus-dot{background:#8fc0a7}
+#mergedClassicPages .pro-calendar-legend .task-dot{background:#a7b8cb}
+#mergedClassicPages .pro-calendar-add-actions{display:grid;gap:8px;margin-top:16px}
+#mergedClassicPages .pro-calendar-add-actions button{width:100%;min-height:42px}
+#mergedClassicPages .pro-calendar-add-actions .pro-add-exam-button{border-color:rgba(226,173,101,.32);background:linear-gradient(110deg,rgba(226,173,101,.13),rgba(226,173,101,.035));color:#f0cd9a}
+#mergedClassicPages .pro-calendar-add-actions .pro-add-exam-button:hover{border-color:rgba(226,173,101,.56);background:rgba(226,173,101,.15)}
+#mergedClassicPages .calendar-agenda-row{grid-template-columns:27px minmax(0,1fr) auto!important;gap:10px;padding:14px 0}
+#mergedClassicPages .calendar-agenda-row .pro-task-main strong{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:14px}
+#mergedClassicPages .pro-calendar-entry-actions{display:flex;align-items:center;gap:7px}
+#mergedClassicPages .pro-calendar-exam-badge{padding:5px 7px;border:1px solid rgba(226,173,101,.28);border-radius:6px;background:rgba(226,173,101,.09);color:#edc98f;font:800 8px ui-monospace,monospace;letter-spacing:.5px}
+#mergedClassicPages .pro-calendar-delete{display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(235,117,110,.17);border-radius:7px;background:rgba(235,117,110,.045);color:#d89a92;font-size:18px;cursor:pointer}
+#mergedClassicPages .pro-calendar-delete:hover{border-color:rgba(235,117,110,.46);background:rgba(235,117,110,.13);color:#ffb1a7}
+#mergedClassicPages .calendar-agenda-row.is-exam{padding:14px 10px;border:1px solid rgba(226,173,101,.15);border-radius:11px;background:linear-gradient(110deg,rgba(226,173,101,.055),transparent 80%)}
+@media(max-width:760px){
+ #mergedClassicPages .pro-cal-cell{min-height:94px;padding:6px 5px}
+ #mergedClassicPages .pro-cal-exam-title{font-size:8px;padding:3px 4px}
+ #mergedClassicPages .pro-calendar-legend{gap:10px;font-size:8px}
+ #mergedClassicPages .calendar-agenda-row{grid-template-columns:25px minmax(0,1fr) auto!important;gap:7px}
+ #mergedClassicPages .pro-calendar-entry-actions{gap:4px}
+ #mergedClassicPages .pro-calendar-delete{width:27px;height:27px}
+}
 </style></head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -5670,8 +5707,8 @@ main,#mainContent,.page,.page.active,
    <div class="dialog-field" id="calendarTaskPriorityField"><label for="calendarEntryPriority">Priority</label><select class="select" id="calendarEntryPriority" name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select></div>
    <div class="dialog-field full calendar-test-fields" id="calendarTestFields" hidden>
     <label for="calendarEntryTestType">Test series</label>
-    <select class="select" id="calendarEntryTestType" name="testType"><option value="QPT">QPT · Practice test</option><option value="QFT">QFT · Full test</option><option value="AITS">AITS · All India test</option></select>
-    <div class="calendar-test-name-wrap"><label for="calendarEntryTestName">Test name / number <span class="subtle">optional</span></label><input class="field" id="calendarEntryTestName" name="testName" maxlength="80" placeholder="e.g. QPT 1 or AITS 3"/></div>
+    <select class="select" id="calendarEntryTestType" name="testType"><option value="EXAM">Exam</option><option value="QPT">QPT · Practice test</option><option value="QFT">QFT · Full test</option><option value="AITS">AITS · All India test</option></select>
+    <div class="calendar-test-name-wrap"><label for="calendarEntryTestName">Full exam name</label><input class="field" id="calendarEntryTestName" name="testName" maxlength="80" placeholder="e.g. JEE Main Full Mock Test 04"/></div>
     <div class="calendar-test-duration"><span>FIXED TEST DURATION</span><strong>03:00:00</strong><small>180 minutes · full-length exam block</small></div>
    </div>
   </div>
@@ -6216,14 +6253,17 @@ function syncCalendarEntryFields(){
  const isTest=document.getElementById('calendarEntryKind').value==='test';
  ['calendarTaskTitleField','calendarTaskSubjectField','calendarTaskKindField','calendarTaskMinutesField','calendarTaskPriorityField'].forEach(id=>document.getElementById(id).hidden=isTest);
  document.getElementById('calendarTestFields').hidden=!isTest;
- document.getElementById('calendarEntryHint').textContent=isTest?'The test is booked as a fixed three-hour exam block.':'A study task will be added to the selected date.';
+ const name=document.getElementById('calendarEntryTestName');
+ if(name){name.required=isTest;name.placeholder=isTest?'e.g. JEE Main Full Mock Test 04':'e.g. QPT 1';}
+ document.getElementById('calendarEntryHint').textContent=isTest?'Enter the exact exam name. It will appear inside the calendar date.':'A study task will be added to the selected date.';
 }
 function addCalendarEntry(form){
  const values=new FormData(form),date=String(values.get('date')||state.selectedDate||todayKey()),entryKind=String(values.get('entryKind')||'task');
  if(entryKind==='test'){
-  const testType=String(values.get('testType')||'QPT'),customName=String(values.get('testName')||'').trim();
-  const title=customName||testType+' Test';
-  state.tasks.push({id:uid(),date,title,subject:'Exam',kind:'Mock test',minutes:180,priority:'high',notes:'Three-hour '+testType+' test',done:false,isTest:true,testType,testDurationMinutes:180});
+  const testType=String(values.get('testType')||'EXAM'),customName=String(values.get('testName')||'').trim();
+  if(!customName){toast('Enter the exam name.');document.getElementById('calendarEntryTestName')?.focus();return false;}
+  const title=customName;
+  state.tasks.push({id:uid(),date,title,subject:'Exam',kind:'Exam',minutes:180,priority:'high',notes:'Scheduled exam',done:false,isTest:true,testType,testDurationMinutes:180});
  }else{
   const title=String(values.get('taskTitle')||'').trim();if(!title){toast('Enter a task name.');return false;}
   state.tasks.push({id:uid(),date,title,subject:String(values.get('subject')||'Physics'),kind:String(values.get('kind')||'Plain task'),minutes:Math.max(5,Math.min(600,Number(values.get('minutes'))||state.preferences.defaultTaskMinutes||60)),priority:String(values.get('priority')||'normal'),notes:'',done:false});
@@ -7801,12 +7841,27 @@ function proRenderLibrary(){
  out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">CHAPTER-WISE LEARNING</span><h2>Physics lecture workspace</h2><p>Watched status is shared with the existing lecture tracker.</p></div><span class="pro-tag">'+watched+' / '+lectures.length+' WATCHED</span></div><div class="pro-lecture-list">'+lectures.map(l=>'<article class="pro-lecture-row" data-pro-library-item data-search="'+escapeHtml((l.title+' '+l.topic).toLowerCase())+'"><span class="pro-resource-icon" style="width:30px;height:30px;font-size:11px">▶</span><div style="min-width:0"><strong>'+escapeHtml(l.title)+'</strong><small>'+(l.watched?'WATCHED':'NOT WATCHED')+'</small></div><button type="button" class="pro-bookmark '+(l.watched?'saved':'')+'" data-pro-action="toggle-lecture" data-lecture-id="'+escapeHtml(l.topic)+'">'+(l.watched?'✓ DONE':'MARK DONE')+'</button><a href="'+escapeHtml(l.href)+'" target="_blank" rel="noopener noreferrer">OPEN ↗</a></article>').join('')+'</div></section>';
  return out;
 }
+function proDeleteCalendarItem(id){
+ const index=state.tasks.findIndex(task=>String(task.id)===String(id));
+ if(index<0)return;
+ const [removed]=state.tasks.splice(index,1);
+ save();renderProMode('calendar',true);
+ toast('Calendar entry deleted.','UNDO',()=>{
+  state.tasks.splice(Math.min(index,state.tasks.length),0,removed);
+  save();renderProMode('calendar',true);toast('Calendar entry restored.');
+ });
+}
 function proRenderCalendar(){
  const cursor=proCalendarCursor,year=cursor.getFullYear(),month=cursor.getMonth(),offset=(new Date(year,month,1).getDay()+6)%7,selected=state.selectedDate||todayKey();
- const cells=Array.from({length:42},(_,i)=>{const d=new Date(year,month,1-offset+i),date=keyOf(d),tasks=proDayTasks(date),done=tasks.filter(t=>t.done).length,seconds=daySeconds(date),isToday=date===todayKey(),isSelected=date===selected,other=d.getMonth()!==month;return '<button type="button" class="pro-cal-cell '+(isToday?'today ':'')+(isSelected?'selected ':'')+(other?'other-month':'')+'" data-pro-action="calendar-select" data-date="'+date+'"><span class="pro-cal-day">'+d.getDate()+'</span><span class="pro-cal-count">'+tasks.length+' TASKS · '+Math.round(seconds/60)+'M</span><span class="pro-cal-dots">'+(tasks.length?'<i></i>':'')+(seconds>0?'<i style="background:#8fc0a7"></i>':'')+(tasks.some(t=>!t.done)?'<i style="background:#b8a4e6"></i>':'')+'</span><small style="margin-top:3px;color:var(--pro-muted);font-size:8px">'+(tasks.length?done+'/'+tasks.length+' DONE':'')+'</small></button>'}).join('');
- const tasks=proDayTasks(selected),done=tasks.filter(t=>t.done).length,seconds=daySeconds(selected);
+ const cells=Array.from({length:42},(_,i)=>{
+  const d=new Date(year,month,1-offset+i),date=keyOf(d),tasks=proDayTasks(date),exams=tasks.filter(t=>t.isTest),done=tasks.filter(t=>t.done).length,seconds=daySeconds(date),isToday=date===todayKey(),isSelected=date===selected,other=d.getMonth()!==month;
+  const examLabels=exams.map(exam=>'<span class="pro-cal-exam-title" title="'+escapeHtml(exam.title)+'">'+escapeHtml(exam.title)+'</span>').join('');
+  return '<button type="button" class="pro-cal-cell '+(isToday?'today ':'')+(isSelected?'selected ':'')+(other?'other-month ':'')+(exams.length?'has-exam':'')+'" data-pro-action="calendar-select" data-date="'+date+'"><span class="pro-cal-day">'+d.getDate()+'</span>'+examLabels+'<span class="pro-cal-count">'+tasks.length+' ITEMS · '+Math.round(seconds/60)+'M</span><span class="pro-cal-dots">'+(tasks.length?'<i></i>':'')+(seconds>0?'<i style="background:#8fc0a7"></i>':'')+(tasks.some(t=>!t.done)?'<i style="background:#b8a4e6"></i>':'')+'</span><small class="pro-cal-completion">'+(tasks.length?done+'/'+tasks.length+' DONE':'')+'</small></button>';
+ }).join('');
+ const tasks=proDayTasks(selected),done=tasks.filter(t=>t.done).length,seconds=daySeconds(selected),examCount=tasks.filter(t=>t.isTest).length;
  let out=proRenderHead('CALENDAR · PLAN AND REVIEW','Calendar','A month view that combines planned tasks, completion and actual Flow time. Select any day to inspect its schedule.','<div class="pro-date-chip">MONTH VIEW</div>');
- out+='<section class="pro-calendar-layout"><div class="pro-card pro-calendar-card"><div class="pro-calendar-head"><h2>'+escapeHtml(cursor.toLocaleDateString('en-IN',{month:'long',year:'numeric'}))+'</h2><div class="pro-calendar-actions"><button type="button" class="pro-mini-button" data-pro-action="calendar-today">TODAY</button><button type="button" class="pro-mini-button" data-pro-action="calendar-prev" aria-label="Previous month">←</button><button type="button" class="pro-mini-button" data-pro-action="calendar-next" aria-label="Next month">→</button></div></div><div class="pro-calendar-weekdays">'+['MON','TUE','WED','THU','FRI','SAT','SUN'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="pro-calendar-grid">'+cells+'</div></div><aside class="pro-card pro-calendar-selected"><span class="pro-section-kicker">SELECTED DAY</span><h2>'+escapeHtml(fmtDate(selected,{weekday:'long',month:'long',day:'numeric'}))+'</h2><div class="pro-day-kpis"><div class="pro-day-kpi"><strong>'+tasks.length+'</strong><small>PLANNED TASKS</small></div><div class="pro-day-kpi"><strong>'+done+'/'+tasks.length+'</strong><small>COMPLETED</small></div><div class="pro-day-kpi"><strong>'+proFormatHours(seconds)+'</strong><small>ACTUAL FOCUS</small></div><div class="pro-day-kpi"><strong>'+Math.max(0,tasks.length-done)+'</strong><small>OPEN TASKS</small></div></div><div class="pro-task-list">'+(tasks.length?tasks.map(t=>'<div class="pro-task-row"><button type="button" class="pro-task-check '+(t.done?'done':'')+'" data-pro-action="complete-task" data-task-id="'+escapeHtml(t.id)+'">'+(t.done?'✓':'')+'</button><div class="pro-task-main"><strong>'+escapeHtml(t.title)+'</strong><small>'+escapeHtml(t.subject)+' · '+Math.max(5,Number(t.minutes)||60)+' MIN</small></div><button type="button" class="pro-mini-button" data-pro-action="start-task" data-task-id="'+escapeHtml(t.id)+'">START</button></div>').join(''):'<div class="pro-empty">No tasks scheduled on this date.</div>')+'</div><div style="margin-top:13px"><button type="button" class="pro-button-secondary" data-pro-action="calendar-add-task">ADD TASK ON THIS DATE</button></div></aside></section>';
+ const agenda=tasks.length?tasks.map(t=>'<div class="pro-task-row calendar-agenda-row '+(t.isTest?'is-exam':'')+'"><button type="button" class="pro-task-check '+(t.done?'done':'')+'" data-pro-action="complete-task" data-task-id="'+escapeHtml(t.id)+'" aria-label="'+(t.done?'Mark incomplete':'Mark complete')+'">'+(t.done?'✓':'')+'</button><div class="pro-task-main"><strong>'+escapeHtml(t.title)+'</strong><small>'+(t.isTest?escapeHtml(t.testType||'EXAM')+' · EXAM':escapeHtml(t.subject||'Other')+' · '+Math.max(5,Number(t.minutes)||60)+' MIN')+'</small></div><div class="pro-calendar-entry-actions">'+(t.isTest?'<span class="pro-calendar-exam-badge">EXAM</span>':'<button type="button" class="pro-mini-button" data-pro-action="start-task" data-task-id="'+escapeHtml(t.id)+'">START</button>')+'<button type="button" class="pro-calendar-delete" data-pro-action="calendar-delete-task" data-task-id="'+escapeHtml(t.id)+'" aria-label="Delete '+escapeHtml(t.title)+'" title="Delete calendar entry">×</button></div></div>').join(''):'<div class="pro-empty">No tasks or exams scheduled on this date.</div>';
+ out+='<section class="pro-calendar-layout"><div class="pro-card pro-calendar-card"><div class="pro-calendar-head"><h2>'+escapeHtml(cursor.toLocaleDateString('en-IN',{month:'long',year:'numeric'}))+'</h2><div class="pro-calendar-actions"><button type="button" class="pro-mini-button" data-pro-action="calendar-today">TODAY</button><button type="button" class="pro-mini-button" data-pro-action="calendar-prev" aria-label="Previous month">←</button><button type="button" class="pro-mini-button" data-pro-action="calendar-next" aria-label="Next month">→</button></div></div><div class="pro-calendar-weekdays">'+['MON','TUE','WED','THU','FRI','SAT','SUN'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="pro-calendar-grid">'+cells+'</div><div class="pro-calendar-legend"><span><i class="task-dot"></i> TASK</span><span><i class="exam-dot"></i> EXAM</span><span><i class="focus-dot"></i> FOCUS TIME</span></div></div><aside class="pro-card pro-calendar-selected"><span class="pro-section-kicker">SELECTED DAY</span><h2>'+escapeHtml(fmtDate(selected,{weekday:'long',month:'long',day:'numeric'}))+'</h2><div class="pro-day-kpis"><div class="pro-day-kpi"><strong>'+tasks.length+'</strong><small>PLANNED ITEMS</small></div><div class="pro-day-kpi"><strong>'+done+'/'+tasks.length+'</strong><small>COMPLETED</small></div><div class="pro-day-kpi"><strong>'+proFormatHours(seconds)+'</strong><small>ACTUAL FOCUS</small></div><div class="pro-day-kpi"><strong>'+examCount+'</strong><small>EXAMS</small></div></div><div class="pro-task-list">'+agenda+'</div><div class="pro-calendar-add-actions"><button type="button" class="pro-button-secondary" data-pro-action="calendar-add-task">＋ ADD TASK</button><button type="button" class="pro-button-secondary pro-add-exam-button" data-pro-action="calendar-add-exam">＋ ADD EXAM</button></div></aside></section>';
  return out;
 }
 function proRenderCustomize(){
@@ -8028,8 +8083,15 @@ if(proContent){
   if(action==='calendar-add-task'){
    const date=state.selectedDate||todayKey(),title=prompt('Task for '+fmtDate(date,{month:'short',day:'numeric'}));if(!title||!title.trim())return;
    state.tasks.push({id:uid(),date,title:title.trim().slice(0,100),subject:'Physics',kind:'Plain task',minutes:Number(state.preferences.defaultTaskMinutes)||60,priority:'normal',notes:'',done:false});
-   save();renderAll();renderProMode('calendar');toast('Task added to selected date.');return;
+   save();renderProMode('calendar',true);toast('Task added to selected date.');return;
   }
+  if(action==='calendar-add-exam'){
+   openCalendarEntryDialog('test');
+   const title=document.getElementById('calendarEntryTitle');if(title)title.textContent='Add exam';
+   const name=document.getElementById('calendarEntryTestName');if(name){name.required=true;name.focus()}
+   return;
+  }
+  if(action==='calendar-delete-task'){proDeleteCalendarItem(button.dataset.taskId);return}
   if(action==='bookmark-resource'){proBookmark('resource',button.dataset.resourceId);return}
   if(action==='toggle-lecture'){
    const id=button.dataset.lectureId;let watched={};try{watched=JSON.parse(localStorage.getItem('jee2027-vinay-lecture-progress-v1')||'{}')||{}}catch(err){}
