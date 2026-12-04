@@ -8625,9 +8625,190 @@ function flowRoomDefaultName(){const meta=cloudUser?.user_metadata||{};return fl
 function flowRoomInitials(name){return String(name||'Student').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'S'}
 function flowRoomClock(seconds){const s=Math.max(0,Math.floor(Number(seconds)||0));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%3600%60).padStart(2,'0')}
 
-let flowRoomAudioState=null;
-function flowRoomAudioResetRoom(){flowRoomAudioState=null}
-
+const FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST='UUzcX5F2v0b2iwsCdWKBw00A';
+let flowRoomAudioState=null,flowRoomAudioLeaderId='',flowRoomAudioPlayer=null,flowRoomAudioPersistentDock=null,flowRoomAudioApiPromise=null,flowRoomAudioApplyingRemote=false,flowRoomAudioEnabledOnDevice=false,flowRoomAudioMuted=false,flowRoomAudioSyncInterval=null;
+function flowRoomAudioReadMuted(){try{return localStorage.getItem('jee-flow-room-audio-muted-v1')==='1'}catch(e){return false}}
+flowRoomAudioMuted=flowRoomAudioReadMuted();
+function flowRoomAudioMarkup(){
+ const muted=flowRoomAudioReadMuted();
+ return '<section class="flow-room-widget flow-room-audio-card"><div class="flow-room-audio-heading"><div><span class="flow-room-audio-kicker">FLOW STATE STUDIO · SHARED PLAYBACK</span><strong>Room soundtrack</strong><small>One video for the room · mute stays local to your device</small></div><span class="flow-room-audio-live" id="flowRoomAudioLive"><i></i><b>ROOM PLAYER READY</b></span></div><div class="flow-room-audio-body"><div class="flow-room-audio-player-slot" id="flowRoomAudioPlayerHost" aria-label="Visible YouTube player"><div class="flow-room-audio-loading">Loading the Flow State Studio player…</div></div><div class="flow-room-audio-side"><div class="flow-room-audio-current"><span>NOW IN THE ROOM</span><strong id="flowRoomAudioTitle">Flow State Studio uploads</strong><small id="flowRoomAudioStatus">The same playback is synced across members.</small></div><div class="flow-room-audio-controls"><button type="button" class="flow-room-audio-primary" data-flow-room-audio-action="enable">ENABLE ON THIS DEVICE</button><button type="button" data-flow-room-audio-action="play">PLAY FOR ROOM</button><button type="button" data-flow-room-audio-action="pause">PAUSE ROOM</button><button type="button" data-flow-room-audio-action="previous">PREVIOUS</button><button type="button" data-flow-room-audio-action="next">NEXT</button><button type="button" class="flow-room-audio-mute" data-flow-room-audio-action="mute">'+(muted?'UNMUTE ME':'MUTE ME')+'</button></div><div class="flow-room-audio-load"><label for="flowRoomAudioVideoUrl">PLAY A SPECIFIC VIDEO</label><div><input id="flowRoomAudioVideoUrl" type="url" inputmode="url" placeholder="Paste a Flow State Studio YouTube link"><button type="button" data-flow-room-audio-action="load-video">LOAD FOR ROOM</button></div></div><p class="flow-room-audio-help">Each member may need to enable playback once. Browsers can block autoplay on a new device. The video player remains visible at the minimum supported size.</p></div></div><div class="flow-room-audio-footnote"><span>YOUTUBE PLAYER · 200 × 200 · PER-DEVICE MUTE</span><a class="flow-room-audio-channel-link" href="https://www.youtube.com/playlist?list='+FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST+'" target="_blank" rel="noopener noreferrer">BROWSE FLOW STATE STUDIO UPLOADS ↗</a></div></section>';
+}
+function flowRoomAudioResetRoom(){
+ try{if(flowRoomAudioPlayer){flowRoomAudioPlayer.stopVideo?.();flowRoomAudioPlayer.destroy?.()}}catch(e){}
+ try{flowRoomAudioPersistentDock?.remove()}catch(e){}
+ flowRoomAudioPlayer=null;flowRoomAudioPersistentDock=null;flowRoomAudioState=null;flowRoomAudioLeaderId='';flowRoomAudioApplyingRemote=false;flowRoomAudioEnabledOnDevice=false;flowRoomAudioMuted=flowRoomAudioReadMuted();
+}
+function flowRoomAudioBeforeRender(){
+ const dock=document.getElementById('flowRoomAudioPersistentDock');
+ if(dock){flowRoomAudioPersistentDock=dock;dock.remove()}
+}
+function flowRoomAudioAfterRender(){
+ const host=document.getElementById('flowRoomAudioPlayerHost');
+ const inSharedRoom=proView==='focus'&&flowRoomViewMode==='shared'&&!!flowRoomCurrent&&!!host;
+ if(!inSharedRoom){if(flowRoomAudioPlayer||flowRoomAudioPersistentDock)flowRoomAudioResetRoom();return}
+ if(!flowRoomAudioPersistentDock){
+  const dock=document.createElement('div');dock.id='flowRoomAudioPersistentDock';dock.className='flow-room-audio-persistent-dock';
+  const target=document.createElement('div');target.id='flowRoomAudioYouTubePlayer';target.className='flow-room-audio-loading';target.textContent='Loading YouTube…';dock.appendChild(target);flowRoomAudioPersistentDock=dock;
+ }
+ if(flowRoomAudioPersistentDock.parentElement!==host)host.replaceChildren(flowRoomAudioPersistentDock);
+ flowRoomAudioEnsurePlayer().catch(error=>{const note=document.getElementById('flowRoomAudioStatus');if(note)note.textContent='The YouTube player could not load. Check your connection and reload the room.';console.warn('Room audio player failed to load',error)});
+ flowRoomAudioUpdateUi();
+}
+function flowRoomAudioEnsureApi(){
+ if(window.YT&&window.YT.Player)return Promise.resolve(window.YT);
+ if(flowRoomAudioApiPromise)return flowRoomAudioApiPromise;
+ flowRoomAudioApiPromise=new Promise((resolve,reject)=>{
+  let finished=false;
+  const finish=()=>{if(finished)return;finished=true;if(window.YT&&window.YT.Player)resolve(window.YT);else{flowRoomAudioApiPromise=null;reject(new Error('YouTube player API did not initialize.'))}};
+  const previous=window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady=()=>{try{if(typeof previous==='function')previous()}catch(e){}finish()};
+  let script=document.querySelector('script[src="https://www.youtube.com/iframe_api"]');
+  if(!script){script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;document.head.appendChild(script)}
+  script.addEventListener('error',()=>{if(finished)return;finished=true;flowRoomAudioApiPromise=null;reject(new Error('YouTube player API could not be downloaded.'))},{once:true});
+  window.setTimeout(()=>{if(!finished){finished=true;flowRoomAudioApiPromise=null;reject(new Error('YouTube player API timed out.'))}},15000);
+ });
+ return flowRoomAudioApiPromise;
+}
+function flowRoomAudioEnsurePlayer(){
+ if(flowRoomAudioPlayer)return Promise.resolve(flowRoomAudioPlayer);
+ return flowRoomAudioEnsureApi().then(YT=>{
+  if(!flowRoomAudioPersistentDock||!document.getElementById('flowRoomAudioPlayerHost'))return null;
+  let target=document.getElementById('flowRoomAudioYouTubePlayer');
+  if(!target){target=document.createElement('div');target.id='flowRoomAudioYouTubePlayer';flowRoomAudioPersistentDock.appendChild(target)}
+  flowRoomAudioPlayer=new YT.Player('flowRoomAudioYouTubePlayer',{
+   width:200,height:200,
+   playerVars:{autoplay:0,controls:1,enablejsapi:1,listType:'playlist',list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,playsinline:1,rel:0,origin:location.origin},
+   events:{
+    onReady:event=>{
+     flowRoomAudioPlayer=event.target;
+     if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else flowRoomAudioPlayer.unMute();
+     flowRoomAudioUpdateUi();
+     flowRoomAudioRequestState().catch(()=>{});
+     if(flowRoomAudioState)flowRoomAudioApplyRemote(flowRoomAudioState);
+    },
+    onStateChange:event=>flowRoomAudioOnStateChange(event),
+    onError:event=>{const note=document.getElementById('flowRoomAudioStatus');if(note)note.textContent='This video is unavailable in the embedded player. Try another upload. (YouTube error '+event.data+')'}
+   }
+  });
+  if(!flowRoomAudioSyncInterval)flowRoomAudioSyncInterval=window.setInterval(()=>{
+   if(!flowRoomCurrent||!flowRoomChannel||!cloudUser?.id||flowRoomAudioLeaderId!==cloudUser.id||!flowRoomAudioPlayer)return;
+   try{if(flowRoomAudioPlayer.getPlayerState()===1)flowRoomAudioBroadcastFromPlayer()}catch(e){}
+  },7000);
+  return flowRoomAudioPlayer;
+ });
+}
+function flowRoomAudioUpdateUi(){
+ let data=null,stateCode=-1;
+ try{if(flowRoomAudioPlayer){data=flowRoomAudioPlayer.getVideoData?.()||null;stateCode=flowRoomAudioPlayer.getPlayerState?.()??-1}}catch(e){}
+ const title=document.getElementById('flowRoomAudioTitle'),status=document.getElementById('flowRoomAudioStatus'),live=document.getElementById('flowRoomAudioLive');
+ if(title)title.textContent=data?.title||'Flow State Studio uploads';
+ if(status){
+  const roomStatus=flowRoomAudioState?.status==='playing'?'PLAYING FOR THE ROOM':flowRoomAudioState?.status==='paused'?'PAUSED FOR THE ROOM':flowRoomAudioState?.status==='ended'?'VIDEO ENDED':'READY TO PLAY';
+  status.textContent=!flowRoomAudioEnabledOnDevice?'Tap ENABLE ON THIS DEVICE if your browser blocks room playback.':(flowRoomAudioMuted?'Muted on this device · '+roomStatus:roomStatus);
+ }
+ if(live){const label=stateCode===1?'PLAYING':flowRoomAudioState?.status==='paused'?'PAUSED':'ROOM PLAYER READY';const b=live.querySelector('b');if(b)b.textContent=label}
+ const enable=document.querySelector('[data-flow-room-audio-action="enable"]');
+ if(enable){enable.textContent=flowRoomAudioEnabledOnDevice?'AUDIO ENABLED HERE':'ENABLE ON THIS DEVICE';enable.classList.toggle('flow-room-audio-primary',!flowRoomAudioEnabledOnDevice)}
+ const mute=document.querySelector('[data-flow-room-audio-action="mute"]');
+ if(mute)mute.textContent=flowRoomAudioMuted?'UNMUTE ME':'MUTE ME';
+}
+function flowRoomAudioPayloadFromPlayer(){
+ if(!flowRoomAudioPlayer||!flowRoomCurrent||!cloudUser?.id)return null;
+ try{
+  const stateCode=flowRoomAudioPlayer.getPlayerState();
+  if(stateCode!==1&&stateCode!==2&&stateCode!==0)return null;
+  const data=flowRoomAudioPlayer.getVideoData?.()||{},videoId=String(data.video_id||'');
+  if(!videoId)return null;
+  return {roomId:flowRoomCurrent.id,videoId:videoId,playlistIndex:Number(flowRoomAudioPlayer.getPlaylistIndex?.()),time:Math.max(0,Number(flowRoomAudioPlayer.getCurrentTime?.())||0),status:stateCode===1?'playing':stateCode===2?'paused':'ended',updatedAt:Date.now(),senderId:cloudUser.id};
+ }catch(e){return null}
+}
+async function flowRoomAudioBroadcastFromPlayer(){
+ const payload=flowRoomAudioPayloadFromPlayer();if(!payload||!flowRoomChannel)return false;
+ flowRoomAudioState=payload;flowRoomAudioLeaderId=payload.senderId;flowRoomAudioUpdateUi();
+ try{await flowRoomChannel.send({type:'broadcast',event:'room-audio',payload:payload});return true}catch(e){console.warn('Room audio sync could not be sent',e);return false}
+}
+function flowRoomAudioOnStateChange(event){
+ flowRoomAudioUpdateUi();
+ if(flowRoomAudioApplyingRemote)return;
+ if(event?.data===1||event?.data===2||event?.data===0)flowRoomAudioBroadcastFromPlayer();
+}
+function flowRoomAudioApplyRemote(payload){
+ if(!payload||!flowRoomAudioPlayer||!flowRoomAudioEnabledOnDevice)return false;
+ const expected=String(payload.videoId||'');if(!expected)return false;
+ const base=Math.max(0,Number(payload.time)||0),updated=Number(payload.updatedAt)||Date.now(),target=payload.status==='playing'?base+Math.max(0,(Date.now()-updated)/1000):base;
+ let current='';try{current=String(flowRoomAudioPlayer.getVideoData?.()?.video_id||'')}catch(e){}
+ flowRoomAudioApplyingRemote=true;
+ try{
+  if(current!==expected){
+   const index=Number(payload.playlistIndex);
+   if(Number.isInteger(index)&&index>=0)flowRoomAudioPlayer.loadPlaylist({listType:'playlist',list:FLOW_ROOM_AUDIO_UPLOADS_PLAYLIST,index:index,startSeconds:target});
+   else if(payload.status==='playing')flowRoomAudioPlayer.loadVideoById({videoId:expected,startSeconds:target});
+   else flowRoomAudioPlayer.cueVideoById({videoId:expected,startSeconds:target});
+  }else{
+   let localTime=0;try{localTime=Number(flowRoomAudioPlayer.getCurrentTime())||0}catch(e){}
+   if(Math.abs(localTime-target)>2.2)flowRoomAudioPlayer.seekTo(target,true);
+   if(payload.status==='playing')flowRoomAudioPlayer.playVideo();
+   else flowRoomAudioPlayer.pauseVideo();
+  }
+ }catch(error){console.warn('Room audio could not follow the shared position',error)}
+ window.clearTimeout(flowRoomAudioApplyingRemoteTimer);
+ flowRoomAudioApplyingRemoteTimer=window.setTimeout(()=>{flowRoomAudioApplyingRemote=false},1300);
+ return true;
+}
+let flowRoomAudioApplyingRemoteTimer=null;
+function flowRoomAudioReceive(payload){
+ if(!payload||payload.roomId!==flowRoomCurrent?.id||payload.senderId===cloudUser?.id)return;
+ flowRoomAudioState=payload;flowRoomAudioLeaderId=String(payload.senderId||'');flowRoomAudioUpdateUi();
+ if(flowRoomAudioEnabledOnDevice)flowRoomAudioApplyRemote(payload);
+}
+async function flowRoomAudioRequestState(){
+ if(!flowRoomChannel||!flowRoomCurrent||!cloudUser?.id)return false;
+ try{return await flowRoomChannel.send({type:'broadcast',event:'room-audio-request',payload:{roomId:flowRoomCurrent.id,requesterId:cloudUser.id}})}catch(e){return false}
+}
+function flowRoomAudioRespondToRequest(payload){
+ if(payload?.roomId!==flowRoomCurrent?.id||!flowRoomChannel||!cloudUser?.id||flowRoomAudioLeaderId!==cloudUser.id)return;
+ flowRoomAudioBroadcastFromPlayer();
+}
+function flowRoomAudioExtractVideoId(value){
+ try{
+  const url=new URL(String(value||'').trim());const host=url.hostname.toLowerCase().replace(/^www\./,'');let id='';
+  if(host==='youtu.be')id=url.pathname.split('/').filter(Boolean)[0]||'';
+  else if(host==='youtube.com'||host.endsWith('.youtube.com'))id=url.searchParams.get('v')||url.pathname.match(/\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})/)?.[1]||'';
+  return /^[A-Za-z0-9_-]{11}$/.test(id)?id:'';
+ }catch(e){return ''}
+}
+function flowRoomAudioAction(action){
+ if(action==='mute'){
+  flowRoomAudioMuted=!flowRoomAudioMuted;try{localStorage.setItem('jee-flow-room-audio-muted-v1',flowRoomAudioMuted?'1':'0')}catch(e){}
+  try{if(flowRoomAudioPlayer){if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else flowRoomAudioPlayer.unMute()}}catch(e){}
+  flowRoomAudioUpdateUi();return;
+ }
+ if(action==='enable'){
+  flowRoomAudioEnabledOnDevice=true;
+  try{if(flowRoomAudioPlayer){if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else flowRoomAudioPlayer.unMute()}}catch(e){}
+  if(flowRoomAudioState)flowRoomAudioApplyRemote(flowRoomAudioState);
+  flowRoomAudioUpdateUi();return;
+ }
+ if(!flowRoomAudioPlayer){toast('The room player is still loading.');return}
+ flowRoomAudioEnabledOnDevice=true;
+ try{
+  if(flowRoomAudioMuted)flowRoomAudioPlayer.mute();else flowRoomAudioPlayer.unMute();
+  if(action==='play')flowRoomAudioPlayer.playVideo();
+  else if(action==='pause')flowRoomAudioPlayer.pauseVideo();
+  else if(action==='next')flowRoomAudioPlayer.nextVideo();
+  else if(action==='previous')flowRoomAudioPlayer.previousVideo();
+  else if(action==='load-video'){
+   const input=document.getElementById('flowRoomAudioVideoUrl'),id=flowRoomAudioExtractVideoId(input?.value||'');
+   if(!id){toast('Paste a valid YouTube video link.');return}
+   flowRoomAudioPlayer.loadVideoById({videoId:id,startSeconds:0});
+   if(input)input.value='';
+  }
+ }catch(error){toast('The room player could not complete that action.');console.warn('Room audio action failed',error)}
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest?.('[data-flow-room-audio-action]');if(!button)return;
+ event.preventDefault();event.stopPropagation();flowRoomAudioAction(button.dataset.flowRoomAudioAction);
+});
 function flowRoomMyPresence(){
  const session=state.activeSession,breakActive=!!(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()),stopped=!session&&!breakActive&&flowRoomStoppedAt>0,last=flowRoomStoppedSnapshot||{};
  const studyStatus=breakActive?'break':session?.status==='running'?'studying':session?.status==='paused'?'paused':stopped?'stopped':'ready';
@@ -8843,6 +9024,8 @@ async function flowRoomOpen(roomId,roomData=null){
  flowRoomChannel=cloudClient.channel('flow-room:'+room.id,{config:{private:false,presence:{key:user.id},broadcast:{self:false,ack:true}}});
  flowRoomChannel.on('presence',{event:'sync'},()=>{flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();flowRoomRefreshPresenceUi()})
   .on('broadcast',{event:'member-removed'},event=>flowRoomHandleMemberRemoved(event?.payload).catch(error=>console.warn('Room removal notice could not be handled',error)))
+  .on('broadcast',{event:'room-audio'},event=>flowRoomAudioReceive(event?.payload))
+  .on('broadcast',{event:'room-audio-request'},event=>flowRoomAudioRespondToRequest(event?.payload))
   .on('broadcast',{event:'room-refresh'},async event=>{
    const kind=event?.payload?.kind;
    try{if(kind==='messages'){await flowRoomLoadMessages();flowRoomMessages=flowRoomMessages.map(m=>({...m,display_name:flowRoomMessageName(m.user_id)}))}else if(kind==='tasks')await flowRoomLoadTasks();else if(kind==='members')await flowRoomLoadMembers();flowRoomRenderIfVisible(true)}
@@ -8853,6 +9036,7 @@ async function flowRoomOpen(roomId,roomData=null){
     flowRoomStatus='Live updates connected';flowRoomPresenceLastSentAt=0;
     try{await flowRoomSyncMyPresence(true)}catch(e){}
     flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();
+    flowRoomAudioRequestState().catch(()=>{});
    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')flowRoomStatus='Room data is saved; live updates are reconnecting.';
    else if(status==='CLOSED')flowRoomStatus='Room updates disconnected.';
    flowRoomRefreshPresenceUi();
@@ -9160,7 +9344,9 @@ function renderProMode(view,keepScroll=false){
   content.style.setProperty('opacity','1','important');
   const markup=renderers[proView]();
   if(typeof markup!=='string'||!markup.trim())throw new Error('The '+pageLabel+' page renderer returned empty content.');
+  flowRoomAudioBeforeRender();
   content.innerHTML=markup;
+  flowRoomAudioAfterRender();
   if(!content.childElementCount)throw new Error('The '+pageLabel+' page did not mount any visible sections.');
   if(proView==='today')proMountDailyPyq();
   if(proView==='challenge'&&questionBank)proMountChallenge();
@@ -9953,11 +10139,17 @@ body *,body *::before,body *::after{
 .flow-room-audio-heading small{color:#8f9aa7;font-size:11px;line-height:1.5}
 .flow-room-audio-live{display:flex;align-items:center;gap:7px;color:#9abca9;font:800 8px ui-monospace,monospace;letter-spacing:.65px;white-space:nowrap}
 .flow-room-audio-live i{width:7px;height:7px;border-radius:50%;background:#8fc5a8;box-shadow:0 0 9px rgba(143,197,168,.4)}
-.flow-room-audio-body{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:18px;align-items:center}
-.flow-room-audio-player-slot{display:flex;align-items:center;justify-content:center;min-width:0;min-height:203px;overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:#05070a}
-.flow-room-audio-persistent-dock{width:360px;max-width:100%;height:203px;overflow:hidden;border-radius:10px;background:#05070a}
-.flow-room-audio-persistent-dock iframe{display:block;width:100%!important;height:203px!important;border:0!important}
-.flow-room-audio-loading{display:grid;place-items:center;min-height:203px;padding:18px;color:#8996a4;font-size:11px;text-align:center}
+.flow-room-audio-body{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center}
+.flow-room-audio-player-slot{display:flex;align-items:center;justify-content:center;width:200px;height:200px;min-width:200px;min-height:200px;overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:#05070a}
+.flow-room-audio-persistent-dock{width:200px;height:200px;overflow:hidden;border-radius:10px;background:#05070a}
+.flow-room-audio-persistent-dock iframe{display:block;width:200px!important;height:200px!important;max-width:none!important;border:0!important}
+.flow-room-audio-loading{display:grid;place-items:center;width:100%;height:100%;padding:18px;color:#8996a4;font-size:11px;text-align:center}
+.flow-room-audio-load{display:grid;gap:7px}
+.flow-room-audio-load label{color:#8793a0;font:800 8px ui-monospace,monospace;letter-spacing:1px}
+.flow-room-audio-load>div{display:flex;gap:7px;min-width:0}
+.flow-room-audio-load input{width:100%;min-width:0;min-height:34px;padding:8px 10px;border:1px solid rgba(255,255,255,.11);border-radius:8px;background:rgba(255,255,255,.035);color:#e8edf3;font:11px/1.3 inherit}
+.flow-room-audio-load button{flex:none;min-height:34px;padding:7px 9px;border:1px solid rgba(215,170,82,.3);border-radius:8px;background:rgba(215,170,82,.1);color:#f2c979;font:800 8px ui-monospace,monospace;letter-spacing:.35px;cursor:pointer}
+.flow-room-audio-help{margin:0;color:#8996a4;font-size:10px;line-height:1.55}
 .flow-room-audio-side{display:grid;gap:12px;min-width:0}
 .flow-room-audio-current{display:grid;gap:5px;min-width:0}
 .flow-room-audio-current>span{color:#8793a0;font:800 8px ui-monospace,monospace;letter-spacing:1px}
@@ -9972,7 +10164,7 @@ body *,body *::before,body *::after{
 .flow-room-audio-footnote span:first-child{color:#b4c3d0}
 .flow-room-audio-channel-link{width:max-content;max-width:100%;color:#d7ad58;font:800 8px ui-monospace,monospace;letter-spacing:.65px;text-decoration:none}
 .flow-room-audio-channel-link:hover{text-decoration:underline}
-@media(max-width:860px){.flow-room-audio-body{grid-template-columns:1fr}.flow-room-audio-player-slot{width:100%;min-height:203px}.flow-room-audio-heading{align-items:flex-start;flex-direction:column}.flow-room-audio-footnote{align-items:flex-start;flex-direction:column;gap:4px}}
+@media(max-width:860px){.flow-room-audio-body{grid-template-columns:1fr}.flow-room-audio-player-slot{width:200px;min-width:200px;height:200px;min-height:200px}.flow-room-audio-heading{align-items:flex-start;flex-direction:column}.flow-room-audio-footnote{align-items:flex-start;flex-direction:column;gap:4px}.flow-room-audio-load>div{flex-direction:column}.flow-room-audio-load button{width:max-content}}
 
 
 .flow-room-audio-unavailable{padding:16px 18px}
