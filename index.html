@@ -9069,7 +9069,8 @@ async function flowRoomScreenConnectViewer(viewerId){
  }catch(error){
   console.warn('Could not start a screen-share connection',error);
   flowRoomScreenPeerClose(cloudUser.id,viewerId);
-  flowRoomScreenSetStatus('Could not connect to '+flowRoomMessageName(viewerId)+'. Retrying when they reconnect…');
+  flowRoomScreenSetStatus('Direct screen setup failed. Starting the backup room relay…');
+  flowRoomScreenStartFrameRelay();
  }
 }
 async function flowRoomScreenConnectViewers(){
@@ -9312,7 +9313,13 @@ async function flowRoomOpen(roomId,roomData=null){
    catch(error){flowRoomStatus='Live refresh failed. Reopen the room to retry.';flowRoomRenderIfVisible(true)}
   })
   .on('broadcast',{event:'screen-control'},event=>flowRoomScreenHandleControl(event?.payload).catch(error=>console.warn('Screen-share control update failed',error)))
-  .on('broadcast',{event:'screen-signal'},event=>flowRoomScreenHandleSignal(event?.payload).catch(error=>{console.warn('Screen-share signalling failed',error);flowRoomScreenSetStatus('A screen connection could not be completed.')}))
+  .on('broadcast',{event:'screen-signal'},event=>flowRoomScreenHandleSignal(event?.payload).catch(error=>{
+   const message=event?.payload||{};
+   console.warn('Screen-share signalling failed',error);
+   flowRoomScreenSetStatus('Direct screen negotiation failed. Starting the backup room relay…');
+   if(message.ownerId===cloudUser?.id)flowRoomScreenStartFrameRelay();
+   else flowRoomScreenRequestFrameRelay(message.ownerId);
+  }))
   .on('broadcast',{event:'screen-frame'},event=>flowRoomScreenHandleFrameRelay(event).catch(error=>console.warn('Backup screen frame handler failed',error)))
   .subscribe(async status=>{
    if(status==='SUBSCRIBED'){flowRoomStatus='Live updates connected';flowRoomPresenceLastSentAt=0;try{await flowRoomSyncMyPresence(true);await flowRoomScreenRefreshShares(false)}catch(e){}flowRoomPresence=Object.values(flowRoomChannel.presenceState()).flat();flowRoomScreenRender();flowRoomScreenConnectViewers().catch(()=>{});flowRoomScreenBroadcast({action:'viewer-online'}).catch(()=>{})}
