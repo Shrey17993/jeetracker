@@ -6242,6 +6242,7 @@ function visibleCalendarTasks(date){return state.tasks.filter(task=>task.date===
 function renderCalendar(){const {year,month}=state.monthCursor;const first=new Date(year,month,1),last=new Date(year,month+1,0);document.getElementById('calMonth').textContent=first.toLocaleDateString('en-IN',{month:'long',year:'numeric'});let html=['S','M','T','W','T','F','S'].map(x=>`<div class="cal-dow">${x}</div>`).join('');const start=first.getDay();const prevDays=new Date(year,month,0).getDate();for(let i=0;i<42;i++){let d,other=false;if(i<start){d=new Date(year,month-1,prevDays-start+i+1);other=true}else if(i>=start+last.getDate()){d=new Date(year,month+1,i-start-last.getDate()+1);other=true}else d=new Date(year,month,i-start+1);const k=keyOf(d),ts=visibleCalendarTasks(k),subjectSet=[...new Set(ts.map(t=>t.subject))],sum=ts.reduce((a,t)=>a+t.minutes,0);html+=`<button class="cal-day ${other?'other':''} ${k===todayKey()?'today':''} ${k===state.selectedDate?'selected':''}" data-cal-date="${k}"><strong>${d.getDate()}</strong><small>${sum?hhmm(sum):'—'}</small><div class="cal-strips">${subjectSet.map(s=>`<span style="background:${COLORS[s]}"></span>`).join('')}</div></button>`}document.getElementById('calendarGrid').innerHTML=html;document.getElementById('selectedDateTitle').textContent=fmtDate(state.selectedDate,{weekday:'long',month:'short',day:'numeric'});const ts=visibleCalendarTasks(state.selectedDate);const actual=mins(daySeconds(state.selectedDate));const planned=ts.reduce((sum,t)=>sum+(Number(t.minutes)||0),0);document.getElementById('selectedDateTasks').innerHTML=`<div class="calendar-day-summary"><span>PLANNED <b>${hhmm(planned)}</b></span><span>ACTUAL STUDY <b>${hhmm(actual)}</b></span><button class="ghost" type="button" data-calendar-flow-date="${state.selectedDate}">VIEW LOGS</button></div>`+(ts.length?ts.map(t=>`<div class="date-task"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>${escapeHtml(t.title)}</b><span style="display:flex;gap:5px">${t.isTest?`<span class="expanded-agenda-type">${escapeHtml(t.testType||'TEST')}</span>`:''}<button class="icon-btn" data-edit-task="${escapeHtml(t.id)}" title="Edit task">EDIT</button><button class="icon-btn danger" data-delete-task="${escapeHtml(t.id)}" title="Delete task">×</button></span></div><small><span style="color:${COLORS[t.subject]||'var(--muted)'}">●</span> ${escapeHtml(t.subject||'Other')} · ${hhmm(t.minutes||0)} · ${t.done?'DONE':'OPEN'}</small>${t.notes?`<small>${escapeHtml(t.notes)}</small>`:''}</div>`).join(''):'<div class="empty">No tasks scheduled.</div>');if(document.getElementById('expandedCalendarDialog')?.open)renderExpandedCalendar();}
 function openCalendarEntryDialog(entryKind='task'){
  const form=document.getElementById('calendarEntryForm');
+ const modalTitle=document.getElementById('calendarEntryTitle');if(modalTitle)modalTitle.textContent='Add to calendar';
  form.reset();
  document.getElementById('calendarEntryDate').value=state.selectedDate||todayKey();
  document.getElementById('calendarEntryKind').value=entryKind;
@@ -7420,33 +7421,45 @@ window.addEventListener('jee-tracker-localdata-change',()=>{markCloudDirty();sch
 
 
 // Global search / command palette (Ctrl+K or ⌘K).
-const globalSearchDialog=document.getElementById('globalSearchDialog'),globalSearchInput=document.getElementById('globalSearchInput'),globalSearchResults=document.getElementById('globalSearchResults');let globalSearchItems=[],globalSearchActive=0,globalSearchCurrentQuery='';
+const globalSearchDialog=document.getElementById('globalSearchDialog'),globalSearchInput=document.getElementById('globalSearchInput'),globalSearchResults=document.getElementById('globalSearchResults');let globalSearchItems=[],globalSearchActive=0,globalSearchCurrentQuery='',globalSearchIndexCache=null;
 const GLOBAL_SEARCH_HISTORY_KEY='jee2027-search-history-v1';
 function getGlobalSearchHistory(){try{const parsed=JSON.parse(localStorage.getItem(GLOBAL_SEARCH_HISTORY_KEY)||'[]');return Array.isArray(parsed)?parsed.filter(x=>typeof x==='string').slice(0,8):[]}catch(e){return []}}
 function rememberGlobalSearch(query){const q=String(query||'').trim();if(!q)return;const list=[q,...getGlobalSearchHistory().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,8);try{localStorage.setItem(GLOBAL_SEARCH_HISTORY_KEY,JSON.stringify(list))}catch(e){}}
-function openGlobalSearch(){globalSearchDialog.showModal();globalSearchInput.value='';renderGlobalSearch('');setTimeout(()=>globalSearchInput.focus(),20)}
-function renderGlobalSearch(query){
- const q=String(query||'').trim().toLowerCase();globalSearchCurrentQuery=String(query||'').trim();globalSearchItems=[];
- const add=(type,title,detail,meta={})=>globalSearchItems.push({type,title,detail,...meta});
- const pages=[['today','Today','Daily plan, date-aware tasks and revision queue'],['roadmap','Roadmap','QPT 1–10 and QFT checklists'],['calendar','Calendar','Planned tasks and actual study time'],['flow','Flow','Timer, breaks, sessions and manual time'],['syllabus','Syllabus','Chemistry and Maths chapter coverage'],['challenge','Challenge','Physics PYQ practice and question status'],['library','Library','PDF resources and Vinay Uppal lectures'],['settings','Settings','Personalisation, local and Google account backups']];pages.forEach(x=>add('page',x[1],x[2],{page:x[0]}));
- state.tasks.forEach(t=>add('task',t.title,`${t.subject} · ${fmtDate(t.date,{month:'short',day:'numeric'})} · ${t.done?'Done':'Open'}${t.notes?' · '+t.notes:''}`,{taskId:t.id,date:t.date}));
- Object.entries(chapters).filter(([subject])=>subject!=='Physics').forEach(([subject,list])=>list.forEach(name=>add('chapter',name,`${subject} · Syllabus chapter`,{subject,chapter:name})));
+function openGlobalSearch(){
+ globalSearchIndexCache=buildGlobalSearchIndex();
+ globalSearchDialog.showModal();globalSearchInput.value='';renderGlobalSearch('');setTimeout(()=>globalSearchInput.focus(),20);
+}
+function buildGlobalSearchIndex(){
+ const items=[];
+ const add=(type,title,detail,meta={})=>{
+  const cleanTitle=String(title||''),cleanDetail=String(detail||'');
+  items.push({type,title:cleanTitle,detail:cleanDetail,...meta,searchTitle:cleanTitle.toLowerCase(),searchText:(cleanTitle+' '+cleanDetail).toLowerCase()});
+ };
+ const pages=[['today','Today','Daily plan, date-aware tasks and revision queue'],['roadmap','Roadmap','QPT 1–10 and QFT checklists'],['calendar','Calendar','Planned tasks and actual study time'],['flow','Flow','Timer, breaks, sessions and manual time'],['syllabus','Syllabus','Chemistry and Maths chapter coverage'],['challenge','Challenge','Physics PYQ practice and question status'],['library','Library','PDF resources and Vinay Uppal lectures'],['settings','Settings','Personalisation, local and Google account backups']];
+ pages.forEach(x=>add('page',x[1],x[2],{page:x[0]}));
+ state.tasks.forEach(t=>add('task',t.title,String(t.subject||'Other')+' · '+fmtDate(t.date,{month:'short',day:'numeric'})+' · '+(t.done?'Done':'Open')+(t.notes?' · '+t.notes:''),{taskId:t.id,date:t.date}));
+ Object.entries(chapters).filter(([subject])=>subject!=='Physics').forEach(([subject,list])=>list.forEach(name=>add('chapter',name,subject+' · Syllabus chapter',{subject,chapter:name})));
  (chapters.Physics||[]).forEach(name=>add('physics-chapter',name,'Physics · Challenge question practice',{chapterName:name}));
  allMatrixRows.forEach(row=>{const mapped=trackerPhysicsChapter(row.name)||row.name;if(!(chapters.Physics||[]).includes(mapped))add('physics-chapter',row.name,'Physics · Challenge PYQ category',{rowKey:row.key,chapterName:mapped})});
- Object.keys(qptSyllabi).forEach(key=>{const qpt=qptSyllabi[key];add('qpt',key.replace('-',' '),Object.entries(qpt).map(([sub,topics])=>`${sub}: ${topics.join(', ')}`).join(' · '),{qpt:key})});
- roadmapOrder.QFT.forEach(key=>add('qft',key.replace('-',' '),'Full-test checklist and post-test workflow',{qft:key}));
- Object.entries(state.roadmap||{}).forEach(([key,items])=>(Array.isArray(items)?items:[]).forEach(item=>add('roadmap-item',item.text,`${key.replace('-',' ')} · Checklist item · ${item.done?'Done':'Open'}`,{roadmapKey:key,itemId:item.id})));
- document.querySelectorAll('#libraryResources .resource-card').forEach((el,i)=>{const title=el.querySelector('h3')?.textContent||'PDF resource',subject=el.dataset.subject||'',href=el.querySelector('.resource-open')?.getAttribute('href')||'';add('resource',title,`${subject.toUpperCase()} · PDF resource`,{href,resourceIndex:i})});
+ Object.keys(qptSyllabi).forEach(key=>{const qpt=qptSyllabi[key];add('qpt',key.replace('-',' '),Object.entries(qpt).map(([sub,topics])=>sub+': '+topics.join(', ')).join(' · '),{qpt:key})});
+ roadmapOrder.QFT.forEach(key=>add('qft',key.replace('-',' '),'Full-test checklist and post-test review workflow',{qft:key}));
+ Object.entries(state.roadmap||{}).forEach(([key,items])=>(Array.isArray(items)?items:[]).forEach(item=>add('roadmap-item',item.text,key.replace('-',' ')+' · Checklist item · '+(item.done?'Done':'Open'),{roadmapKey:key,itemId:item.id})));
+ document.querySelectorAll('#libraryResources .resource-card').forEach((el,i)=>{const title=el.querySelector('h3')?.textContent||'PDF resource',subject=el.dataset.subject||'',href=el.querySelector('.resource-open')?.getAttribute('href')||'';add('resource',title,subject.toUpperCase()+' · PDF resource',{href,resourceIndex:i})});
  document.querySelectorAll('#vinayUppalPhysicsHub [data-vu-row]').forEach(el=>{const title=el.querySelector('.vu-lesson-title')?.textContent||el.dataset.topic||'Physics lecture';add('lecture',title,'Vinay Uppal · Physics lecture',{topic:el.dataset.topic||title})});
- (state.revisionPlans||[]).filter(x=>!x.completed).forEach(p=>add('revision',p.chapter,`${p.subject} · due ${fmtDate(p.dueOn||todayKey(),{month:'short',day:'numeric'})}`,{revisionId:p.id}));
- (state.logs||[]).forEach(log=>{if(log.label)add('study-log',log.label,`${log.subject||'Study'} · ${fmtDate(log.date||todayKey(),{month:'short',day:'numeric'})} · ${mins(log.seconds||0)} min`,{logId:log.id,date:log.date})});
- Object.entries(questionBank?.packs||{}).forEach(([year,pack])=>(pack.chapters||[]).forEach((chapter,chapterIndex)=>(chapter.questions||[]).forEach((question,questionIndex)=>{const record=questionProgress(question.id),note=String(record.note||'').trim();if(note||record.status)add('question-note',`Question ${question.number||questionIndex+1} · ${chapter.name}`,`${year} Physics · ${record.status||'Note'}${note?' · '+note:''}`,{year,chapterIndex,questionId:question.id})})));
+ (state.revisionPlans||[]).filter(x=>!x.completed).forEach(p=>add('revision',p.chapter,String(p.subject)+' · due '+fmtDate(p.dueOn||todayKey(),{month:'short',day:'numeric'}),{revisionId:p.id}));
+ (state.logs||[]).forEach(log=>{if(log.label)add('study-log',log.label,String(log.subject||'Study')+' · '+fmtDate(log.date||todayKey(),{month:'short',day:'numeric'})+' · '+mins(log.seconds||0)+' min',{logId:log.id,date:log.date})});
+ Object.entries(questionBank?.packs||{}).forEach(([year,pack])=>(pack.chapters||[]).forEach((chapter,chapterIndex)=>(chapter.questions||[]).forEach((question,questionIndex)=>{const record=questionProgress(question.id),note=String(record.note||'').trim();if(note||record.status)add('question-note','Question '+(question.number||questionIndex+1)+' · '+chapter.name,year+' Physics · '+(record.status||'Note')+(note?' · '+note:''),{year,chapterIndex,questionId:question.id})})));
+ return items;
+}
+function renderGlobalSearch(query){
+ const raw=String(query||'').trim(),q=raw.toLowerCase();globalSearchCurrentQuery=raw;
+ const source=globalSearchIndexCache||(globalSearchIndexCache=buildGlobalSearchIndex());
  const history=getGlobalSearchHistory();
- const filtered=q?globalSearchItems.filter(x=>`${x.title} ${x.detail}`.toLowerCase().includes(q)):globalSearchItems.filter(x=>['page','qpt','qft'].includes(x.type));
- const score=x=>{const title=String(x.title||'').toLowerCase();if(!q)return 0;if(title===q)return 0;if(title.startsWith(q))return 1;if(title.includes(q))return 2;if(String(x.detail||'').toLowerCase().includes(q))return 3;return 4};
+ const filtered=q?source.filter(x=>x.searchText.includes(q)):source.filter(x=>['page','qpt','qft'].includes(x.type));
+ const score=x=>{const title=x.searchTitle;if(!q)return 0;if(title===q)return 0;if(title.startsWith(q))return 1;if(title.includes(q))return 2;if(x.searchText.includes(q))return 3;return 4};
  const ordered=filtered.sort((a,b)=>score(a)-score(b)).slice(0,24);globalSearchActive=0;
- const recentBlock=!q&&history.length?`<div class="global-search-recents"><span>RECENT SEARCHES</span><div>${history.slice(0,5).map(term=>`<button type="button" data-search-recent="${escapeHtml(term)}">${escapeHtml(term)}</button>`).join('')}</div></div>`:'';
- globalSearchResults.innerHTML=recentBlock+(ordered.length?ordered.map((x,i)=>`<button class="global-search-result ${i===0?'active':''}" type="button" data-global-search-index="${i}"><span class="global-result-type">${x.type.toUpperCase()}</span><span class="global-result-copy"><b>${escapeHtml(x.title)}</b><small>${escapeHtml(x.detail)}</small></span><span class="global-result-arrow">↗</span></button>`).join(''):'<div class="empty">No matches. Try a task, question note, chapter, study log, PDF or QPT name.</div>');
+ const recentBlock=!q&&history.length?'<div class="global-search-recents"><span>RECENT SEARCHES</span><div>'+history.slice(0,5).map(term=>'<button type="button" data-search-recent="'+escapeHtml(term)+'">'+escapeHtml(term)+'</button>').join('')+'</div></div>':'';
+ globalSearchResults.innerHTML=recentBlock+(ordered.length?ordered.map((x,i)=>'<button class="global-search-result '+(i===0?'active':'')+'" type="button" data-global-search-index="'+i+'"><span class="global-result-type">'+x.type.toUpperCase()+'</span><span class="global-result-copy"><b>'+escapeHtml(x.title)+'</b><small>'+escapeHtml(x.detail)+'</small></span><span class="global-result-arrow">↗</span></button>').join(''):'<div class="empty">No matches. Try a task, question note, chapter, study log, PDF or QPT name.</div>');
  globalSearchItems=ordered;
 }
 function chooseGlobalSearch(index){const item=globalSearchItems[index];if(!item)return;if(item.type!=='recent')rememberGlobalSearch(globalSearchCurrentQuery);globalSearchDialog.close();
@@ -7975,7 +7988,7 @@ function renderProMode(view,keepScroll=false){
  document.querySelectorAll('#mergedClassicPages .pro-nav [data-pro-view]').forEach(b=>{const on=b.dataset.proView===active;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  const title=document.getElementById('proTopTitle');if(title)title.textContent=titles[proView]||'Pro workspace';
  const content=document.getElementById('proContent');
- if(content){content.innerHTML=renderers[proView]();if(proView==='today')proMountDailyPyq();if(proView==='challenge'&&questionBank)proMountChallenge()}
+ if(content){content.innerHTML=renderers[proView]();if(proView==='today')proMountDailyPyq();if(proView==='challenge'&&questionBank)proMountChallenge();if(proView==='library')window.dispatchEvent(new Event('jee-tracker-library-opened'))}
  proApplyAppearance();proUpdateHeaderStatus();if(proView==='focus'){proUpdateFocusLive();if(flowRoomViewMode==='shared'){updateFlowRoomMyTimerDom();updateFlowRoomMemberTimersDom()}}
  if(keepScroll)window.scrollTo({top:oldScroll,behavior:'instant'});else if(view&&oldView!==proView)window.scrollTo({top:0,behavior:'instant'});
 }
@@ -8159,6 +8172,9 @@ setInterval(()=>{
 (function(){
   const root=document.getElementById('vinayUppalPhysicsHub');
   if(!root) return;
+  const initialize=()=>{
+    if(root.dataset.initialized==='true')return;
+    root.dataset.initialized='true';
   const STORAGE_KEY='jee2027-vinay-lecture-progress-v1';
   const search=document.getElementById('vuLectureSearch');
   const filter=document.getElementById('vuCategoryFilter');
@@ -8242,6 +8258,9 @@ setInterval(()=>{
   if(migrated) persist();
   renderProgress();
   applyFilters();
+  };
+  document.addEventListener('jee-tracker-library-opened',initialize);
+  if(document.getElementById('page-library')?.classList.contains('active'))initialize();
 })();
 </script>
 
