@@ -9251,21 +9251,18 @@ function showProCalendarContextMenu(taskId,x,y){
  menu.style.left=Math.max(8,Math.min(x,window.innerWidth-174))+'px';
  menu.style.top=Math.max(8,Math.min(y,window.innerHeight-104))+'px';
  menu.innerHTML='<div class="pro-calendar-context-title">TASK ACTIONS</div><button type="button" role="menuitem" data-pro-calendar-context-action="edit"><span>✎</span> Edit task</button><button type="button" role="menuitem" class="is-danger" data-pro-calendar-context-action="delete"><span>×</span> Delete task</button>';
+ const editButton=menu.querySelector('[data-pro-calendar-context-action="edit"]');
+ const deleteButton=menu.querySelector('[data-pro-calendar-context-action="delete"]');
+ editButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const id=proCalendarContextTaskId;const item=(state.tasks||[]).find(t=>String(t.id)===String(id));hideProCalendarContextMenu();if(item?.dailyPyq)openDailyPyqEditor(id);else openTaskEditor(id)});
+ deleteButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const id=proCalendarContextTaskId;hideProCalendarContextMenu();if(id)proDeleteCalendarItem(id)});
  document.getElementById('proCalendarFullscreen')?.appendChild(menu);
+ editButton.focus();
 }
 
 const proContent=document.getElementById('proContent');
 
 if(proContent){
- proContent.addEventListener('contextmenu',e=>{
-  if(!proCalendarFullscreenOpen||!e.target.closest('#proCalendarFullscreen'))return;
-  const chip=e.target.closest('[data-pro-calendar-task-menu]');
-  if(!chip)return;
-  e.preventDefault();showProCalendarContextMenu(chip.dataset.proCalendarTaskMenu,e.clientX,e.clientY);
- });
  proContent.addEventListener('click',e=>{
-  const contextAction=e.target.closest('[data-pro-calendar-context-action]');
-  if(contextAction){const id=proCalendarContextTaskId,action=contextAction.dataset.proCalendarContextAction;hideProCalendarContextMenu();if(action==='edit'){const task=(state.tasks||[]).find(item=>String(item.id)===String(id));if(task?.dailyPyq)openDailyPyqEditor(id);else openTaskEditor(id)}else if(action==='delete')proDeleteCalendarItem(id);return}
   if(!e.target.closest('#proCalendarContextMenu'))hideProCalendarContextMenu();
   const full=e.target.closest('[data-pro-calendar-fullscreen]');
   if(full){proCalendarFullscreenOpen=full.dataset.proCalendarFullscreen==='open';renderProMode('calendar',true);return}
@@ -9303,6 +9300,14 @@ if(proContent){
  });
  proContent.addEventListener('dragend',()=>proContent.querySelectorAll('.is-dragging,.is-drop-target').forEach(el=>el.classList.remove('is-dragging','is-drop-target')));
 }
+document.addEventListener('contextmenu',e=>{
+ const root=e.target.closest?.('#proCalendarFullscreen');
+ if(!proCalendarFullscreenOpen||!root)return;
+ const chip=e.target.closest?.('[data-pro-calendar-task-menu]');
+ if(!chip)return;
+ e.preventDefault();e.stopPropagation();
+ showProCalendarContextMenu(chip.dataset.proCalendarTaskMenu,e.clientX,e.clientY);
+},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('proCalendarContextMenu')){hideProCalendarContextMenu();e.stopPropagation();return}if(e.key==='Escape'&&proCalendarFullscreenOpen){proCalendarFullscreenOpen=false;renderProMode('calendar',true)}});
 document.addEventListener('click',e=>{if(proCalendarContextTaskId&&!e.target.closest('#proCalendarContextMenu')&&!e.target.closest('[data-pro-calendar-task-menu]'))hideProCalendarContextMenu()});
 document.addEventListener('submit',e=>{if(e.target?.id==='taskEditorForm'&&proCalendarFullscreenOpen){setTimeout(()=>{if(proCalendarFullscreenOpen)renderProMode('calendar',true)},0)}});
