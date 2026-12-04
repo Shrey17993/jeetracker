@@ -5628,6 +5628,66 @@ main,#mainContent,.page,.page.active,
   animation:none!important;transition:none!important;transform:none!important;
  }
 }
+
+/* Shared room: let Room Chat occupy the sidebar's full remaining height. */
+@media(min-width:1101px){
+ #mergedClassicPages .flow-room-sidebar{
+  display:grid!important;
+  grid-template-rows:auto minmax(0,1fr) auto!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:hidden!important;
+  align-self:stretch!important;
+ }
+ #mergedClassicPages .flow-room-chat{
+  display:flex!important;
+  flex-direction:column!important;
+  grid-row:2!important;
+  height:100%!important;
+  min-height:0!important;
+  overflow:hidden!important;
+ }
+ #mergedClassicPages .flow-room-chat-messages{
+  flex:1 1 0!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+ }
+ #mergedClassicPages .flow-room-chat-compose{flex:0 0 auto!important;margin-top:auto!important}
+ #mergedClassicPages .flow-room-status-line{grid-row:3!important;align-self:end}
+}
+#page-merged:fullscreen .flow-room-sidebar,
+#page-merged.flow-room-fullscreen-fallback .flow-room-sidebar{
+ grid-template-rows:auto minmax(0,1fr) auto!important;
+ height:100%!important;
+ min-height:0!important;
+ max-height:none!important;
+ overflow:hidden!important;
+}
+#page-merged:fullscreen .flow-room-chat,
+#page-merged.flow-room-fullscreen-fallback .flow-room-chat{
+ display:flex!important;
+ flex-direction:column!important;
+ grid-row:2!important;
+ height:100%!important;
+ min-height:0!important;
+ overflow:hidden!important;
+}
+#page-merged:fullscreen .flow-room-chat-messages,
+#page-merged.flow-room-fullscreen-fallback .flow-room-chat-messages{
+ flex:1 1 0!important;
+ min-height:0!important;
+ max-height:none!important;
+ overflow-y:auto!important;
+}
+#page-merged:fullscreen .flow-room-chat-compose,
+#page-merged.flow-room-fullscreen-fallback .flow-room-chat-compose{
+ flex:0 0 auto!important;
+ margin-top:auto!important;
+}
+
 </style></head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
