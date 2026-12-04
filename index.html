@@ -6377,6 +6377,7 @@ header.topbar,
 .flow-room-screen-video-placeholder{background:rgba(5,7,9,.72);padding:12px;text-align:center}
 @media(max-width:760px){.flow-room-screen-heading{align-items:flex-start;flex-direction:column}.flow-room-screen-heading-actions{width:100%;justify-content:space-between}.flow-room-screen-grid{grid-template-columns:1fr}.flow-room-screen-video-wrap{min-height:160px}}
 /* Shared-room scrolling: keep scroll input immediate and avoid large backdrop-filter repaints. */
+html:has(.flow-room-layout){scroll-behavior:auto!important}
 .flow-room-stage-main,.flow-room-chat-messages{
  scroll-behavior:auto!important;
  overscroll-behavior:contain;
