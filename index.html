@@ -8126,30 +8126,72 @@ function proMountChallenge(){
 }
 
 function renderProMode(view,keepScroll=false){
- const oldView=proView,oldScroll=window.scrollY;if(view)proView=view;
- const renderers={today:proRenderToday,roadmap:proRenderRoadmap,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,syllabus:proRenderSyllabus,challenge:proRenderChallenge,customize:proRenderCustomize};
- if(!renderers[proView])proView='today';
- const titles={today:'Today command centre',roadmap:'Roadmap',planner:'Adaptive planner',focus:'Flow',library:'Study library',calendar:'Calendar',syllabus:'Syllabus',challenge:'Challenge',customize:'Workspace settings'};
- const active=proView==='planner'?'roadmap':proView;
- document.querySelectorAll('#mergedClassicPages .pro-nav [data-pro-view]').forEach(b=>{const on=b.dataset.proView===active;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- const title=document.getElementById('proTopTitle');if(title)title.textContent=titles[proView]||'Pro workspace';
- const content=document.getElementById('proContent');
- if(content){
-  let markup='';
-  try{
-   markup=renderers[proView]();
-   if(!String(markup||'').trim())throw new Error('The page renderer returned no content.');
-  }catch(error){
-   console.error('JEE Tracker page render failed:',proView,error);
-   markup='<section class="pro-card pro-card-pad" role="alert"><span class="pro-section-kicker">PAGE LOAD ERROR</span><h2>'+escapeHtml(titles[proView]||'Workspace')+' could not render</h2><p class="pro-muted">'+escapeHtml(error?.message||String(error))+'</p><p class="pro-muted">Your saved study data has not been changed. Use Today in the top navigation while this page is repaired.</p></section>';
-  }
+ let oldScroll=0,pageLabel=String(view||'today');
+ try{
+  const oldView=proView;
+  oldScroll=window.scrollY;
+  if(view)proView=view;
+  pageLabel=String(proView||view||'today');
+  const renderers={today:proRenderToday,roadmap:proRenderRoadmap,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,syllabus:proRenderSyllabus,challenge:proRenderChallenge,customize:proRenderCustomize};
+  if(!renderers[proView])proView='today';
+  pageLabel=String(proView);
+  const titles={today:'Today command centre',roadmap:'Roadmap',planner:'Adaptive planner',focus:'Flow',library:'Study library',calendar:'Calendar',syllabus:'Syllabus',challenge:'Challenge',customize:'Workspace settings'};
+  const active=proView==='planner'?'roadmap':proView;
+  document.querySelectorAll('#mergedClassicPages .pro-nav [data-pro-view]').forEach(b=>{const on=b.dataset.proView===active;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  const title=document.getElementById('proTopTitle');if(title)title.textContent=titles[proView]||'Pro workspace';
+  const app=document.getElementById('mergedClassicPages');
+  const content=document.getElementById('proContent');
+  if(!app||!content)throw new Error('The merged workspace container is missing from the page.');
+  app.hidden=false;
+  content.hidden=false;
+  app.style.setProperty('visibility','visible','important');
+  content.style.setProperty('display','block','important');
+  content.style.setProperty('visibility','visible','important');
+  content.style.setProperty('opacity','1','important');
+  const markup=renderers[proView]();
+  if(typeof markup!=='string'||!markup.trim())throw new Error('The '+pageLabel+' page renderer returned empty content.');
   content.innerHTML=markup;
+  if(!content.childElementCount)throw new Error('The '+pageLabel+' page did not mount any visible sections.');
   if(proView==='today')proMountDailyPyq();
   if(proView==='challenge'&&questionBank)proMountChallenge();
   if(proView==='library')window.dispatchEvent(new Event('jee-tracker-library-opened'));
+  proApplyAppearance();
+  proUpdateHeaderStatus();
+  if(proView==='focus'){
+   proUpdateFocusLive();
+   if(flowRoomViewMode==='shared'){updateFlowRoomMyTimerDom();updateFlowRoomMemberTimersDom()}
+  }
+  if(keepScroll)window.scrollTo({top:oldScroll,behavior:'instant'});
+  else if(view&&oldView!==proView)window.scrollTo({top:0,behavior:'instant'});
+ }catch(error){
+  console.error('JEE Tracker workspace render failed:',pageLabel,error);
+  const app=document.getElementById('mergedClassicPages');
+  const content=document.getElementById('proContent');
+  if(app){app.hidden=false;app.style.setProperty('visibility','visible','important')}
+  if(content){
+   content.hidden=false;
+   content.style.setProperty('display','block','important');
+   content.style.setProperty('visibility','visible','important');
+   content.style.setProperty('opacity','1','important');
+   content.replaceChildren();
+   const panel=document.createElement('section');
+   panel.className='pro-card pro-card-pad';
+   panel.setAttribute('role','alert');
+   const label=document.createElement('div');
+   label.className='pro-section-kicker';
+   label.textContent='WORKSPACE RENDER ERROR';
+   const heading=document.createElement('h2');
+   heading.textContent=(pageLabel||'This')+' page could not be displayed';
+   const message=document.createElement('pre');
+   message.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;color:#e6b7a8;font:12px/1.6 ui-monospace,monospace;margin:12px 0';
+   message.textContent=String(error&&error.stack||error&&error.message||error);
+   const note=document.createElement('p');
+   note.className='pro-muted';
+   note.textContent='Your saved study data has not been changed. This error has been logged in the browser console.';
+   panel.append(label,heading,message,note);
+   content.appendChild(panel);
+  }
  }
- proApplyAppearance();proUpdateHeaderStatus();if(proView==='focus'){proUpdateFocusLive();if(flowRoomViewMode==='shared'){updateFlowRoomMyTimerDom();updateFlowRoomMemberTimersDom()}}
- if(keepScroll)window.scrollTo({top:oldScroll,behavior:'instant'});else if(view&&oldView!==proView)window.scrollTo({top:0,behavior:'instant'});
 }
 function proUpdateHeaderStatus(){
  const pill=document.getElementById('proHeaderStatus');if(!pill)return;const session=state.activeSession;
