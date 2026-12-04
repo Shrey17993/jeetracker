@@ -8752,7 +8752,7 @@ function flowRoomAudioApplyRemote(payload){
   }
  }catch(error){console.warn('Room audio could not follow the shared position',error)}
  window.clearTimeout(flowRoomAudioApplyingRemoteTimer);
- flowRoomAudioApplyingRemoteTimer=window.setTimeout(()=>{flowRoomAudioApplyingRemote=false},1300);
+ flowRoomAudioApplyingRemoteTimer=window.setTimeout(()=>{flowRoomAudioApplyingRemote=false},3500);
  return true;
 }
 let flowRoomAudioApplyingRemoteTimer=null;
@@ -10147,7 +10147,7 @@ body *,body *::before,body *::after{
 .flow-room-audio-load{display:grid;gap:7px}
 .flow-room-audio-load label{color:#8793a0;font:800 8px ui-monospace,monospace;letter-spacing:1px}
 .flow-room-audio-load>div{display:flex;gap:7px;min-width:0}
-.flow-room-audio-load input{width:100%;min-width:0;min-height:34px;padding:8px 10px;border:1px solid rgba(255,255,255,.11);border-radius:8px;background:rgba(255,255,255,.035);color:#e8edf3;font:11px/1.3 inherit}
+.flow-room-audio-load input{width:100%;min-width:0;min-height:34px;padding:8px 10px;border:1px solid rgba(255,255,255,.11);border-radius:8px;background:rgba(255,255,255,.035);color:#e8edf3;font:inherit;font-size:11px;line-height:1.3}
 .flow-room-audio-load button{flex:none;min-height:34px;padding:7px 9px;border:1px solid rgba(215,170,82,.3);border-radius:8px;background:rgba(215,170,82,.1);color:#f2c979;font:800 8px ui-monospace,monospace;letter-spacing:.35px;cursor:pointer}
 .flow-room-audio-help{margin:0;color:#8996a4;font-size:10px;line-height:1.55}
 .flow-room-audio-side{display:grid;gap:12px;min-width:0}
