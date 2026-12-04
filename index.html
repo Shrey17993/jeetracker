@@ -5865,10 +5865,28 @@ state.goalHours=Math.max(1,Math.min(16,Number(state.goalHours)||7.5));
 state.preferences.dailyGoalHours=state.goalHours;
 if(state.activeSession&&!state.activeSession.status)state.activeSession.status='running';
 if(state.activeSession&&!state.activeSession.originalStartedAt)state.activeSession.originalStartedAt=state.activeSession.startedAt||Date.now();
+function qptChapterChecklist(key){
+ const syllabus=qptSyllabi[key];if(!syllabus)return [];
+ const items=[];
+ Object.entries(syllabus).forEach(([subject,topics])=>topics.forEach((topic,index)=>{
+  const chapter=String(topic).trim();
+  items.push({id:`${key}-chapter-${subject.toLowerCase()}-${index+1}-theory`,text:`${chapter} — THEORY`,done:false});
+  items.push({id:`${key}-chapter-${subject.toLowerCase()}-${index+1}-pyq`,text:`${chapter} — MUST-DO PYQs`,done:false});
+ }));
+ return items;
+}
 function ensureRoadmapDefaults(){
  state.roadmap=state.roadmap||{};
  Object.entries(roadmapTemplates).forEach(([key,items])=>{
   if(!Array.isArray(state.roadmap[key]))state.roadmap[key]=items.map((text,i)=>({id:`${key}-${i+1}`,text,done:false}));
+ });
+ // Replace generic QPT workflow defaults with chapter-level Theory and Must-do PYQ checks.
+ roadmapOrder.QPT.forEach(key=>{
+  const generated=qptChapterChecklist(key),current=Array.isArray(state.roadmap[key])?state.roadmap[key]:[];
+  const generic=new Set(roadmapTemplates[key]||[]);
+  const custom=current.filter(item=>!generic.has(String(item.text||'')));
+  const existing=new Set(custom.map(item=>String(item.id)));
+  state.roadmap[key]=[...custom,...generated.filter(item=>!existing.has(item.id))];
  });
 }
 function sanitizeLocalData(value){
@@ -5986,7 +6004,7 @@ const roadmapTemplates={
   'Mathematics · Binomial Theorem','Mathematics · Complex Numbers','Mathematics · Statistics','Mathematics · Integration (Definite & Indefinite)','Mathematics · Straight Lines & Circles','Mathematics · Conic Sections (Parabola, Ellipse, Hyperbola)'
  ]
 };
-const roadmapOrder={QPT:['QPT-1','QPT-2','QPT-4','QPT-8','QPT-10'],QCT:['QCT-Chapters'],QFT:Array.from({length:15},(_,i)=>`QFT-${i+1}`)};
+const roadmapOrder={QPT:Array.from({length:10},(_,i)=>`QPT-${i+1}`),QCT:['QCT-Chapters'],QFT:Array.from({length:15},(_,i)=>`QFT-${i+1}`)};
 
 const qptSyllabi={
  'QPT-1':{Physics:['Units & Dimensions','Maths in Physics','Motion 1D','Motion 2D'],Chemistry:['General Organic Chemistry','Hydrocarbons'],Maths:['Basics of Maths','Quadratic Equations','Sequences & Series']},
@@ -6612,7 +6630,7 @@ function renderRoadmap(){
   const items=state.roadmap[key]||[],done=items.filter(x=>x.done).length,p=items.length?Math.round(done/items.length*100):0;
   const firstOpen=openKeys.size?openKeys.has(key):(index===0);
   const label=key==='QCT-Chapters'?'QCT · CHAPTER TESTS':key.replace('-',' ');
-  const syllabus=key.startsWith('QPT-')?qptSyllabi[key]:null;const syllabusHtml=syllabus?`<div class="qpt-syllabus"><div class="qpt-syllabus-title">${label} · PAPER SYLLABUS <span>Dates intentionally omitted</span></div><div class="qpt-syllabus-grid">${Object.entries(syllabus).map(([subject,topics])=>`<div class="qpt-subject"><b>${subject}</b><p>${topics.map(escapeHtml).join(' · ')}</p></div>`).join('')}</div></div><div class="qpt-checklist-label">PAPER WORKFLOW CHECKLIST</div>`:'';return `<details class="roadmap-details" data-roadmap-key="${key}" ${firstOpen?'open':''}><summary><span class="roadmap-chevron">⌄</span><span class="roadmap-test-name">${label}</span><span class="roadmap-test-progress"><i><b style="width:${p}%"></b></i><small>${done} / ${items.length} DONE</small></span></summary><div class="roadmap-items">${syllabusHtml}${items.map(item=>`<div class="roadmap-item ${item.done?'done':''}"><label><input type="checkbox" data-roadmap-check="${key}|${item.id}" ${item.done?'checked':''}><span class="roadmap-tick"></span><span class="roadmap-item-text">${escapeHtml(item.text)}</span></label><div><button class="roadmap-edit" type="button" data-roadmap-edit="${key}|${item.id}" title="Edit checklist item">EDIT</button><button class="roadmap-delete" type="button" data-roadmap-delete="${key}|${item.id}" title="Remove checklist item" aria-label="Remove item">×</button></div></div>`).join('')||'<div class="roadmap-empty">No checklist items yet. Add your first item below.</div>'}<form class="roadmap-add-form" data-roadmap-form="${key}"><input class="field" name="item" maxlength="140" placeholder="Add a checklist item to ${label}…" required><button class="roadmap-add-btn" type="submit" aria-label="Add item">+</button></form></div></details>`;
+  const syllabusHtml=key.startsWith('QPT-')?'<div class="qpt-checklist-label">CHAPTER-WISE THEORY + MUST-DO PYQs</div>':'';return `<details class="roadmap-details" data-roadmap-key="${key}" ${firstOpen?'open':''}><summary><span class="roadmap-chevron">⌄</span><span class="roadmap-test-name">${label}</span><span class="roadmap-test-progress"><i><b style="width:${p}%"></b></i><small>${done} / ${items.length} DONE</small></span></summary><div class="roadmap-items">${syllabusHtml}${items.map(item=>`<div class="roadmap-item ${item.done?'done':''}"><label><input type="checkbox" data-roadmap-check="${key}|${item.id}" ${item.done?'checked':''}><span class="roadmap-tick"></span><span class="roadmap-item-text">${escapeHtml(item.text)}</span></label><div><button class="roadmap-edit" type="button" data-roadmap-edit="${key}|${item.id}" title="Edit checklist item">EDIT</button><button class="roadmap-delete" type="button" data-roadmap-delete="${key}|${item.id}" title="Remove checklist item" aria-label="Remove item">×</button></div></div>`).join('')||'<div class="roadmap-empty">No checklist items yet. Add your first item below.</div>'}<form class="roadmap-add-form" data-roadmap-form="${key}"><input class="field" name="item" maxlength="140" placeholder="Add a checklist item to ${label}…" required><button class="roadmap-add-btn" type="submit" aria-label="Add item">+</button></form></div></details>`;
  }).join('');
  document.getElementById('qptRoadmap').innerHTML=renderList(roadmapOrder.QPT);
  document.getElementById('qctRoadmap').innerHTML=renderList(roadmapOrder.QCT);
@@ -7922,7 +7940,7 @@ function proRenderRoadmap(){
   const summary=roadmapTotals(group.keys);
   const body=group.keys.map((key,index)=>{
    const items=state.roadmap[key]||[],done=items.filter(x=>x.done).length,rate=items.length?Math.round(done/items.length*100):0,label=key==='QCT-Chapters'?'CHAPTER TEST CHECKLIST':key.replace('-',' · '),syllabus=qptSyllabi[key];
-   const syllabusHtml=syllabus?'<div class="pro-roadmap-syllabus">'+Object.entries(syllabus).map(([subject,topics])=>'<div><b>'+escapeHtml(subject)+'</b><span>'+topics.map(escapeHtml).join(' · ')+'</span></div>').join('')+'</div>':'';
+   const syllabusHtml=syllabus?'<div class="pro-roadmap-syllabus-note">CHAPTER-WISE CHECKLIST · THEORY + MUST-DO PYQs</div>':'';
    return '<details class="pro-roadmap-block" data-pro-roadmap-block="'+escapeHtml(key)+'" '+(proRoadmapOpenKey===key||(!proRoadmapOpenKey&&group.number==='01'&&index===0)?'open':'')+'><summary><span class="pro-roadmap-chevron">⌄</span><span class="pro-roadmap-block-copy"><strong>'+escapeHtml(label)+'</strong><small>'+items.length+' CHECKS · '+done+' COMPLETE</small></span><span class="pro-roadmap-block-progress"><i><b style="width:'+rate+'%"></b></i><em>'+rate+'%</em></span></summary><div class="pro-roadmap-block-body">'+syllabusHtml+'<div class="pro-roadmap-checklist">'+items.map(item=>'<div class="pro-roadmap-item '+(item.done?'is-done':'')+'"><label><input type="checkbox" data-pro-roadmap-check="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'" '+(item.done?'checked':'')+'/><span class="pro-roadmap-tick"></span><span class="pro-roadmap-item-copy">'+escapeHtml(item.text)+'</span></label><span class="pro-roadmap-item-actions"><button type="button" data-pro-roadmap-edit="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'">EDIT</button><button type="button" data-pro-roadmap-delete="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'">×</button></span></div>').join('')+'</div><form class="pro-roadmap-add" data-pro-roadmap-add="'+escapeHtml(key)+'"><input class="pro-input" name="item" maxlength="140" placeholder="Add a checklist item…" required/><button class="pro-button-secondary" type="submit">ADD ITEM +</button></form></div></details>';
   }).join('');
   return '<section class="pro-roadmap-group"><div class="pro-roadmap-group-head"><span>'+group.number+'</span><div><h2>'+group.title+'</h2><p>'+group.sub+'</p></div><strong>'+summary.done+'<small> / '+summary.total+'</small></strong></div>'+body+'</section>';
