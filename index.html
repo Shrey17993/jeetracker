@@ -8587,7 +8587,7 @@ function proApplyPlannerPreview(){
 
 let flowRoomViewMode=(()=>{try{return localStorage.getItem('jee-flow-room-view')==='shared'?'shared':'personal'}catch(e){return'personal'}})();
 let flowRoomCurrent=null,flowRoomMemberships=[],flowRoomDiscoverableRooms=[],flowRoomMembers=[],flowRoomPresence=[],flowRoomTasks=[],flowRoomMessages=[],flowRoomChannel=null;
-let flowRoomScreenSharers=[],flowRoomScreenStream=null,flowRoomScreenHeartbeat=null,flowRoomScreenStatus='Choose SHARE MY SCREEN while Flow is running.',flowRoomScreenBusy=false;
+let flowRoomScreenSharers=[],flowRoomScreenStream=null,flowRoomScreenHeartbeat=null,flowRoomScreenLastRefreshAt=0,flowRoomScreenStatus='Choose SHARE MY SCREEN while Flow is running.',flowRoomScreenBusy=false;
 const flowRoomScreenPeers=new Map(),flowRoomScreenRemoteStreams=new Map(),flowRoomScreenPendingIce=new Map();
 let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomPresenceLastSentAt=0,flowRoomStoppedAt=0,flowRoomStoppedSnapshot=null;
 function flowRoomModeSwitch(active){return '<div class="flow-room-mode-switch"><button type="button" class="'+(active==='personal'?'active':'')+'" data-flow-room-mode="personal">PERSONAL FLOW</button><button type="button" class="'+(active==='shared'?'active':'')+'" data-flow-room-mode="shared">STUDY TOGETHER ↗</button></div>'}
@@ -8679,9 +8679,12 @@ async function flowRoomScreenSignal(to,ownerId,kind,extra={}){
 }
 async function flowRoomScreenRefreshShares(render=true){
  if(!flowRoomCurrent||!cloudClient)return [];
+ const previous=flowRoomScreenSharers.map(x=>x.user_id+':'+x.display_name).sort().join('|');
  const cutoff=new Date(Date.now()-120000).toISOString();
  const {data,error}=await cloudClient.from('flow_room_screen_shares').select('room_id,user_id,display_name,started_at,heartbeat_at').eq('room_id',flowRoomCurrent.id).gt('heartbeat_at',cutoff).order('started_at',{ascending:true});
- if(error)throw error;flowRoomScreenSharers=data||[];if(render)flowRoomScreenRender();return flowRoomScreenSharers;
+ if(error)throw error;flowRoomScreenSharers=data||[];flowRoomScreenLastRefreshAt=Date.now();
+ const current=flowRoomScreenSharers.map(x=>x.user_id+':'+x.display_name).sort().join('|');
+ if(render&&previous!==current)flowRoomScreenRender();return flowRoomScreenSharers;
 }
 async function flowRoomScreenFlushIce(key,pc){
  const pending=flowRoomScreenPendingIce.get(key)||[];flowRoomScreenPendingIce.delete(key);
@@ -9384,6 +9387,7 @@ if(proContent){
 
 setInterval(()=>{
  const now=Date.now(),merged=document.getElementById('page-merged');
+ if(flowRoomChannel&&now-flowRoomScreenLastRefreshAt>30000)flowRoomScreenRefreshShares(true).catch(()=>{});
  if(document.visibilityState!=='hidden'&&flowRoomChannel&&now-flowRoomPresenceLastSentAt>12000)flowRoomSyncMyPresence().catch(()=>{});
  if(merged?.classList.contains('active')&&proView==='focus'&&document.visibilityState!=='hidden'){
   proUpdateFocusLive();
