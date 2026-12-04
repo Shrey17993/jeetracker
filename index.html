@@ -7765,6 +7765,36 @@ function renderChallenge(){
 
 function renderAll(){ensureDayRollover(false);renderToday();renderRoadmap();renderCalendar();renderFlow();renderSyllabus();renderChallenge()}
 // Task creation and actions
+// Remove a task from the canonical state first, then persist and repaint every view
+// that reads that state. The short undo window restores the exact task and ordering.
+let taskDeleteUndoToken = 0;
+function deleteTaskWithUndo(taskId){
+ const index=state.tasks.findIndex(task=>String(task.id)===String(taskId));
+ if(index<0){toast('This task has already been removed.');return false}
+ const deletedTask=state.tasks[index];
+ state.tasks.splice(index,1);
+ const undoToken=++taskDeleteUndoToken;
+ save();
+ renderToday();
+ if(typeof renderCalendar==='function')renderCalendar();
+ if(typeof renderAccountability==='function')renderAccountability();
+ if(typeof accountabilityTick==='function')accountabilityTick();
+ const editor=document.getElementById('taskEditorDialog');
+ if(editor?.open)editor.close();
+ toast('Task deleted.','UNDO',()=>{
+  if(undoToken!==taskDeleteUndoToken)return;
+  if(state.tasks.some(task=>String(task.id)===String(deletedTask.id)))return;
+  state.tasks.splice(Math.min(index,state.tasks.length),0,deletedTask);
+  save();
+  renderToday();
+  if(typeof renderCalendar==='function')renderCalendar();
+  if(typeof renderAccountability==='function')renderAccountability();
+  if(typeof accountabilityTick==='function')accountabilityTick();
+  toast('Task restored.');
+ });
+ return true;
+}
+
 if(typeof renderRevisionChapterOptions==='function')renderRevisionChapterOptions();
 const revisionSubjectControl=document.getElementById('revisionSubject');
 if(revisionSubjectControl&&typeof renderRevisionChapterOptions==='function')revisionSubjectControl.addEventListener('change',renderRevisionChapterOptions);
@@ -9384,9 +9414,21 @@ setInterval(()=>{
 (()=> {
   const header=document.querySelector('.topbar');
   if(!header) return;
-  const syncHeaderState=()=>header.classList.toggle('is-scrolled',window.scrollY>28);
+  let lastScrolled=null, framePending=false;
+  const syncHeaderState=()=>{
+    framePending=false;
+    const scrolled=window.scrollY>28;
+    if(scrolled===lastScrolled)return;
+    lastScrolled=scrolled;
+    header.classList.toggle('is-scrolled',scrolled);
+  };
+  const onScroll=()=>{
+    if(framePending)return;
+    framePending=true;
+    requestAnimationFrame(syncHeaderState);
+  };
   syncHeaderState();
-  window.addEventListener('scroll',syncHeaderState,{passive:true});
+  window.addEventListener('scroll',onScroll,{passive:true});
 })();
 </script>
 
@@ -9568,6 +9610,44 @@ setInterval(()=>{
  #mergedClassicPages .flow-room-task-add{flex-direction:column}
  #mergedClassicPages .flow-room-task-add button{width:100%}
  #mergedClassicPages .flow-room-member-actions{flex-direction:column}
+}
+</style>
+
+
+<style id="scroll-performance-pass">
+/* Keep the visual surfaces, but avoid expensive full-screen masked paints and
+   repeated backdrop-filter work while the document is being scrolled. */
+html, :root { scroll-behavior:auto!important; }
+body::before { contain:paint; transform:translateZ(0); }
+body::after {
+  padding:0!important;
+  background:transparent!important;
+  border:1px solid transparent!important;
+  border-image:linear-gradient(118deg,
+    rgba(222,166,107,.25) 0%,
+    rgba(210,175,140,.19) 22%,
+    rgba(177,172,163,.14) 43%,
+    rgba(151,165,174,.13) 60%,
+    rgba(128,164,188,.18) 80%,
+    rgba(119,165,193,.24) 100%) 1!important;
+  -webkit-mask:none!important;
+  mask:none!important;
+  opacity:.6!important;
+  contain:paint;
+}
+.topbar,
+.pro-topbar,
+.pro-sidebar,
+.pro-card,
+.library-tabs,
+.flow-room-stage-top,
+.flow-room-room-intro,
+.flow-room-focus-pulse,
+.flow-room-roster-block,
+.flow-room-member-card,
+.flow-room-stage-foot {
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
 }
 </style>
 
