@@ -4504,6 +4504,146 @@ button,.task-row,.roadmap-track,.roadmap-details,.cal-day,.resource-card,.vu-les
 @media(max-width:1100px){.flow-room-layout{grid-template-columns:minmax(0,1fr)}.flow-room-stage{min-height:560px}.flow-room-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;max-height:none;border-left:0;border-top:1px solid rgba(203,216,235,.1)}.flow-room-own-timer{grid-column:1/-1}.flow-room-chat{grid-column:1/-1;min-height:280px}.flow-room-status-line{grid-column:1/-1}}
 @media(max-width:760px){.flow-room-stage-top{align-items:flex-start;flex-direction:column;padding:14px}.flow-room-stage-presence{align-items:flex-start;flex-direction:column;gap:7px}.flow-room-stage-main{padding:24px 15px;gap:24px}.flow-room-room-intro{align-items:flex-start}.flow-room-room-count{flex-basis:82px;padding:10px 6px}.flow-room-roster{grid-template-columns:1fr}.flow-room-sidebar{display:flex;flex-direction:column}.flow-room-widget{width:100%}.flow-room-task-add input,.flow-room-chat-compose input{font-size:16px}.flow-room-chat{min-height:260px}.flow-room-chat-messages{max-height:220px}}
 @media(max-width:380px){.flow-room-room-intro{flex-direction:column}.flow-room-room-count{display:flex;align-items:center;width:100%}.flow-room-member-card{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:11px 9px}.flow-room-member-card .flow-room-avatar{width:34px;height:34px;flex-basis:34px}.flow-room-member-time-wrap>strong{font-size:11px}}
+
+/* Shared room visual refresh — warm, immersive library + quiet glass utility panels */
+.flow-room-mode-switch{margin:0 0 14px}
+.flow-room-mode-switch button{border-color:rgba(206,170,119,.2);background:rgba(20,16,13,.72);color:#b8a58d;box-shadow:0 6px 18px rgba(0,0,0,.12);backdrop-filter:blur(12px)}
+.flow-room-mode-switch button.active{border-color:rgba(224,174,105,.55);background:linear-gradient(135deg,rgba(203,145,76,.22),rgba(99,62,35,.2));color:#f5d9ad}
+.flow-room-layout{grid-template-columns:minmax(0,1fr) 354px;border:1px solid rgba(213,174,126,.2);border-radius:22px;background:#100d0b;box-shadow:0 34px 90px rgba(0,0,0,.42),0 1px 0 rgba(255,228,188,.06) inset}
+.flow-room-stage{min-height:750px;background-color:#160f0b;background-image:linear-gradient(180deg,rgba(8,8,9,.26),rgba(9,8,8,.14) 32%,rgba(8,7,7,.68)),url('/study-room-scene.svg')!important;background-position:center center;background-size:cover;background-repeat:no-repeat}
+.flow-room-stage:before{background:linear-gradient(180deg,rgba(7,7,8,.5),rgba(8,7,7,.2) 24%,rgba(8,7,7,.44) 58%,rgba(7,6,5,.8)),linear-gradient(90deg,rgba(5,5,5,.2),transparent 18%,transparent 82%,rgba(5,5,5,.28));}
+.flow-room-stage:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 76%,rgba(245,156,72,.13),transparent 42%);mix-blend-mode:screen}
+.flow-room-stage-top{padding:17px 20px;background:rgba(15,12,10,.54);border-bottom:1px solid rgba(236,203,157,.12);backdrop-filter:blur(18px)}
+.flow-room-stage-actions button{border-color:rgba(233,203,164,.18);background:rgba(18,14,11,.68);color:#f0dfc7;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.flow-room-stage-actions button:hover{border-color:rgba(232,185,120,.5);background:rgba(113,75,42,.48);transform:translateY(-1px)}
+.flow-room-live{color:#d6e7c9}
+.flow-room-live i{background:#a5d79a;box-shadow:0 0 14px rgba(165,215,154,.75)}
+.flow-room-roster-meta{color:#c0ae96}
+.flow-room-stage-main{padding:clamp(22px,3vw,38px);gap:24px;justify-content:flex-start}
+.flow-room-room-intro{align-items:center;padding:clamp(17px,2.2vw,26px);border:1px solid rgba(235,202,158,.15);border-radius:19px;background:linear-gradient(135deg,rgba(23,18,15,.78),rgba(15,13,12,.56));box-shadow:0 16px 38px rgba(0,0,0,.22),0 1px 0 rgba(255,237,207,.04) inset;backdrop-filter:blur(16px)}
+.flow-room-room-intro h2{font-size:clamp(30px,3.2vw,46px);letter-spacing:-1.6px;text-shadow:0 4px 24px rgba(0,0,0,.4)}
+.flow-room-room-intro p{color:rgba(247,233,212,.72);font-size:12px;line-height:1.65}
+.flow-room-room-count{border-color:rgba(225,178,114,.22);border-radius:15px;background:linear-gradient(145deg,rgba(160,107,57,.24),rgba(45,32,23,.52));box-shadow:0 10px 24px rgba(0,0,0,.16);backdrop-filter:blur(10px)}
+.flow-room-room-count strong{color:#f6d29e;text-shadow:0 0 24px rgba(226,162,88,.18)}
+.flow-room-room-count span{color:#c3ab8c}
+.flow-room-roster-block{padding:18px;border:1px solid rgba(228,199,159,.14);border-radius:19px;background:rgba(13,12,11,.6);box-shadow:0 20px 45px rgba(0,0,0,.18);backdrop-filter:blur(16px)}
+.flow-room-roster-heading{border-bottom-color:rgba(234,205,166,.13);margin-bottom:13px}
+.flow-room-roster-heading strong{color:#f1e3ce}
+.flow-room-roster-heading small,.flow-room-roster-heading>span{color:#b9a78e}
+.flow-room-roster{gap:9px}
+.flow-room-member-card{padding:12px 12px;border:1px solid rgba(228,199,159,.13);border-radius:14px;background:linear-gradient(145deg,rgba(46,35,28,.82),rgba(19,17,16,.86));box-shadow:0 8px 24px rgba(0,0,0,.2);backdrop-filter:blur(12px);transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.flow-room-member-card:hover{transform:translateY(-2px);border-color:rgba(225,179,117,.34)}
+.flow-room-member-card.studying{border-color:rgba(143,190,134,.32);background:linear-gradient(145deg,rgba(37,62,45,.78),rgba(18,26,20,.9))}
+.flow-room-member-card.paused{border-color:rgba(220,173,108,.34);background:linear-gradient(145deg,rgba(62,45,29,.8),rgba(26,20,16,.9))}
+.flow-room-member-card.break{border-color:rgba(134,163,198,.28);background:linear-gradient(145deg,rgba(38,49,62,.8),rgba(18,21,25,.9))}
+.flow-room-member-card.offline{opacity:.58}
+.flow-room-member-card .flow-room-avatar{border-color:rgba(255,232,198,.22);background:linear-gradient(145deg,#8c6947,#38291f);box-shadow:0 5px 14px rgba(0,0,0,.28)}
+.flow-room-member-card.self .flow-room-avatar{background:linear-gradient(145deg,#e0b777,#80552f);color:#28190e}
+.flow-room-member-name{color:#f6ead8}
+.flow-room-member-name em{color:#f1c98e}
+.flow-room-member-subject{color:#c1b19b}
+.flow-room-member-intent{color:#9f907d}
+.flow-room-member-time-wrap>strong{color:#f2d9b4}
+.flow-room-member-time-wrap>small{color:#a99a86}
+.flow-room-member-state{border-color:rgba(235,216,190,.14);background:rgba(0,0,0,.15);color:#c3b49f}
+.flow-room-member-card.studying .flow-room-member-state{color:#bde1ae;border-color:rgba(154,207,139,.28);background:rgba(102,148,85,.12)}
+.flow-room-member-card.paused .flow-room-member-state{color:#f2cf9d}
+.flow-room-member-card.break .flow-room-member-state{color:#b7cbe3}
+.flow-room-stage-foot{padding:14px 22px;border-top-color:rgba(234,205,166,.12);background:rgba(11,9,8,.62);color:#c6b59e;backdrop-filter:blur(12px)}
+.flow-room-sidebar{grid-template-rows:auto auto minmax(240px,1fr) auto;max-height:850px;background:linear-gradient(180deg,#1a1511 0%,#100e0c 48%,#0d0c0b 100%);border-left:1px solid rgba(219,180,130,.16);color:#f1e6d7}
+.flow-room-widget{padding:17px 16px;border-bottom-color:rgba(227,195,153,.12)}
+.flow-room-widget-head strong{color:#f1dfc8;letter-spacing:1.2px}
+.flow-room-widget-head small{color:#ad9b83}
+.flow-room-own-timer{background:radial-gradient(ellipse at 50% 0%,rgba(218,155,81,.19),transparent 70%),linear-gradient(155deg,rgba(54,37,24,.36),rgba(17,14,12,.3))}
+.flow-room-my-clock{margin:12px 0 5px;color:#ffe3b8;font-size:clamp(40px,4.2vw,52px);letter-spacing:-2.8px;text-shadow:0 0 28px rgba(236,166,91,.19)}
+.flow-room-my-status{color:#c0ad94}
+.flow-room-my-fields select,.flow-room-my-fields input{border-color:rgba(224,192,152,.16);border-radius:10px;background:rgba(11,10,9,.62);color:#f1e3d0}
+.flow-room-my-fields select:focus,.flow-room-my-fields input:focus,.flow-room-task-add input:focus,.flow-room-chat-compose input:focus{outline:2px solid rgba(221,171,106,.35);outline-offset:1px;border-color:rgba(226,177,112,.52)}
+.flow-room-my-controls button{border-color:rgba(226,194,153,.16);background:rgba(255,255,255,.045);color:#e5d6c1;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.flow-room-my-controls button:hover,.flow-room-my-break-actions button:hover{border-color:rgba(230,184,119,.44);background:rgba(171,115,59,.14);transform:translateY(-1px)}
+.flow-room-my-controls button.primary{background:linear-gradient(135deg,#f1c786,#bd8549);border-color:#e6b675;color:#26180d;box-shadow:0 7px 18px rgba(186,123,57,.18)}
+.flow-room-my-controls button.secondary{background:rgba(255,255,255,.04)}
+.flow-room-my-session-note,.flow-room-my-break-row{border:1px solid rgba(225,194,152,.1);background:rgba(255,255,255,.035)}
+.flow-room-my-session-note span,.flow-room-my-break-row strong{color:#f0c98f}
+.flow-room-my-session-note small,.flow-room-my-break-row span{color:#b6a58e}
+.flow-room-my-break-actions button{border-color:rgba(225,194,152,.14);background:rgba(255,255,255,.035);color:#cbb99f}
+.flow-room-task-list{max-height:190px}
+.flow-room-task-row{border-bottom-color:rgba(229,203,169,.09);color:#e9dece}
+.flow-room-task-row span{color:#e3d5c1}
+.flow-room-task-row.done span{color:#968b7b}
+.flow-room-task-row input{accent-color:#d8a45f}
+.flow-room-task-add input,.flow-room-chat-compose input{border-color:rgba(224,192,152,.15);background:rgba(7,7,7,.42);color:#f1e5d5}
+.flow-room-task-add input::placeholder,.flow-room-chat-compose input::placeholder{color:#827665}
+.flow-room-task-add button,.flow-room-chat-compose button{background:linear-gradient(135deg,#e7bc7d,#b77a40);color:#24170d;transition:filter .18s ease,transform .18s ease}
+.flow-room-task-add button:hover,.flow-room-chat-compose button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.flow-room-chat-messages{max-height:290px}
+.flow-room-chat-line{border-color:rgba(226,193,151,.11);background:rgba(255,255,255,.045)}
+.flow-room-chat-line.mine{border-color:rgba(228,177,107,.2);background:rgba(166,111,54,.17)}
+.flow-room-chat-line strong{color:#e9c18d}
+.flow-room-chat-line p{color:#e9dfd1}
+.flow-room-empty{border-color:rgba(227,196,157,.17);background:rgba(255,255,255,.025);color:#b6a58f}
+.flow-room-status-line{border-top-color:rgba(227,196,157,.12);color:#a99882;background:rgba(7,7,6,.35)}
+/* Lobby uses the same room world so joining does not feel like a different product. */
+.flow-room-lobby-hero{border-color:rgba(231,196,150,.22);background-image:linear-gradient(180deg,rgba(8,7,6,.1),rgba(8,7,6,.86)),url('/study-room-scene.svg');background-position:center;background-size:cover;box-shadow:0 18px 46px rgba(0,0,0,.2)}
+.flow-room-lobby-hero:after{background:linear-gradient(180deg,rgba(6,5,4,.04),rgba(6,5,4,.84))}
+.flow-room-lobby-card{border-color:rgba(225,194,152,.14);background:linear-gradient(150deg,rgba(36,27,20,.92),rgba(17,15,13,.96));box-shadow:0 12px 30px rgba(0,0,0,.16)}
+.flow-room-lobby-card h3{color:#f0e1cc}
+.flow-room-lobby-card p,.flow-room-status{color:#b8a68d}
+.flow-room-form input{border-color:rgba(225,194,152,.16);background:rgba(8,8,7,.56);color:#f1e5d4}
+.flow-room-form input:focus{outline:2px solid rgba(221,171,106,.34);outline-offset:1px}
+.flow-room-form button.primary,.flow-room-action.primary{background:linear-gradient(135deg,#f1c786,#bd8549);color:#24180e;box-shadow:0 8px 20px rgba(177,117,55,.16)}
+.flow-room-form button,.flow-room-action{border-color:rgba(225,194,152,.18);background:rgba(255,255,255,.04);color:#eadcc8}
+.flow-room-directory-heading strong{color:#ead9c2}
+.flow-room-directory-heading small{color:#b19c7e}
+.flow-room-directory-card{border-color:rgba(225,194,152,.14);border-radius:14px;background:linear-gradient(140deg,rgba(49,37,27,.72),rgba(20,17,14,.86));transition:transform .18s ease,border-color .18s ease}
+.flow-room-directory-card:hover{transform:translateY(-1px);border-color:rgba(226,180,116,.42)}
+.flow-room-directory-copy strong{color:#f1e4d2}
+.flow-room-directory-copy small{color:#ad9b84}
+.flow-room-action:not(.primary):hover,.flow-room-form button:not(:disabled):hover{border-color:rgba(229,179,111,.5);background:rgba(168,112,55,.16)}
+.flow-room-status{color:#b7a68f}
+.flow-room-status-line{overflow-wrap:anywhere}
+.flow-room-stage-actions button:focus-visible,.flow-room-my-controls button:focus-visible,.flow-room-action:focus-visible,.flow-room-form button:focus-visible,.flow-room-directory-card button:focus-visible,.flow-room-task-add button:focus-visible,.flow-room-chat-compose button:focus-visible{outline:2px solid #f0c88f;outline-offset:3px}
+@media(max-width:1100px){
+ .flow-room-layout{grid-template-columns:minmax(0,1fr)}
+ .flow-room-stage{min-height:640px}
+ .flow-room-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;max-height:none;overflow:visible;border-left:0;border-top:1px solid rgba(219,180,130,.16)}
+ .flow-room-own-timer{grid-column:1/-1}
+ .flow-room-chat{grid-column:1/-1;min-height:260px}
+ .flow-room-status-line{grid-column:1/-1}
+}
+@media(max-width:760px){
+ .flow-room-layout{border-radius:17px}
+ .flow-room-stage{min-height:unset}
+ .flow-room-stage-top{padding:13px 14px}
+ .flow-room-stage-main{padding:22px 13px;gap:17px}
+ .flow-room-room-intro{align-items:flex-start;padding:16px;gap:12px}
+ .flow-room-room-intro h2{font-size:clamp(27px,8vw,36px)}
+ .flow-room-room-intro p{font-size:11px}
+ .flow-room-room-count{flex-basis:70px;padding:10px 7px}
+ .flow-room-room-count strong{font-size:27px}
+ .flow-room-roster-block{padding:13px;border-radius:15px}
+ .flow-room-roster{grid-template-columns:1fr;gap:8px}
+ .flow-room-member-card{padding:11px 10px}
+ .flow-room-stage-foot{padding:12px 14px}
+ .flow-room-sidebar{display:flex;flex-direction:column}
+ .flow-room-widget{width:100%;padding:15px}
+ .flow-room-chat{min-height:250px}
+ .flow-room-chat-messages{max-height:230px}
+ .flow-room-task-add input,.flow-room-chat-compose input{font-size:16px}
+ .flow-room-lobby{grid-template-columns:minmax(0,1fr)}
+ .flow-room-lobby-hero{min-height:300px}
+}
+@media(max-width:420px){
+ .flow-room-room-intro{flex-direction:column}
+ .flow-room-room-count{display:flex;align-items:center;justify-content:flex-start;width:100%;flex-basis:auto;gap:9px}
+ .flow-room-room-count strong{font-size:22px}
+ .flow-room-member-card{grid-template-columns:34px minmax(0,1fr) auto;gap:8px}
+ .flow-room-member-time-wrap>strong{font-size:11px}
+ .flow-room-stage-actions button{font-size:8px;padding:7px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .flow-room-member-card,.flow-room-directory-card,.flow-room-stage-actions button,.flow-room-my-controls button{transition:none}
+}
 </style></head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
