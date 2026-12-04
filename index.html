@@ -2706,7 +2706,7 @@ a{color:var(--amber)}
 .roadmap-track-head h2{font-size:25px}
 .roadmap-track-head p{color:var(--muted)}
 .track-count{border-color:var(--line);border-radius:9px;background:rgba(211,228,247,.035);color:var(--soft)}
-.roadmap-qpt .track-kicker,.roadmap-qpt .roadmap-test-name{color:var(--blue)}
+.roadmap-main-checklist .track-kicker,.roadmap-main-checklist .roadmap-test-name{color:var(--blue)}
 .roadmap-qft .track-kicker,.roadmap-qft .roadmap-test-name{color:var(--mint)}
 
 .roadmap-details{border-bottom-color:rgba(194,211,231,.075)}
@@ -6606,13 +6606,15 @@ function rebuildMustDoCounts(){
   return {id:row.key,name:row.name,count:counts.reduce((sum,item)=>sum+item.count,0),detail:counts.map(item=>item.year+': '+item.count).join(' · ')};
  });
 }
+const oldMustDoToNew={ray:'ray-optics',electro:'electrostatics',magnet:'moving-charges',thermo:'thermodynamics',capacitor:'capacitors'};
+Object.entries(oldMustDoToNew).forEach(([oldKey,newKey])=>{if(state.mustDo?.[oldKey]&&!state.mustDo[newKey])state.mustDo[newKey]=true});
 function mustDoById(id){return mustDo.find(item=>item.id===id)||null}
 const physicsChallengeWeightage={
  current:6.6,thermal:6.2,kinematics:5.9,'ray-optics':5.5,thermodynamics:7.9,
  modern:9.1,units:5.4,rotation:4.9,capacitors:4.9,'work-energy':4.2,
  semiconductors:4.1,'moving-charges':5.2,gravitation:3.8,laws:3.8,ac:3.5,
  shm:3.4,'wave-optics':3.2,electrostatics:3.1,emi:2.7,'wave-motion':2.3,
- fluid:2.0,'em-waves':2.4,solids:2.0,'com-collision':2.0
+ fluid:6.2,'em-waves':2.4,solids:6.2,'com-collision':4.9
 };
 function physicsChallengeShare(row){
  return physicsChallengeWeightage[typeof row==='string'?row:row?.key]||0;
