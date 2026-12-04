@@ -9311,7 +9311,7 @@ function flowRoomAggregateFocusSeconds(){
 }
 function flowRoomMilestoneMarkup(){
  const total=flowRoomAggregateFocusSeconds(),minutes=Math.floor(total/60),next=(Math.floor(minutes/60)+1)*60,progress=Math.min(100,(minutes%60)/60*100);
- return '<div class="flow-room-milestone-top"><span class="flow-room-milestone-icon">✦</span><div><strong>ROOM FOCUS MILESTONE</strong><small>'+minutes+' COMBINED MINUTES · NEXT '+next+' MIN</small></div><b>'+Math.floor(progress)+'%</b></div><div class="flow-room-milestone-track"><i style="width:'+progress.toFixed(1)+'%"></i></div>';
+ return '<div class="flow-room-milestone-top"><span class="flow-room-milestone-icon">✦</span><div><strong>ROOM FOCUS MILESTONE</strong><small>'+minutes+' LIVE COMBINED MINUTES · NEXT '+next+' MIN</small></div><b>'+Math.floor(progress)+'%</b></div><div class="flow-room-milestone-track"><i style="width:'+progress.toFixed(1)+'%"></i></div>';
 }
 function flowRoomCheckMilestones(){
  const minutes=Math.floor(flowRoomAggregateFocusSeconds()/60),level=Math.floor(minutes/60)*60;
@@ -9815,6 +9815,7 @@ function renderProMode(view,keepScroll=false){
   flowRoomAudioBeforeRender();
   content.innerHTML=markup;
   flowRoomAudioAfterRender();
+  if(proView==='focus'&&flowRoomViewMode==='shared')flowRoomUpdateFullscreenButton();
   if(!content.childElementCount)throw new Error('The '+pageLabel+' page did not mount any visible sections.');
   if(proView==='today')proMountDailyPyq();
   if(proView==='challenge'&&questionBank)proMountChallenge();
@@ -10723,7 +10724,9 @@ body *,body *::before,body *::after{
 #mergedClassicPages .flow-room-stage.has-active-focus:after{animation:roomAmbientBreath 6s ease-in-out infinite;opacity:1}
 #mergedClassicPages .flow-room-stage.has-active-focus{background-position:center 56%;transition:background-position .6s ease,filter .6s ease}
 #mergedClassicPages .flow-room-member-card.station{isolation:isolate}
-#mergedClassicPages .flow-room-member-card.station:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;border-radius:inherit;background:radial-gradient(ellipse at 85% 0%,rgba(158,207,133,.15),transparent 48%);transition:opacity .35s ease}
+#mergedClassicPages .flow-room-member-card.station:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;border-radius:inherit;background:radial-gradient(ellipse at 85% 0%,rgba(158,207,133,.15),transparent 48%);transition:opacity .35s ease}
+#mergedClassicPages .flow-room-member-card.station:before{z-index:2}
+#mergedClassicPages .flow-room-member-card.station>*{position:relative;z-index:1}
 #mergedClassicPages .flow-room-member-card.station.studying:after{opacity:1;animation:deskActiveBreath 4.8s ease-in-out infinite}
 #mergedClassicPages .flow-room-member-card.station.studying:before{animation:deskStripeGlow 3.8s ease-in-out infinite}
 #mergedClassicPages .flow-room-member-card.station.paused:after{opacity:.42;background:radial-gradient(ellipse at 85% 0%,rgba(235,190,123,.12),transparent 48%)}
