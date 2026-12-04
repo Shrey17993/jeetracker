@@ -5306,6 +5306,319 @@ main,#mainContent,.page,.page.active,
  .pro-roadmap-add .pro-input{flex:1 1 100%}
  .pro-roadmap-add .pro-button-secondary{width:100%}
 }
+
+/* GODMODE — site-wide visual quality pass */
+#mergedClassicPages{
+ --gm-radius:18px;
+ --gm-card-shadow:0 16px 42px rgba(0,0,0,.20);
+ --gm-card-shadow-hover:0 22px 52px rgba(0,0,0,.27);
+ width:100%;max-width:100%;min-width:0;overflow:clip;
+}
+#mergedClassicPages .pro-main{width:100%;min-width:0;max-width:100%}
+#mergedClassicPages .pro-content{
+ width:min(100%,1840px);max-width:1840px;min-width:0;margin-inline:auto;
+ padding:clamp(22px,2.7vw,46px) clamp(16px,2.8vw,52px) 64px;
+}
+#mergedClassicPages .pro-content :is(section,article,aside,form,header,footer){min-width:0}
+#mergedClassicPages .pro-content :is(h1,h2,h3,h4,p,strong,small,span,label,a,button){
+ overflow-wrap:break-word;
+}
+#mergedClassicPages .pro-content :is(input,select,textarea,button){max-width:100%}
+#mergedClassicPages .pro-content :is(.pro-card,.pro-roadmap-block,.pro-syllabus-subject-panel,.pro-syllabus-group,.pro-challenge-matrix,.pro-challenge-workspace,.pro-setting-card){
+ border-radius:var(--gm-radius);
+}
+#mergedClassicPages .pro-card{
+ box-shadow:var(--gm-card-shadow);
+ background-image:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.006) 58%);
+}
+#mergedClassicPages .pro-card-head{min-width:0;flex-wrap:wrap}
+#mergedClassicPages .pro-card-head>div{min-width:0}
+#mergedClassicPages .pro-card-head p{max-width:70ch;line-height:1.55}
+#mergedClassicPages .pro-info-strip{
+ display:flex;align-items:flex-start;gap:12px;padding:15px 17px;
+ border:1px solid var(--gm-line);border-radius:13px;
+ background:linear-gradient(110deg,rgba(255,255,255,.035),rgba(255,255,255,.012));
+ color:#aebbc9;font-size:12px;line-height:1.65;
+}
+#mergedClassicPages .pro-info-strip>span:first-child{flex:none;color:var(--pro-accent)}
+#mergedClassicPages .pro-empty{
+ padding:24px 18px;border:1px dashed rgba(190,211,235,.16);border-radius:13px;
+ background:rgba(255,255,255,.012);color:#9ba9b8;font-size:13px;line-height:1.65;text-align:center;
+}
+#mergedClassicPages .pro-tag{
+ display:inline-flex;align-items:center;justify-content:center;max-width:100%;
+ padding:6px 9px;border:1px solid var(--gm-line);border-radius:7px;
+ background:rgba(255,255,255,.025);color:#aebdcb;
+ font:800 9px/1.3 ui-monospace,monospace;letter-spacing:.65px;white-space:normal;
+}
+#mergedClassicPages :is(.pro-button,.pro-button-secondary,.pro-mini-button,.pro-icon-button,.pro-top-classic,.pro-bookmark){
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ min-height:38px;max-width:100%;border-radius:10px;line-height:1.25;
+ white-space:normal;text-align:center;
+}
+#mergedClassicPages :is(.pro-button,.pro-button-secondary,.pro-mini-button,.pro-icon-button,.pro-top-classic):disabled{
+ opacity:.42;cursor:not-allowed;transform:none;box-shadow:none;
+}
+#mergedClassicPages :is(.pro-input,.pro-select,.pro-setting-field input,.pro-setting-field select){
+ width:100%;min-width:0;max-width:100%;min-height:44px;border-radius:10px;
+}
+#mergedClassicPages :is(.pro-input,.pro-select,textarea){line-height:1.4}
+#mergedClassicPages .pro-content :is(.pro-grid,.pro-two-col,.pro-hero-grid,.pro-analytics-grid,.pro-roadmap-overview,.pro-roadmap-kpis,.pro-syllabus-overview,.pro-syllabus-subjects,.pro-calendar-layout,.pro-setting-grid,.pro-settings-fields,.pro-library-grid,.pro-lecture-list,.pro-focus-layout,.pro-plan-days,.pro-challenge-overview){
+ min-width:0;
+}
+#mergedClassicPages .pro-content :is(.pro-grid,.pro-two-col,.pro-hero-grid,.pro-analytics-grid,.pro-roadmap-overview,.pro-syllabus-overview,.pro-calendar-layout,.pro-setting-grid,.pro-focus-layout)>*{min-width:0}
+#mergedClassicPages .pro-section-kicker{line-height:1.45}
+#mergedClassicPages .pro-footer{gap:12px;flex-wrap:wrap;line-height:1.5}
+
+/* TODAY — clear hierarchy, no squeezed action columns */
+#mergedClassicPages .pro-classic-hero{
+ grid-template-columns:minmax(0,1.45fr) minmax(260px,.75fr);
+ gap:clamp(22px,3vw,48px);align-items:stretch;
+}
+#mergedClassicPages .pro-classic-hero-copy{min-width:0}
+#mergedClassicPages .pro-classic-hero-copy h1{font-size:clamp(34px,4.1vw,58px);line-height:1.04;letter-spacing:-2px}
+#mergedClassicPages .pro-classic-hero-copy p{max-width:66ch;line-height:1.7}
+#mergedClassicPages .pro-classic-hero-side{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:13px}
+#mergedClassicPages .pro-classic-hero-cta{width:100%;min-width:0;gap:12px}
+#mergedClassicPages .pro-classic-hero-cta>span:nth-child(2){min-width:0}
+#mergedClassicPages .pro-classic-hero-cta strong,#mergedClassicPages .pro-classic-hero-cta small{overflow-wrap:anywhere}
+#mergedClassicPages .pro-classic-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#mergedClassicPages .pro-classic-stat{min-width:0;padding:17px 18px;overflow:hidden}
+#mergedClassicPages .pro-classic-stat>strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#mergedClassicPages .pro-today-workspace{gap:14px}
+#mergedClassicPages .pro-task-row{
+ grid-template-columns:28px minmax(0,1fr) auto;gap:13px;align-items:center;
+ min-width:0;padding:14px 8px;
+}
+#mergedClassicPages .pro-task-main{min-width:0}
+#mergedClassicPages .pro-task-main strong{display:block;line-height:1.45;overflow-wrap:anywhere}
+#mergedClassicPages .pro-task-main small{display:block;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+#mergedClassicPages .pro-task-meta{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px;min-width:0}
+#mergedClassicPages .pro-inline-form{
+ display:grid;grid-template-columns:minmax(180px,1.8fr) repeat(2,minmax(110px,.75fr)) minmax(95px,.6fr) auto;
+ align-items:center;gap:9px;min-width:0;
+}
+#mergedClassicPages .pro-inline-form>*{min-width:0;width:100%}
+#mergedClassicPages .pro-revision-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+#mergedClassicPages .pro-revision-row>div{min-width:0}
+#mergedClassicPages .pro-revision-row strong{display:block;overflow-wrap:anywhere;line-height:1.45}
+#mergedClassicPages .pro-revision-row small{display:block;line-height:1.5}
+
+/* ROADMAP — distinct sections and stable task rows */
+#mergedClassicPages .pro-roadmap-overview{grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr);gap:14px}
+#mergedClassicPages .pro-roadmap-overall{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:22px}
+#mergedClassicPages .pro-roadmap-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0}
+#mergedClassicPages .pro-roadmap-kpi{min-width:0}
+#mergedClassicPages .pro-roadmap-group{min-width:0}
+#mergedClassicPages .pro-roadmap-group-head{display:flex;align-items:center;gap:14px;min-width:0}
+#mergedClassicPages .pro-roadmap-group-head>div{min-width:0}
+#mergedClassicPages .pro-roadmap-group-head>strong{flex:none;font-variant-numeric:tabular-nums}
+#mergedClassicPages .pro-roadmap-block summary{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(110px,150px);gap:12px;min-width:0}
+#mergedClassicPages .pro-roadmap-block-copy{min-width:0}
+#mergedClassicPages .pro-roadmap-block-copy strong{display:block;line-height:1.4;overflow-wrap:anywhere}
+#mergedClassicPages .pro-roadmap-block-copy small{display:block;line-height:1.45;white-space:normal}
+#mergedClassicPages .pro-roadmap-block-progress{width:100%;min-width:0;max-width:150px;margin:0}
+#mergedClassicPages .pro-roadmap-block-body{min-width:0}
+#mergedClassicPages .pro-roadmap-item{grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+#mergedClassicPages .pro-roadmap-item label{min-width:0}
+#mergedClassicPages .pro-roadmap-item-copy{display:block;min-width:0;line-height:1.55;overflow-wrap:anywhere}
+#mergedClassicPages .pro-roadmap-item-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:none}
+#mergedClassicPages .pro-roadmap-item-actions button{min-width:38px;min-height:32px}
+#mergedClassicPages .pro-roadmap-add{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px}
+#mergedClassicPages .pro-roadmap-add>*{min-width:0}
+
+/* PLANNER — balanced controls and readable recovery cards */
+#mergedClassicPages .pro-planner-toolbar{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+ align-items:end;gap:14px;padding:clamp(18px,2.2vw,28px);
+}
+#mergedClassicPages .pro-planner-toolbar .pro-field-wrap{min-width:0;display:grid;gap:7px}
+#mergedClassicPages .pro-planner-toolbar .pro-field-wrap label{line-height:1.45}
+#mergedClassicPages .pro-plan-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#mergedClassicPages .pro-plan-day{min-width:0}
+#mergedClassicPages .pro-plan-day-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#mergedClassicPages .pro-plan-day-head>*{min-width:0}
+#mergedClassicPages .pro-plan-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+#mergedClassicPages .pro-plan-item>span{min-width:0;overflow-wrap:anywhere}
+#mergedClassicPages .pro-plan-item b{line-height:1.5}
+#mergedClassicPages .pro-plan-item small{line-height:1.5;overflow-wrap:anywhere}
+
+/* FLOW — controls wrap instead of colliding */
+#mergedClassicPages .pro-focus-layout{grid-template-columns:minmax(0,1.5fr) minmax(260px,.7fr);gap:15px;align-items:stretch}
+#mergedClassicPages .pro-focus-main{min-width:0}
+#mergedClassicPages .pro-focus-subjects{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;max-width:100%}
+#mergedClassicPages .pro-subject-button{min-width:0}
+#mergedClassicPages .pro-focus-main>.pro-input{width:min(100%,480px)}
+#mergedClassicPages .pro-focus-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;max-width:100%}
+#mergedClassicPages .pro-focus-side{display:grid;align-content:start;gap:12px;min-width:0}
+#mergedClassicPages .pro-focus-side .pro-card{min-width:0}
+#mergedClassicPages .flow-room-mode-switch{display:flex;flex-wrap:wrap;gap:8px}
+#mergedClassicPages .flow-room-mode-switch button{min-width:0;max-width:100%}
+#mergedClassicPages :is(.flow-room-lobby,.flow-room-layout,.flow-room-workspace,.flow-room-content,.flow-room-members,.flow-room-task-list,.flow-room-chat){min-width:0;max-width:100%}
+#mergedClassicPages :is(.flow-room-member-card,.flow-room-task,.flow-room-message,.flow-room-panel){min-width:0;max-width:100%}
+#mergedClassicPages :is(.flow-room-member-name,.flow-room-member-intent,.flow-room-task-title,.flow-room-message-text){overflow-wrap:anywhere}
+
+/* LIBRARY — consistent resource cards and usable filters */
+#mergedClassicPages .pro-library-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:17px}
+#mergedClassicPages .pro-library-toolbar>*{min-width:0}
+#mergedClassicPages .pro-library-toolbar .pro-input{width:min(100%,600px);max-width:100%}
+#mergedClassicPages .pro-library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#mergedClassicPages .pro-resource-card{display:flex;flex-direction:column;min-width:0;min-height:190px;gap:13px}
+#mergedClassicPages .pro-resource-copy{min-width:0;flex:1}
+#mergedClassicPages .pro-resource-copy strong{display:block;line-height:1.45;overflow-wrap:anywhere}
+#mergedClassicPages .pro-resource-copy p{line-height:1.65}
+#mergedClassicPages .pro-resource-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:auto}
+#mergedClassicPages .pro-lecture-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#mergedClassicPages .pro-lecture-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0}
+#mergedClassicPages .pro-lecture-row>div{min-width:0}
+#mergedClassicPages .pro-lecture-row strong{display:block;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+#mergedClassicPages .pro-lecture-row small{display:block;line-height:1.45}
+
+/* CALENDAR — consistent seven-column rhythm with an adaptive agenda */
+#mergedClassicPages .pro-calendar-layout{grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr);gap:15px;align-items:start}
+#mergedClassicPages .pro-calendar-layout>*{min-width:0}
+#mergedClassicPages .pro-calendar-weekdays,#mergedClassicPages .pro-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+#mergedClassicPages .pro-cal-cell{
+ width:100%;min-width:0;min-height:108px;padding:9px 8px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+}
+#mergedClassicPages .pro-cal-exam-title{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+#mergedClassicPages .pro-cal-count,#mergedClassicPages .pro-cal-completion{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#mergedClassicPages .pro-calendar-selected{min-width:0}
+#mergedClassicPages .pro-calendar-selected .pro-task-row{min-width:0}
+#mergedClassicPages .calendar-agenda-row{grid-template-columns:27px minmax(0,1fr) auto;gap:10px}
+#mergedClassicPages .calendar-agenda-row .pro-task-main{min-width:0}
+#mergedClassicPages .calendar-agenda-row .pro-task-main strong{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+#mergedClassicPages .pro-calendar-add-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#mergedClassicPages .pro-calendar-add-actions button{flex:1 1 145px}
+
+/* SYLLABUS — cleaner chapter matrix and safer long labels */
+#mergedClassicPages .pro-syllabus-overview{grid-template-columns:minmax(250px,.72fr) minmax(0,1.28fr);gap:14px}
+#mergedClassicPages .pro-syllabus-total{min-width:0;display:flex;align-items:center;gap:20px}
+#mergedClassicPages .pro-syllabus-total>div:last-child{min-width:0}
+#mergedClassicPages .pro-syllabus-subjects{min-width:0}
+#mergedClassicPages .pro-syllabus-subject{min-width:0}
+#mergedClassicPages .pro-syllabus-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 17px}
+#mergedClassicPages .pro-syllabus-toolbar .pro-search-field{width:min(100%,540px);min-width:0}
+#mergedClassicPages .pro-syllabus-subject-panel{min-width:0}
+#mergedClassicPages .pro-syllabus-panel-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+#mergedClassicPages .pro-syllabus-panel-head>div{min-width:0}
+#mergedClassicPages .pro-syllabus-group{min-width:0;max-width:100%;overflow:hidden}
+#mergedClassicPages .pro-syllabus-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#mergedClassicPages .pro-syllabus-grid{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+#mergedClassicPages .pro-syllabus-head,#mergedClassicPages .pro-syllabus-row{
+ display:grid;grid-template-columns:minmax(170px,1fr) repeat(2,minmax(68px,82px));gap:8px;align-items:center;min-width:340px;
+}
+#mergedClassicPages .pro-syllabus-chapter{min-width:0}
+#mergedClassicPages .pro-syllabus-chapter strong{display:block;line-height:1.4;overflow-wrap:anywhere}
+#mergedClassicPages .pro-syllabus-chapter small{display:block;line-height:1.4;white-space:normal}
+#mergedClassicPages .pro-syllabus-check{min-width:0;min-height:38px}
+
+/* CHALLENGE — protect matrix/question workspace from forcing page width */
+#mergedClassicPages .pro-challenge-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#mergedClassicPages .pro-challenge-overview>div{min-width:0}
+#mergedClassicPages .pro-challenge-overview strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#mergedClassicPages .pro-challenge-intro{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:23px 0 15px}
+#mergedClassicPages .pro-challenge-intro>div{min-width:0}
+#mergedClassicPages .pro-challenge-matrix{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+#mergedClassicPages .pro-challenge-matrix .pyq-matrix{min-width:760px}
+#mergedClassicPages .pro-challenge-workspace{min-width:0;max-width:100%}
+#mergedClassicPages .pro-challenge-workspace .question-workspace-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+#mergedClassicPages .pro-challenge-workspace .question-card{min-width:0;max-width:100%}
+#mergedClassicPages .pro-challenge-workspace .question-text{overflow-wrap:anywhere;line-height:1.7}
+#mergedClassicPages .pro-challenge-workspace img,#mergedClassicPages .pro-challenge-workspace svg{max-width:100%;height:auto}
+#mergedClassicPages .pro-challenge-workspace .question-options{min-width:0}
+#mergedClassicPages .pro-challenge-workspace .chapter-nav-item{min-width:0}
+
+/* SETTINGS — aligned fields, labels and preference switches */
+#mergedClassicPages .pro-setting-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+#mergedClassicPages .pro-setting-card{min-width:0;height:100%;padding:clamp(18px,2vw,26px)}
+#mergedClassicPages .pro-setting-card>h2{line-height:1.3}
+#mergedClassicPages .pro-setting-card>p{max-width:66ch;line-height:1.65}
+#mergedClassicPages .pro-settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#mergedClassicPages .pro-setting-field{display:grid;align-content:start;gap:7px;min-width:0}
+#mergedClassicPages .pro-setting-field label{line-height:1.45}
+#mergedClassicPages .pro-setting-check{display:flex;align-items:flex-start;gap:11px;min-width:0;padding:13px 0;border-top:1px solid var(--gm-line);line-height:1.5}
+#mergedClassicPages .pro-setting-check input{flex:none;margin-top:3px;accent-color:var(--pro-accent)}
+
+/* RESPONSIVE — deliberate breakpoints rather than squeezed desktop columns */
+@media(max-width:1180px){
+ #mergedClassicPages .pro-classic-hero{grid-template-columns:minmax(0,1.2fr) minmax(240px,.8fr)}
+ #mergedClassicPages .pro-classic-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #mergedClassicPages .pro-roadmap-overview{grid-template-columns:1fr}
+ #mergedClassicPages .pro-roadmap-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #mergedClassicPages .pro-syllabus-overview{grid-template-columns:1fr}
+ #mergedClassicPages .pro-calendar-layout{grid-template-columns:1fr}
+ #mergedClassicPages .pro-calendar-selected{width:100%}
+}
+@media(max-width:900px){
+ #mergedClassicPages .pro-content{padding:26px 20px 48px}
+ #mergedClassicPages .pro-planner-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #mergedClassicPages .pro-planner-toolbar>.pro-button{grid-column:1/-1;width:100%}
+ #mergedClassicPages .pro-focus-layout{grid-template-columns:1fr}
+ #mergedClassicPages .pro-focus-main{min-height:490px}
+ #mergedClassicPages .pro-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #mergedClassicPages .pro-lecture-list{grid-template-columns:1fr}
+ #mergedClassicPages .pro-setting-grid{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+ #mergedClassicPages .pro-content{padding:20px 14px 38px}
+ #mergedClassicPages .pro-classic-hero{grid-template-columns:1fr;gap:20px;padding:23px}
+ #mergedClassicPages .pro-classic-hero-side{width:100%}
+ #mergedClassicPages .pro-classic-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #mergedClassicPages .pro-classic-stat{padding:13px}
+ #mergedClassicPages .pro-inline-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #mergedClassicPages .pro-inline-form>input[name="title"]{grid-column:1/-1}
+ #mergedClassicPages .pro-inline-form>button{grid-column:1/-1}
+ #mergedClassicPages .pro-roadmap-kpis{grid-template-columns:1fr}
+ #mergedClassicPages .pro-roadmap-kpi{padding:17px 19px}
+ #mergedClassicPages .pro-roadmap-overall{grid-template-columns:auto minmax(0,1fr);gap:14px;padding:18px}
+ #mergedClassicPages .pro-roadmap-overall-ring{width:92px;height:92px}
+ #mergedClassicPages .pro-roadmap-overall-ring strong{font-size:22px}
+ #mergedClassicPages .pro-roadmap-block summary{grid-template-columns:17px minmax(0,1fr);gap:8px;padding:13px}
+ #mergedClassicPages .pro-roadmap-block-progress{grid-column:2;max-width:none}
+ #mergedClassicPages .pro-roadmap-block-body{padding-inline:12px}
+ #mergedClassicPages .pro-roadmap-item{grid-template-columns:minmax(0,1fr);gap:7px;padding:11px 0}
+ #mergedClassicPages .pro-roadmap-item-actions{padding-left:27px}
+ #mergedClassicPages .pro-roadmap-add{grid-template-columns:1fr}
+ #mergedClassicPages .pro-roadmap-add .pro-button-secondary{width:100%}
+ #mergedClassicPages .pro-planner-toolbar{grid-template-columns:1fr}
+ #mergedClassicPages .pro-planner-toolbar>.pro-button{grid-column:auto}
+ #mergedClassicPages .pro-plan-days{grid-template-columns:1fr}
+ #mergedClassicPages .pro-focus-main{min-height:440px;padding:28px 17px}
+ #mergedClassicPages .pro-focus-clock{font-size:clamp(54px,15vw,88px);letter-spacing:-4px}
+ #mergedClassicPages .pro-library-grid{grid-template-columns:1fr}
+ #mergedClassicPages .pro-calendar-weekdays,#mergedClassicPages .pro-calendar-grid{gap:4px}
+ #mergedClassicPages .pro-cal-cell{min-height:82px;padding:6px 4px;border-radius:8px}
+ #mergedClassicPages .pro-cal-count{font-size:7px;letter-spacing:0}
+ #mergedClassicPages .pro-cal-completion{font-size:7px}
+ #mergedClassicPages .pro-cal-exam-title{font-size:7px}
+ #mergedClassicPages .pro-syllabus-subjects{grid-template-columns:1fr}
+ #mergedClassicPages .pro-syllabus-subject{border-right:0;border-bottom:1px solid var(--gm-line)}
+ #mergedClassicPages .pro-syllabus-subject:last-child{border-bottom:0}
+ #mergedClassicPages .pro-challenge-overview{grid-template-columns:1fr}
+ #mergedClassicPages .pro-settings-fields{grid-template-columns:1fr}
+}
+@media(max-width:420px){
+ #mergedClassicPages .pro-content{padding-inline:11px}
+ #mergedClassicPages .pro-task-row{grid-template-columns:25px minmax(0,1fr);gap:8px}
+ #mergedClassicPages .pro-task-meta{grid-column:2;justify-content:flex-start}
+ #mergedClassicPages .pro-revision-row{grid-template-columns:minmax(0,1fr);gap:8px}
+ #mergedClassicPages .pro-revision-row .pro-mini-button{justify-self:start}
+ #mergedClassicPages .pro-inline-form{grid-template-columns:1fr}
+ #mergedClassicPages .pro-inline-form>*{grid-column:1!important}
+ #mergedClassicPages .pro-classic-stat>strong{font-size:22px}
+ #mergedClassicPages .pro-roadmap-overall{grid-template-columns:1fr;text-align:center;justify-items:center}
+ #mergedClassicPages .pro-roadmap-overall-ring{width:104px;height:104px}
+ #mergedClassicPages .pro-cal-cell{min-height:68px}
+ #mergedClassicPages .pro-cal-count,#mergedClassicPages .pro-cal-completion{display:none}
+ #mergedClassicPages .pro-syllabus-total{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+ #mergedClassicPages :is(.pro-card,.pro-button,.pro-button-secondary,.pro-mini-button,.pro-resource-card,.pro-cal-cell),
+ #mergedClassicPages :is(.pro-card,.pro-button,.pro-button-secondary,.pro-mini-button,.pro-resource-card,.pro-cal-cell):hover{
+  animation:none!important;transition:none!important;transform:none!important;
+ }
+}
 </style></head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
