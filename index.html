@@ -7148,6 +7148,8 @@ function ensureDailyPyqTasks(date){
  state.dailyPyqDefaults={Physics:0,Chemistry:0,Maths:0,...(state.dailyPyqDefaults||{})};
  let changed=false;
  ['Physics','Maths','Chemistry'].forEach(subject=>{
+  const dismissed=Array.isArray(state.preferences?.dailyPyqDismissedDates)?state.preferences.dailyPyqDismissedDates:[];
+  if(dismissed.includes(date+'|'+subject))return;
   let task=state.tasks.find(item=>item.date===date&&item.dailyPyq===true&&item.subject===subject);
   if(!task){
    task={id:uid(),date,subject,kind:'PYQs',title:subject+' PYQs',minutes:0,done:false,priority:'normal',notes:'',dailyPyq:true,pyqTarget:Math.max(0,Math.min(1000,Math.floor(Number(state.dailyPyqDefaults[subject])||0))),pyqSolved:0};
@@ -8951,8 +8953,11 @@ function proDeleteCalendarItem(id){
  const index=state.tasks.findIndex(task=>String(task.id)===String(id));
  if(index<0)return;
  const [removed]=state.tasks.splice(index,1);
+ const dailyKey=removed.dailyPyq?String(removed.date)+'|'+String(removed.subject):null;
+ if(dailyKey){state.preferences=state.preferences||{};state.preferences.dailyPyqDismissedDates=Array.isArray(state.preferences.dailyPyqDismissedDates)?state.preferences.dailyPyqDismissedDates:[];if(!state.preferences.dailyPyqDismissedDates.includes(dailyKey))state.preferences.dailyPyqDismissedDates.push(dailyKey)}
  save();renderProMode('calendar',true);
  toast('Calendar entry deleted.','UNDO',()=>{
+  if(dailyKey&&Array.isArray(state.preferences?.dailyPyqDismissedDates))state.preferences.dailyPyqDismissedDates=state.preferences.dailyPyqDismissedDates.filter(key=>key!==dailyKey);
   state.tasks.splice(Math.min(index,state.tasks.length),0,removed);
   save();renderProMode('calendar',true);toast('Calendar entry restored.');
  });
@@ -8968,8 +8973,9 @@ function proRenderFullscreenCalendar(cursor){
    const isDaily=!!t.dailyPyq,isExam=!!t.isTest,subject=String(t.subject||'STUDY');
    const title=isDaily?'Daily PYQ · '+subject:String(t.title||(isExam?'Exam':'Study task'));
    const detail=isDaily?Math.max(0,Number(t.pyqSolved)||0)+' / '+Math.max(0,Number(t.pyqTarget)||0)+' PYQs':(isExam?String(t.testType||'EXAM')+' · EXAM':subject+' · '+Math.max(5,Number(t.minutes)||60)+' MIN');
-   const dragAttrs=isDaily?'':'draggable="true" data-pro-calendar-drag-task="'+escapeHtml(t.id)+'" data-pro-calendar-task-menu="'+escapeHtml(t.id)+'"';
-   return '<button type="button" class="pro-fcalendar-task '+(t.done?'is-done ':'')+(isExam?'is-exam ':'')+(isDaily?'is-daily ':'')+'" '+dragAttrs+' title="'+(isDaily?'Daily PYQ tracker item':'Drag to move · '+escapeHtml(title))+'" aria-label="'+escapeHtml(title)+' · '+escapeHtml(detail)+'"><span class="pro-fcalendar-grip" aria-hidden="true">⠿</span><span class="pro-fcalendar-task-copy"><strong>'+escapeHtml(title)+'</strong><small>'+escapeHtml(detail)+'</small></span><span class="pro-fcalendar-task-status" aria-hidden="true">'+(t.done?'✓':'')+'</span></button>';
+   const dragAttrs=isDaily?'':'draggable="true" data-pro-calendar-drag-task="'+escapeHtml(t.id)+'"';
+   const menuAttr='data-pro-calendar-task-menu="'+escapeHtml(t.id)+'"';
+   return '<button type="button" class="pro-fcalendar-task '+(t.done?'is-done ':'')+(isExam?'is-exam ':'')+(isDaily?'is-daily ':'')+'" '+menuAttr+' '+dragAttrs+' title="'+(isDaily?'Daily PYQ tracker item':'Drag to move · '+escapeHtml(title))+'" aria-label="'+escapeHtml(title)+' · '+escapeHtml(detail)+'"><span class="pro-fcalendar-grip" aria-hidden="true">⠿</span><span class="pro-fcalendar-task-copy"><strong>'+escapeHtml(title)+'</strong><small>'+escapeHtml(detail)+'</small></span><span class="pro-fcalendar-task-status" aria-hidden="true">'+(t.done?'✓':'')+'</span></button>';
   }).join('');
   return '<section class="pro-fcalendar-day '+(isToday?'is-today ':'')+(isSelected?'is-selected ':'')+(other?'is-other-month ':'')+'" data-pro-calendar-drop-date="'+date+'"><div class="pro-fcalendar-day-head"><button type="button" data-pro-calendar-day-select="'+date+'" aria-label="Select '+escapeHtml(fmtDate(date,{month:'long',day:'numeric',year:'numeric'}))+'"><span>'+d.getDate()+'</span>'+(isToday?'<small>TODAY</small>':'')+'</button><span class="pro-fcalendar-day-count">'+(dayTasks.length?dayTasks.length+' '+(dayTasks.length===1?'ITEM':'ITEMS'):'')+'</span></div><div class="pro-fcalendar-day-tasks">'+(chips||'<span class="pro-fcalendar-drop-hint">Drop tasks here</span>')+'</div></section>';
  }).join('');
@@ -9173,6 +9179,36 @@ function proUpdateHeaderStatus(){
  pill.dataset.statusLabel=label;pill.classList.toggle('is-active',active);pill.innerHTML='<i></i> '+escapeHtml(label);
 }
 
+
+function openDailyPyqEditor(taskId){
+ const task=(state.tasks||[]).find(item=>String(item.id)===String(taskId)&&item.dailyPyq);
+ if(!task)return false;
+ let dialog=document.getElementById('proDailyPyqEditor');
+ if(!dialog){
+  dialog=document.createElement('dialog');dialog.id='proDailyPyqEditor';dialog.className='dialog-scrim calendar-entry-dialog';dialog.setAttribute('aria-labelledby','proDailyPyqEditorTitle');
+  dialog.innerHTML='<div class="dialog-head"><div><h2 id="proDailyPyqEditorTitle">Edit Daily PYQ</h2><p>Adjust this date’s target and solved count.</p></div><button class="dialog-close" type="button" data-daily-pyq-close aria-label="Close">×</button></div><form class="dialog-form" id="proDailyPyqEditForm"><div class="dialog-fields"><div class="dialog-field"><label>Subject</label><input class="field" id="proDailyPyqSubject" disabled></div><div class="dialog-field"><label>Date</label><input class="field" id="proDailyPyqDate" disabled></div><div class="dialog-field"><label for="proDailyPyqTarget">Daily target</label><input class="field" id="proDailyPyqTarget" name="target" type="number" min="0" max="1000" step="1" required></div><div class="dialog-field"><label for="proDailyPyqSolved">Questions solved</label><input class="field" id="proDailyPyqSolved" name="solved" type="number" min="0" max="1000" step="1" required></div></div><div class="dialog-actions"><span class="subtle">Progress stays linked to this subject and date.</span><div><button class="secondary" type="button" data-daily-pyq-close>CANCEL</button><button class="primary" type="submit">SAVE CHANGES</button></div></div></form>';
+  document.body.appendChild(dialog);
+  dialog.querySelectorAll('[data-daily-pyq-close]').forEach(button=>button.addEventListener('click',()=>dialog.close()));
+  dialog.querySelector('#proDailyPyqEditForm').addEventListener('submit',e=>{
+   e.preventDefault();
+   const current=(state.tasks||[]).find(item=>String(item.id)===String(dialog.dataset.taskId)&&item.dailyPyq);
+   if(!current)return;
+   const form=new FormData(e.target),target=Math.max(0,Math.min(1000,Math.floor(Number(form.get('target'))||0))),solved=Math.max(0,Math.min(target,Math.floor(Number(form.get('solved'))||0)));
+   current.pyqTarget=target;current.pyqSolved=solved;current.done=target>0&&solved>=target;
+   if(current.date>=todayKey()){state.dailyPyqDefaults=state.dailyPyqDefaults||{};state.dailyPyqDefaults[current.subject]=target}
+   saveDailyPyqProgress();dialog.close();renderProMode('calendar',true);toast('Daily PYQ progress updated.');
+  });
+ }
+ dialog.dataset.taskId=String(task.id);
+ dialog.querySelector('#proDailyPyqSubject').value=String(task.subject||'');
+ dialog.querySelector('#proDailyPyqDate').value=String(task.date||'');
+ dialog.querySelector('#proDailyPyqTarget').value=String(Math.max(0,Number(task.pyqTarget)||0));
+ dialog.querySelector('#proDailyPyqSolved').value=String(Math.max(0,Number(task.pyqSolved)||0));
+ if(!dialog.open)dialog.showModal();
+ dialog.querySelector('#proDailyPyqTarget').focus();
+ return true;
+}
+
 let editingTaskId=null;
 function closeDialog(dialogId){
  const dialog=document.getElementById(dialogId);
@@ -9229,7 +9265,7 @@ if(proContent){
  });
  proContent.addEventListener('click',e=>{
   const contextAction=e.target.closest('[data-pro-calendar-context-action]');
-  if(contextAction){const id=proCalendarContextTaskId,action=contextAction.dataset.proCalendarContextAction;hideProCalendarContextMenu();if(action==='edit')openTaskEditor(id);else if(action==='delete')proDeleteCalendarItem(id);return}
+  if(contextAction){const id=proCalendarContextTaskId,action=contextAction.dataset.proCalendarContextAction;hideProCalendarContextMenu();if(action==='edit'){const task=(state.tasks||[]).find(item=>String(item.id)===String(id));if(task?.dailyPyq)openDailyPyqEditor(id);else openTaskEditor(id)}else if(action==='delete')proDeleteCalendarItem(id);return}
   if(!e.target.closest('#proCalendarContextMenu'))hideProCalendarContextMenu();
   const full=e.target.closest('[data-pro-calendar-fullscreen]');
   if(full){proCalendarFullscreenOpen=full.dataset.proCalendarFullscreen==='open';renderProMode('calendar',true);return}
@@ -9860,6 +9896,10 @@ body *,body *::before,body *::after{
 .pro-calendar-context-menu button span{width:15px;color:#e9b34d;text-align:center;font-size:14px}
 .pro-calendar-context-menu button.is-danger{color:#e9a69c}
 .pro-calendar-context-menu button.is-danger span{color:#e58f82}
+
+
+.pro-calendar-context-menu{z-index:10030}
+.pro-calendar-context-menu button.is-danger{color:#e9a69c}
 
 </style>
 
