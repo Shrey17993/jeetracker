@@ -6598,24 +6598,29 @@ function applyAdaptivePlanner(){
 }
 function renderRoadmap(){
  ensureRoadmapDefaults();
- const qpt=roadmapTotals(roadmapOrder.QPT),qct=roadmapTotals(roadmapOrder.QCT),qft=roadmapTotals(roadmapOrder.QFT),all={total:qpt.total+qct.total+qft.total,done:qpt.done+qct.done+qft.done};
+ const main=roadmapTotals(roadmapOrder.main),qft=roadmapTotals(roadmapOrder.QFT),all={total:main.total+qft.total,done:main.done+qft.done};
  const pct=all.total?Math.round(all.done/all.total*100):0;
  document.getElementById('roadmapPercent').textContent=pct+'%';
  document.getElementById('roadmapRing').style.setProperty('--pct',pct);
- document.getElementById('roadmapDone').textContent=`${all.done} / ${all.total}`;
- document.getElementById('qptSummary').textContent=`${qpt.done} / ${qpt.total}`;
- document.getElementById('qctSummary').textContent=`${qct.done} / ${qct.total}`;
- document.getElementById('qftSummary').textContent=`${qft.done} / ${qft.total}`;
- document.getElementById('roadmapSummary').innerHTML=[['QPT PAPERS',roadmapOrder.QPT.length,qpt.pct,'var(--blue)'],['QCT CHAPTERS',qct.total,qct.pct,'var(--amber)'],['QFT PAPERS',roadmapOrder.QFT.length,qft.pct,'var(--mint)']].map(x=>`<div class="roadmap-summary-card" style="--summary-accent:${x[3]}"><span>${x[0]}</span><strong>${x[1]}</strong><i><b style="width:${x[2]}%"></b></i><small>${x[2]}% COMPLETE</small></div>`).join('');
+ document.getElementById('roadmapDone').textContent=all.done+' / '+all.total;
+ document.getElementById('qftSummary').textContent=qft.done+' / '+qft.total;
+ const stats=[['JEE MAIN CHAPTERS',main.total,main.pct,'var(--amber)'],['FULL-LENGTH TESTS',roadmapOrder.QFT.length,qft.pct,'var(--mint)']];
+ document.getElementById('roadmapSummary').innerHTML=stats.map(x=>'<div class="roadmap-summary-card" style="--summary-accent:'+x[3]+'"><span>'+x[0]+'</span><strong>'+x[1]+'</strong><i><b style="width:'+x[2]+'%"></b></i><small>'+x[2]+'% COMPLETE</small></div>').join('');
  const openKeys=new Set([...document.querySelectorAll('.roadmap-details[open]')].map(el=>el.dataset.roadmapKey));
  const renderList=keys=>keys.map((key,index)=>{
   const items=state.roadmap[key]||[],done=items.filter(x=>x.done).length,p=items.length?Math.round(done/items.length*100):0;
   const firstOpen=openKeys.size?openKeys.has(key):(index===0);
-  const label=key==='QCT-Chapters'?'QCT · CHAPTER TESTS':key.replace('-',' ');
-  const syllabusHtml=key.startsWith('QPT-')?'<div class="qpt-checklist-label">CHAPTER-WISE THEORY + MUST-DO PYQs</div>':'';return `<details class="roadmap-details" data-roadmap-key="${key}" ${firstOpen?'open':''}><summary><span class="roadmap-chevron">⌄</span><span class="roadmap-test-name">${label}</span><span class="roadmap-test-progress"><i><b style="width:${p}%"></b></i><small>${done} / ${items.length} DONE</small></span></summary><div class="roadmap-items">${syllabusHtml}${items.map(item=>`<div class="roadmap-item ${item.done?'done':''}"><label><input type="checkbox" data-roadmap-check="${key}|${item.id}" ${item.done?'checked':''}><span class="roadmap-tick"></span><span class="roadmap-item-text">${escapeHtml(item.text)}</span></label><div class="roadmap-item-actions"><button class="roadmap-add-today" type="button" data-roadmap-add-today="${key}|${item.id}" ${roadmapItemAddedToday(key,item.id)?'disabled aria-pressed="true"':'aria-pressed="false"'} title="Add this item to today’s tasks">${roadmapItemAddedToday(key,item.id)?'ADDED TODAY':'ADD TO TODAY'}</button><button class="roadmap-edit" type="button" data-roadmap-edit="${key}|${item.id}" title="Edit checklist item">EDIT</button><button class="roadmap-delete" type="button" data-roadmap-delete="${key}|${item.id}" title="Remove checklist item" aria-label="Remove item">×</button></div></div>`).join('')||'<div class="roadmap-empty">No checklist items yet. Add your first item below.</div>'}<form class="roadmap-add-form" data-roadmap-form="${key}"><input class="field" name="item" maxlength="140" placeholder="Add a checklist item to ${label}…" required><button class="roadmap-add-btn" type="submit" aria-label="Add item">+</button></form></div></details>`;
+  const label=key==='JEE-Main-MustDo'?'JEE MAIN · MUST-DO CHAPTER CHECKLIST':key.replace('-',' ');
+  const intro=key==='JEE-Main-MustDo'?'<div class="main-checklist-label">OFFICIAL 2027 SYLLABUS · HIGH TO LOW HISTORICAL WEIGHTAGE · THEORY + MUST-DO PYQs</div>':'';
+  const rows=items.map(item=>{
+   const weight=item.share===null?'No separate historical chapter count':formatJeeMainWeightage({share:item.share,questionsPerPaper:item.questionsPerPaper});
+   const added=roadmapItemAddedToday(key,item.id);
+   return '<div class="roadmap-item '+(item.done?'done':'')+'"><label><input type="checkbox" data-roadmap-check="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'" '+(item.done?'checked':'')+'><span class="roadmap-tick"></span><span class="roadmap-item-text">'+escapeHtml(item.text)+'<small class="roadmap-weightage">'+escapeHtml(weight)+'</small></span></label><div class="roadmap-item-actions"><button class="roadmap-add-today" type="button" data-roadmap-add-today="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'" '+(added?'disabled aria-pressed="true"':'aria-pressed="false"')+' title="Add this chapter to today’s tasks">'+(added?'ADDED TODAY':'ADD TO TODAY')+'</button><button class="roadmap-edit" type="button" data-roadmap-edit="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'" title="Edit checklist item">EDIT</button><button class="roadmap-delete" type="button" data-roadmap-delete="'+escapeHtml(key)+'|'+escapeHtml(item.id)+'" title="Remove checklist item" aria-label="Remove item">×</button></div></div>';
+  }).join('');
+  const empty=rows||'<div class="roadmap-empty">No checklist items yet. Add your first item below.</div>';
+  return '<details class="roadmap-details" data-roadmap-key="'+escapeHtml(key)+'" '+(firstOpen?'open':'')+'><summary><span class="roadmap-chevron">⌄</span><span class="roadmap-test-name">'+escapeHtml(label)+'</span><span class="roadmap-test-progress"><i><b style="width:'+p+'%"></b></i><small>'+done+' / '+items.length+' DONE</small></span></summary><div class="roadmap-items">'+intro+empty+'<form class="roadmap-add-form" data-roadmap-form="'+escapeHtml(key)+'"><input class="field" name="item" maxlength="140" placeholder="Add a checklist item to '+escapeHtml(label)+'…" required><button class="roadmap-add-btn" type="submit" aria-label="Add item">+</button></form></div></details>';
  }).join('');
- document.getElementById('qptRoadmap').innerHTML=renderList(roadmapOrder.QPT);
- document.getElementById('qctRoadmap').innerHTML=renderList(roadmapOrder.QCT);
+ document.getElementById('jeeMainRoadmap').innerHTML=renderList(roadmapOrder.main);
  document.getElementById('qftRoadmap').innerHTML=renderList(roadmapOrder.QFT);
  renderAdaptivePlanner();
 }
