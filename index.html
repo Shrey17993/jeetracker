@@ -10341,6 +10341,61 @@ body *,body *::before,body *::after{
 #mergedClassicPages .flow-room-member-card.station{
  box-shadow:0 8px 22px rgba(0,0,0,.17)!important;
 }
+
+/* Shared soundtrack controls — stronger contrast and a clearly prioritised local mute */
+#mergedClassicPages .flow-room-audio-controls{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+}
+#mergedClassicPages .flow-room-audio-controls button{
+  min-width:0;min-height:41px;padding:9px 10px;
+  border:1px solid rgba(236,214,184,.28);
+  border-radius:10px;
+  background:linear-gradient(180deg,rgba(67,58,48,.88),rgba(39,35,31,.96));
+  color:#fff3df!important;
+  font:900 10px/1.2 ui-monospace,monospace;
+  letter-spacing:.65px;text-align:center;white-space:normal;
+  text-shadow:0 1px 1px rgba(0,0,0,.35);
+  box-shadow:0 3px 9px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.06);
+  transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+#mergedClassicPages .flow-room-audio-controls button:hover{
+  border-color:rgba(255,220,170,.72);
+  background:linear-gradient(180deg,rgba(91,75,55,.98),rgba(53,43,33,.98));
+  transform:translateY(-1px);
+}
+#mergedClassicPages .flow-room-audio-controls button:active{transform:translateY(0)}
+#mergedClassicPages .flow-room-audio-controls .flow-room-audio-primary{
+  border-color:#e5ba79!important;
+  background:linear-gradient(135deg,#6b5233,#463522)!important;
+  color:#fff1d7!important;
+}
+#mergedClassicPages .flow-room-audio-controls .flow-room-audio-mute{
+  grid-column:1/-1;
+  min-height:46px;padding:12px 14px;
+  border:1px solid #ffe0a7!important;
+  border-radius:11px;
+  background:linear-gradient(135deg,#f8d99c 0%,#e9b966 58%,#d89b4f 100%)!important;
+  color:#211507!important;
+  font:950 12px/1.1 ui-monospace,monospace!important;
+  letter-spacing:1.25px!important;
+  text-shadow:none!important;
+  box-shadow:0 5px 16px rgba(201,145,69,.3),inset 0 1px 0 rgba(255,255,255,.48);
+}
+#mergedClassicPages .flow-room-audio-controls .flow-room-audio-mute:hover{
+  border-color:#fff0d0!important;
+  background:linear-gradient(135deg,#ffe8b8,#efc77f 58%,#e4ad62)!important;
+  box-shadow:0 7px 19px rgba(201,145,69,.38),inset 0 1px 0 rgba(255,255,255,.58);
+}
+#mergedClassicPages .flow-room-audio-controls .flow-room-audio-mute:focus-visible{
+  outline:3px solid #fff0d0;outline-offset:3px;
+}
+@media(max-width:680px){
+  #mergedClassicPages .flow-room-audio-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #mergedClassicPages .flow-room-audio-controls button{min-height:42px;font-size:10px}
+  #mergedClassicPages .flow-room-audio-controls .flow-room-audio-mute{min-height:48px;font-size:12px!important}
+}
+
 </style>
 
 <style id="daily-task-order-controls">
