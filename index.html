@@ -7545,6 +7545,20 @@ function renderToday(){
  }).join(''):(tasks.length?'<div class="empty">All tasks are complete or hidden by your settings.</div>':'<div class="empty">No tasks on this day. Add one below.</div>');
  renderWeekBars();
 }
+// Compatibility bridges for legacy event handlers that can still fire from the Classic Today/dialog markup.
+// The full Calendar and Flow workspaces now render through the merged Pro workspace.
+function renderCalendar(){
+ if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='calendar'&&typeof renderProMode==='function')renderProMode('calendar',true);
+}
+function renderFlow(){
+ if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus'&&typeof renderProMode==='function')renderProMode('focus',true);
+}
+function renderExpandedCalendar(){
+ if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='calendar'&&typeof renderProMode==='function')renderProMode('calendar',true);
+}
+function renderRevisions(){
+ if(document.getElementById('page-today')?.classList.contains('active'))renderToday();
+}
 function page(name){
  // The first-visit setup guide must never trap users on the Today page.
  const setupGuide=document.getElementById('googleGuideDialog');
