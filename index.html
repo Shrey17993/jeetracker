@@ -8148,7 +8148,7 @@ document.body.addEventListener('click',e=>{
  const b=e.target.closest('button,[data-answer],[data-cal-date]');if(!b)return;
  if(b.dataset.taskOrder){moveTodayTask(b.dataset.taskId,b.dataset.taskOrder);return}
  if(b.dataset.pyqStep!==undefined){const date=b.dataset.pyqDate,subject=b.dataset.pyqSubject,task=state.tasks.find(item=>item.date===date&&item.dailyPyq&&item.subject===subject);if(task){task.pyqSolved=Math.max(0,Math.min(Number(task.pyqTarget)||0,(Number(task.pyqSolved)||0)+(Number(b.dataset.pyqStep)||0)));task.done=task.pyqTarget>0&&task.pyqSolved>=task.pyqTarget;saveDailyPyqProgress();renderToday()}return}
-  if(b.dataset.done){const t=state.tasks.find(x=>x.id===b.dataset.done);if(t){t.done=!t.done;if(t.dailyPyq){t.pyqSolved=t.done?Number(t.pyqTarget)||0:0;saveDailyPyqProgress();renderToday();return;}}save();renderToday();renderAccountability();accountabilityTick()}
+  if(b.dataset.done){const t=state.tasks.find(x=>x.id===b.dataset.done);if(t){t.done=!t.done;if(t.dailyPyq){t.pyqSolved=t.done?Number(t.pyqTarget)||0:0;saveDailyPyqProgress();renderToday();return;}}save();renderToday();if(typeof renderAccountability==='function')renderAccountability();if(typeof accountabilityTick==='function')accountabilityTick()}
  if(b.dataset.deleteTask)deleteTaskWithUndo(b.dataset.deleteTask);
  if(b.dataset.editTask)openTaskEditor(b.dataset.editTask);
  if(b.dataset.moveTask){const t=state.tasks.find(x=>x.id===b.dataset.moveTask);if(t){const oldDate=t.date;t.date=addDays(t.date,1);save();renderToday();renderCalendar();toast('Task moved one day forward.','UNDO',()=>{t.date=oldDate;save();renderToday();renderCalendar();toast('Task date restored.')})}}
@@ -8204,7 +8204,7 @@ document.getElementById('manualTimeForm').addEventListener('submit',e=>{e.preven
 document.getElementById('chapterSearch').addEventListener('input',renderSyllabus);
 // Editable task, revision and test records.
 document.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>closeDialog(b.dataset.closeDialog)));
-document.getElementById('taskEditorForm').addEventListener('submit',e=>{e.preventDefault();const task=state.tasks.find(t=>String(t.id)===String(editingTaskId));if(!task)return;const f=new FormData(e.target),title=String(f.get('title')||'').trim(),date=String(f.get('date')||'');if(!title||!date)return;Object.assign(task,{title,date,minutes:Math.max(5,Math.min(600,Number(f.get('minutes'))||60)),subject:String(f.get('subject')),kind:String(f.get('kind')),priority:String(f.get('priority')||'normal'),done:f.get('done')==='true',notes:String(f.get('notes')||'').trim()});save();closeDialog('taskEditorDialog');renderToday();renderCalendar();renderAccountability();accountabilityTick();toast('Task updated. Tracked time was preserved.')});
+document.getElementById('taskEditorForm').addEventListener('submit',e=>{e.preventDefault();const task=state.tasks.find(t=>String(t.id)===String(editingTaskId));if(!task)return;const f=new FormData(e.target),title=String(f.get('title')||'').trim(),date=String(f.get('date')||'');if(!title||!date)return;Object.assign(task,{title,date,minutes:Math.max(5,Math.min(600,Number(f.get('minutes'))||60)),subject:String(f.get('subject')),kind:String(f.get('kind')),priority:String(f.get('priority')||'normal'),done:f.get('done')==='true',notes:String(f.get('notes')||'').trim()});save();closeDialog('taskEditorDialog');renderToday();renderCalendar();if(typeof renderAccountability==='function')renderAccountability();if(typeof accountabilityTick==='function')accountabilityTick();toast('Task updated. Tracked time was preserved.')});
 document.getElementById('deleteTaskFromEditor').addEventListener('click',()=>{if(editingTaskId)deleteTaskWithUndo(editingTaskId)});
 document.getElementById('editRevisionSubject').addEventListener('change',()=>refreshRevisionEditChapters());
 document.getElementById('revisionEditorForm').addEventListener('submit',e=>{e.preventDefault();const plan=state.revisionPlans.find(p=>String(p.id)===String(editingRevisionId));if(!plan)return;const f=new FormData(e.target),subject=String(f.get('subject')),chapter=(chapters[subject]||[])[Number(f.get('chapter'))],dueOn=String(f.get('dueOn')||'');if(!chapter||!dueOn)return;Object.assign(plan,{subject,chapter,dueOn,completedCount:Math.max(0,Math.min(4,Number(f.get('stage'))-1)),completed:false,completedOn:null});save();closeDialog('revisionEditorDialog');renderRevisions();toast('Revision cycle updated.')});
@@ -8371,7 +8371,7 @@ async function refreshBackgroundPushStatus(){
    if(Number.isFinite(serverSent)&&(!Number.isFinite(localSent)||serverSent>localSent)){
     state.accountability.lastAlertAt=serverSent;
     if(serverSchedule.next_at)state.accountability.nextAt=Date.parse(serverSchedule.next_at);
-    save();renderAccountability();
+    save();if(typeof renderAccountability==='function')renderAccountability();
    }
   }
   if(backgroundPushThisDeviceEnabled)backgroundPushStatusText=`This browser is subscribed. Notifications are enabled on ${cloudPushSubscriptionCount} device(s) for this Google account.`;
