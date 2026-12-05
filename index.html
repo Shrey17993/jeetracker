@@ -9243,7 +9243,7 @@ function flowRoomSyncMyPresence(force=false){
 function flowRoomMyTimerMarkup(){
  const session=state.activeSession,running=session?.status==='running',paused=session?.status==='paused',breakActive=!!(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()),stopped=!session&&!breakActive&&flowRoomStoppedAt>0;
  const subject=session?.subject||flowRoomStoppedSnapshot?.subject||flowSubject||'Physics',status=breakActive?'ON YOUR BREAK':running?'YOUR SESSION IS RUNNING':paused?'SESSION PAUSED':stopped?'LAST SESSION SAVED':'READY WHEN YOU ARE';
- let out='<section class="flow-room-widget flow-room-own-timer"><div class="flow-room-widget-head"><strong>YOUR FLOW</strong><small>PERSONAL TIMER · ONLY YOU CONTROL THIS</small></div><div class="flow-room-my-clock" id="flowRoomMyTimerClock">'+clock(session?elapsedSession():stopped?Number(flowRoomStoppedSnapshot?.elapsed_seconds)||0:0)+'</div><div class="flow-room-my-status '+(stopped?'is-stopped':breakActive?'is-break':paused?'is-paused':'')+'" id="flowRoomMyTimerStatus">'+status+'</div>';
+ let out='<section class="flow-room-widget flow-room-own-timer"><div class="flow-room-widget-head"><strong>YOUR FLOW</strong><small>CURRENT SESSION · ONLY YOU CONTROL THIS</small></div><div class="flow-room-my-clock" id="flowRoomMyTimerClock">'+clock(session?elapsedSession():stopped?Number(flowRoomStoppedSnapshot?.elapsed_seconds)||0:0)+'</div><div class="flow-room-my-status '+(stopped?'is-stopped':breakActive?'is-break':paused?'is-paused':'')+'" id="flowRoomMyTimerStatus">'+status+'</div>';
  if(!session&&!breakActive){
   if(stopped)out+='<div class="flow-room-my-session-note"><span>LAST SESSION · SAVED</span><small>'+escapeHtml(flowRoomStoppedSnapshot?.label||subject+' focus session')+'</small></div>';
   out+='<div class="flow-room-my-fields"><select data-flow-room-my-subject aria-label="Your study subject"><option '+(subject==='Physics'?'selected':'')+'>Physics</option><option '+(subject==='Chemistry'?'selected':'')+'>Chemistry</option><option '+(subject==='Maths'?'selected':'')+'>Maths</option><option '+(subject==='Exam'?'selected':'')+'>Exam</option></select><input data-flow-room-my-label maxlength="60" placeholder="What are you working on?" value=""/></div><div class="flow-room-my-controls"><button type="button" class="primary" data-flow-room-action="my-start">'+(stopped?'START A NEW FLOW':'START MY FLOW')+'</button></div>';
@@ -9262,7 +9262,13 @@ function updateFlowRoomMyTimerDom(){
 }
 function updateFlowRoomMemberTimersDom(){
  const map=new Map(flowRoomOnline().map(p=>[p.user_id,p]));
- document.querySelectorAll('[data-flow-room-member-time]').forEach(el=>{const p=map.get(el.dataset.flowRoomMemberTime);el.textContent=p?flowRoomClock(flowRoomPresenceSeconds(p)):'—'});
+ const myId=cloudUser?.id||'';
+ const myPresence=myId?flowRoomMyPresence():null;
+ document.querySelectorAll('[data-flow-room-member-time]').forEach(el=>{
+  const userId=el.dataset.flowRoomMemberTime;
+  const p=userId===myId?myPresence:map.get(userId);
+  el.textContent=p?flowRoomClock(flowRoomPresenceSeconds(p)):'—';
+ });
 }
 function flowRoomMessageName(id){const member=flowRoomMembers.find(m=>m.user_id===id);return member?.display_name||(id===cloudUser?.id?flowRoomDefaultName():'Study partner')}
 
