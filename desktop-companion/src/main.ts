@@ -267,6 +267,38 @@ function toast(message: string): void {
   toastTimer = window.setTimeout(() => node.classList.remove("show"), 2600);
 }
 
+function recordDiagnostic(level: "info" | "warn" | "error", code: string): void {
+  // Codes are fixed identifiers only. Never attach task titles, notes, auth
+  // material, URLs with query strings or user-entered text to diagnostic logs.
+  void invoke("record_diagnostic_event", { level, code }).catch(error => {
+    console.warn("Local diagnostic event could not be written", error);
+  });
+}
+
+async function copyDiagnosticReport(): Promise<void> {
+  const button = $("copyDiagnostics") as HTMLButtonElement;
+  const status = $("diagnosticsStatus");
+  button.disabled = true;
+  status.textContent = "Preparing a sanitised local diagnostic report…";
+  try {
+    const report = await invoke<string>("get_diagnostic_report");
+    try {
+      await navigator.clipboard.writeText(report);
+      status.textContent = "Copied. Review the report before sharing it.";
+      toast("Sanitised diagnostic report copied");
+    } catch {
+      // Clipboard permissions can be unavailable in a restricted WebView.
+      // Offer the report visibly so the user can copy it manually.
+      prompt("Copy this sanitised diagnostic report", report);
+      status.textContent = "Report opened for manual copying. Review before sharing.";
+    }
+  } catch (error) {
+    status.textContent = "Could not prepare diagnostics: " + String(error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function isQuietHoursNow(): boolean {
   const start = workspace.preferences.quietHoursStart || "22:00";
   const end = workspace.preferences.quietHoursEnd || "07:00";
@@ -514,6 +546,7 @@ function pauseSession(): void {
   });
   appendEvent(event);
   segmentStartedAt = null;
+  recordDiagnostic("info", "session-paused");
   renderAll();
   toast("Session paused");
 }
@@ -522,6 +555,7 @@ function resumeSession(): void {
   const event = makeSessionEvent("RESUME", workspace.session.sessionId, workspace.session.sequence + 1);
   appendEvent(event);
   segmentStartedAt = performance.now();
+  recordDiagnostic("info", "session-resumed");
   renderAll();
   toast("Session resumed");
 }
@@ -541,6 +575,7 @@ function stopSession(): void {
     session.status === "running" ? { elapsedMs } : {});
   const logSeconds = Math.floor(elapsedMs / 1000);
   appendEvent(event);
+  recordDiagnostic("info", logSeconds > 0 ? "session-stopped" : "session-empty-stopped");
   if (logSeconds > 0 && session.startedAt) {
     workspace.logs.unshift({
       id: uid(), sessionId: session.sessionId,
@@ -1383,6 +1418,7 @@ function bindEvents(): void {
       toast(`Could not change startup setting: ${String(error)}`);
     }
   });
+  $("copyDiagnostics").addEventListener("click", () => { void copyDiagnosticReport(); });
   $("openWebSettings").addEventListener("click", openWebsite);
   $("openPairingInstructions").addEventListener("click", openWebsite);
   $("pairDeviceButton").addEventListener("click", () => ($("pairDialog") as HTMLDialogElement).showModal());
@@ -1484,6 +1520,7 @@ async function initTrayActions(): Promise<void> {
       );
       appendEvent(event);
       segmentStartedAt = null;
+      recordDiagnostic("warn", "session-interrupted");
       renderAll();
       toast(reason === "idle"
         ? "Focus paused after the configured idle period."
@@ -1529,6 +1566,7 @@ async function initTrayActions(): Promise<void> {
 async function init(): Promise<void> {
   await restoreNativeWorkspace();
   markRecoveredSessionInterrupted();
+  recordDiagnostic("info", "workspace-initialized");
   bindEvents();
   renderExamSelectors();
   renderAll();
