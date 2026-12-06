@@ -833,9 +833,9 @@ function bindEvents(): void {
     renderAll();
   });
   $("openSettingsTop").addEventListener("click", () => navigate("settings"));
-  $("quickAddTop").addEventListener("click", openTaskDialog);
-  $("overviewAddTask").addEventListener("click", openTaskDialog);
-  $("addTaskButton").addEventListener("click", openTaskDialog);
+  $("quickAddTop").addEventListener("click", () => openTaskDialog());
+  $("overviewAddTask").addEventListener("click", () => openTaskDialog());
+  $("addTaskButton").addEventListener("click", () => openTaskDialog());
   $("taskForm").addEventListener("submit", event => { event.preventDefault(); addTaskFromForm(); });
   $("taskFilters").addEventListener("click", event => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-filter]");
