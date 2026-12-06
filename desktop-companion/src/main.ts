@@ -650,6 +650,14 @@ function renderSettings(): void {
   $("defaultFocusMinutes").value = String(workspace.preferences.defaultFocusMinutes);
   $("minimiseToTray").checked = workspace.preferences.minimiseToTray;
   $("notificationsEnabled").checked = workspace.preferences.notificationsEnabled;
+  $("notificationOptions").hidden = !workspace.preferences.notificationsEnabled;
+  $("notifyTests").checked = workspace.preferences.notificationCategories.tests;
+  $("notifyTasks").checked = workspace.preferences.notificationCategories.tasks;
+  $("notifyRevisions").checked = workspace.preferences.notificationCategories.revisions;
+  $("notifySessions").checked = workspace.preferences.notificationCategories.sessions;
+  $("notifySync").checked = workspace.preferences.notificationCategories.sync;
+  $("quietHoursStart").value = workspace.preferences.quietHoursStart;
+  $("quietHoursEnd").value = workspace.preferences.quietHoursEnd;
   $("floatingTimerEnabled").checked = workspace.preferences.floatingTimerEnabled;
   $("alwaysOnTopEnabled").checked = workspace.preferences.alwaysOnTopEnabled;
   $("devicePairState").textContent = devicePaired ? "Paired" : "Not paired";
@@ -870,10 +878,68 @@ function bindEvents(): void {
     try { await invoke("set_minimise_to_tray", { enabled: workspace.preferences.minimiseToTray }); }
     catch (error) { toast(`Could not update close behaviour: ${String(error)}`); }
   });
-  $("notificationsEnabled").addEventListener("change", () => {
-    workspace.preferences.notificationsEnabled = $("notificationsEnabled").checked;
+  $("notificationsEnabled").addEventListener("change", async () => {
+    const requested = $("notificationsEnabled").checked;
+    if (requested) {
+      const granted = await requestNativeNotificationPermission();
+      if (!granted) {
+        $("notificationsEnabled").checked = false;
+        workspace.preferences.notificationsEnabled = false;
+        saveWorkspace("Notifications remain disabled");
+        renderSettings();
+        toast("Windows notification permission was not granted. Notifications remain off.");
+        return;
+      }
+    }
+    workspace.preferences.notificationsEnabled = requested;
     saveWorkspace();
-    toast("Notification preference saved. Native scheduling is not enabled in this build.");
+    renderSettings();
+    if (requested) {
+      await runLocalReminderChecks();
+      toast("Native notifications enabled with your selected categories and quiet hours.");
+    } else {
+      toast("Native notifications disabled.");
+    }
+  });
+  const notificationCategoryControls: Array<[string, NotificationCategory]> = [
+    ["notifyTests", "tests"],
+    ["notifyTasks", "tasks"],
+    ["notifyRevisions", "revisions"],
+    ["notifySessions", "sessions"],
+    ["notifySync", "sync"],
+  ];
+  for (const [elementId, category] of notificationCategoryControls) {
+    $(elementId).addEventListener("change", () => {
+      workspace.preferences.notificationCategories[category] = $(elementId).checked;
+      saveWorkspace("Notification categories saved");
+    });
+  }
+  $("quietHoursStart").addEventListener("change", () => {
+    workspace.preferences.quietHoursStart = $("quietHoursStart").value || "22:00";
+    saveWorkspace("Quiet hours saved");
+  });
+  $("quietHoursEnd").addEventListener("change", () => {
+    workspace.preferences.quietHoursEnd = $("quietHoursEnd").value || "07:00";
+    saveWorkspace("Quiet hours saved");
+  });
+  $("testNotification").addEventListener("click", async () => {
+    if (!workspace.preferences.notificationsEnabled) {
+      toast("Turn on native notifications first.");
+      return;
+    }
+    if (!(await requestNativeNotificationPermission())) {
+      toast("Windows notification permission is not available.");
+      return;
+    }
+    try {
+      sendNotification({
+        title: "Exam Tracker · Test notification",
+        body: "Native Windows notifications are connected. Quiet hours do not block this manual test.",
+      });
+      toast("Test notification sent to Windows.");
+    } catch (error) {
+      toast(`Windows did not accept the test notification: ${String(error)}`);
+    }
   });
   $("floatingTimerEnabled").addEventListener("change", async () => {
     workspace.preferences.floatingTimerEnabled = $("floatingTimerEnabled").checked;
@@ -976,8 +1042,10 @@ async function init(): Promise<void> {
   renderAll();
   await Promise.all([refreshDeviceStatus(), initStartupPreference(), initTrayActions()]);
   updateFocusTaskOptions();
+  await runLocalReminderChecks();
   window.setInterval(renderTimerTick, 1000);
   window.setInterval(checkpointSession, 15_000);
+  window.setInterval(() => { void runLocalReminderChecks(); }, 10 * 60_000);
   renderConnection();
 }
 void init();
