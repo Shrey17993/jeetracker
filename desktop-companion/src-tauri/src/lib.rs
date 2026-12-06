@@ -69,7 +69,7 @@ struct SyncEvent {
     next_at: Option<String>,
     active_flow: bool,
     synced_at: String,
-    tasks: Vec<Task>,
+    tasks: Option<Vec<Task>>,
 }
 
 enum AudioCommand {
@@ -410,7 +410,7 @@ fn start_poller(app: AppHandle) {
             let Some(token) = read_device_token() else {
                 let _ = app.emit("companion-sync", SyncEvent {
                     connected:false, pending_count:0, next_at:None, active_flow:false,
-                    synced_at:Local::now().to_rfc3339(), tasks:Vec::new()
+                    synced_at:Local::now().to_rfc3339(), tasks:None
                 });
                 continue;
             };
@@ -450,7 +450,7 @@ fn start_poller(app: AppHandle) {
                         let _ = start_alarm_audio(&state);
                         show_window(&app, true);
                         let _ = app.emit("alarm-fired", AlarmEvent {
-                            tasks:snapshot.tasks.clone(),
+                            tasks:Some(snapshot.tasks.clone()),
                             pending_count,
                             test:false,
                             missed_alarm:snapshot.missed_alarm,
@@ -462,13 +462,13 @@ fn start_poller(app: AppHandle) {
                         next_at,
                         active_flow,
                         synced_at:Local::now().to_rfc3339(),
-                        tasks:snapshot.tasks.clone()
+                        tasks:Some(snapshot.tasks.clone())
                     });
                 }
                 Err(_) => {
                     let _ = app.emit("companion-sync", SyncEvent {
                         connected:true, pending_count:0, next_at:None, active_flow:false,
-                        synced_at:Local::now().to_rfc3339(), tasks:Vec::new()
+                        synced_at:Local::now().to_rfc3339(), tasks:None
                     });
                 }
             }
