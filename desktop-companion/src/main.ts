@@ -1276,8 +1276,144 @@ function handleShortcutCapture(event: KeyboardEvent): void {
   void finishShortcutCapture(shortcut);
 }
 
+type LauncherAction =
+  | "overview" | "tasks" | "focus" | "notes" | "history" | "settings"
+  | "new-task" | "new-note" | "floating-timer" | "open-website" | "start-focus";
+
+function launcherActionLabel(action: LauncherAction): { title: string; subtitle: string; glyph: string } {
+  const options: Record<LauncherAction, { title: string; subtitle: string; glyph: string }> = {
+    overview: { title: "Open overview", subtitle: "Your daily study workspace", glyph: "⌂" },
+    tasks: { title: "Open tasks", subtitle: "View, edit and complete tasks", glyph: "☷" },
+    focus: { title: "Open focus workspace", subtitle: "Start or resume a study session", glyph: "◷" },
+    notes: { title: "Open quick notes", subtitle: "Capture a formula or reminder", glyph: "▤" },
+    history: { title: "Study history", subtitle: "Review completed focus sessions", glyph: "↗" },
+    settings: { title: "Open settings", subtitle: "Exams, shortcuts and preferences", glyph: "⚙" },
+    "new-task": { title: "Create a task", subtitle: "Quick Capture a new action", glyph: "＋" },
+    "new-note": { title: "Create a quick note", subtitle: "Save an idea without leaving the keyboard", glyph: "✎" },
+    "floating-timer": { title: "Show floating timer", subtitle: "Open the compact focus window", glyph: "◱" },
+    "open-website": { title: "Open Exam Tracker website", subtitle: "Continue in your default browser", glyph: "↗" },
+    "start-focus": { title: "Start an unlinked session", subtitle: "Begin a focus session without a task", glyph: "▶" },
+  };
+  return options[action];
+}
+
+function renderLauncherResults(query = ""): void {
+  const target = $("launcherResults");
+  const normalised = query.trim().toLocaleLowerCase();
+  const actions: LauncherAction[] = [
+    "overview", "tasks", "focus", "notes", "history", "settings",
+    "new-task", "new-note", "floating-timer", "open-website", "start-focus",
+  ];
+  const actionHtml = actions.map(action => ({ action, ...launcherActionLabel(action) }))
+    .filter(item => !normalised ||
+      `${item.title} ${item.subtitle}`.toLocaleLowerCase().includes(normalised))
+    .map(item => `
+      <button class="launcher-result" type="button" role="option" data-launcher-action="${item.action}">
+        <span class="launcher-result-glyph">${item.glyph}</span>
+        <span class="launcher-result-copy"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.subtitle)}</small></span>
+        <kbd>↵</kbd>
+      </button>`).join("");
+
+  const matchingTasks = workspace.tasks
+    .filter(task => task.examId === workspace.selectedExamId)
+    .filter(task => !normalised ||
+      `${task.title} ${task.subject} ${task.chapter}`.toLocaleLowerCase().includes(normalised))
+    .sort((a, b) => Number(a.done) - Number(b.done) || b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, 6);
+  const taskHtml = matchingTasks.length ? `
+    <div class="launcher-section-label">MATCHING TASKS</div>
+    ${matchingTasks.map(task => `
+      <div class="launcher-task-row">
+        <button class="launcher-result" type="button" role="option" data-launcher-task="${escapeHtml(task.id)}">
+          <span class="launcher-result-glyph">${task.done ? "✓" : "□"}</span>
+          <span class="launcher-result-copy"><strong>${escapeHtml(task.title)}</strong><small>${escapeHtml([task.subject, task.chapter, task.dueDate].filter(Boolean).join(" · "))}</small></span>
+        </button>
+        ${task.done ? "" : `<button class="launcher-start-task" type="button" data-launcher-start-task="${escapeHtml(task.id)}">START</button>`}
+      </div>`).join("")}`
+    : "";
+
+  target.innerHTML = (actionHtml ? `<div class="launcher-section-label">QUICK ACTIONS</div>${actionHtml}` : "") +
+    taskHtml +
+    (!actionHtml && !taskHtml ? '<div class="launcher-empty">No commands or tasks match that search.</div>' : "");
+}
+
+function openLauncher(): void {
+  if (capturingShortcutAction) return;
+  renderLauncherResults("");
+  const dialog = $("launcherDialog") as HTMLDialogElement;
+  if (!dialog.open) dialog.showModal();
+  $("launcherSearch").value = "";
+  $("launcherSearch").focus();
+}
+
+function runLauncherAction(action: LauncherAction): void {
+  ($("launcherDialog") as HTMLDialogElement).close();
+  switch (action) {
+    case "overview": navigate("overview"); break;
+    case "tasks": navigate("tasks"); break;
+    case "focus": navigate("focus"); break;
+    case "notes": navigate("notes"); $("quickNoteInput").focus(); break;
+    case "history": navigate("history"); break;
+    case "settings": navigate("settings"); break;
+    case "new-task": navigate("tasks"); openTaskDialog(); break;
+    case "new-note": navigate("notes"); $("quickNoteInput").focus(); break;
+    case "floating-timer": void openFloatingTimer(); break;
+    case "open-website": void openWebsite(); break;
+    case "start-focus": navigate("focus"); startSession(); break;
+  }
+}
+
+function handleLauncherKeydown(event: KeyboardEvent): void {
+  if (!($("launcherDialog") as HTMLDialogElement).open) return;
+  const buttons = [...$("launcherResults").querySelectorAll<HTMLButtonElement>(
+    ".launcher-result, .launcher-start-task",
+  )].filter(button => !button.disabled);
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === "ArrowDown"
+      ? (current + 1) % buttons.length
+      : (current <= 0 ? buttons.length - 1 : current - 1);
+    buttons[next]?.focus();
+  } else if (event.key === "Enter" && document.activeElement === $("launcherSearch")) {
+    event.preventDefault();
+    buttons[0]?.click();
+  } else if (event.key === "Escape") {
+    ($("launcherDialog") as HTMLDialogElement).close();
+  }
+}
+
 function bindEvents(): void {
   window.addEventListener("keydown", handleShortcutCapture, true);
+  window.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLocaleLowerCase() === "k" && !capturingShortcutAction) {
+      event.preventDefault();
+      openLauncher();
+      return;
+    }
+    handleLauncherKeydown(event);
+  });
+  $("openLauncher").addEventListener("click", openLauncher);
+  $("launcherSearch").addEventListener("input", () => renderLauncherResults($("launcherSearch").value));
+  $("launcherResults").addEventListener("click", event => {
+    const target = event.target as HTMLElement;
+    const startTask = target.closest<HTMLElement>("[data-launcher-start-task]");
+    if (startTask) {
+      const task = workspace.tasks.find(item => item.id === startTask.dataset.launcherStartTask);
+      ($("launcherDialog") as HTMLDialogElement).close();
+      if (task) { navigate("focus"); startSession(task); }
+      return;
+    }
+    const taskButton = target.closest<HTMLElement>("[data-launcher-task]");
+    if (taskButton) {
+      const task = workspace.tasks.find(item => item.id === taskButton.dataset.launcherTask);
+      ($("launcherDialog") as HTMLDialogElement).close();
+      if (task) { navigate("tasks"); openTaskDialog(task); }
+      return;
+    }
+    const actionButton = target.closest<HTMLElement>("[data-launcher-action]");
+    if (actionButton) runLauncherAction(actionButton.dataset.launcherAction as LauncherAction);
+  });
   document.querySelectorAll<HTMLButtonElement>("[data-capture-shortcut]").forEach(button => {
     button.addEventListener("click", () => {
       const action = button.dataset.captureShortcut as ShortcutAction | undefined;
