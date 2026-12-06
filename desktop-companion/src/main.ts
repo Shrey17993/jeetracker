@@ -272,33 +272,63 @@ function saveWorkspace(message = "Changes saved on this computer"): void {
 
 async function restoreNativeWorkspace(): Promise<void> {
   try {
+    let localCopyIsValid = false;
+    let localStamp = Number.NaN;
+    try {
+      const rawLocal = localStorage.getItem(STORE_KEY);
+      if (rawLocal) {
+        const localCandidate = JSON.parse(rawLocal) as Partial<Workspace>;
+        localCopyIsValid = localCandidate.version === 1 &&
+          Array.isArray(localCandidate.tasks) &&
+          Array.isArray(localCandidate.notes) &&
+          Array.isArray(localCandidate.logs) &&
+          !!localCandidate.session && typeof localCandidate.session === "object";
+        if (localCopyIsValid) localStamp = Date.parse(String(localCandidate.lastSavedAt || ""));
+      }
+    } catch {
+      localCopyIsValid = false;
+    }
+
     const payload = await invoke<string | null>("load_workspace");
     if (!payload) {
-      // Migrate an existing WebView-only workspace to native app-data storage.
-      queueNativeWorkspaceSave();
+      if (!localCopyIsValid) {
+        $("saveStatus").textContent = "No valid local or native recovery snapshot was found";
+        recordDiagnostic("warn", "workspace-recovery-empty");
+      } else {
+        // Existing WebView-only workspace: migrate it to native app-data storage.
+        queueNativeWorkspaceSave();
+      }
       return;
     }
+
     const candidate = JSON.parse(payload) as Partial<Workspace>;
     if (candidate.version !== 1 || !Array.isArray(candidate.tasks) ||
         !Array.isArray(candidate.notes) || !Array.isArray(candidate.logs) ||
         !candidate.session || typeof candidate.session !== "object") {
       throw new Error("The native workspace snapshot has an unsupported or incomplete structure.");
     }
+
     const durable = safeParseWorkspace(payload);
     const durableStamp = Date.parse(durable.lastSavedAt || "");
-    const localStamp = Date.parse(workspace.lastSavedAt || "");
-    if (Number.isFinite(durableStamp) && (!Number.isFinite(localStamp) || durableStamp > localStamp)) {
+    const shouldRestoreNative = !localCopyIsValid ||
+      !Number.isFinite(localStamp) ||
+      (Number.isFinite(durableStamp) && durableStamp > localStamp);
+
+    if (shouldRestoreNative) {
       workspace = durable;
       localStorage.setItem(STORE_KEY, JSON.stringify(workspace));
+      recordDiagnostic("info", "native-workspace-restored");
+    } else {
+      recordDiagnostic("info", "browser-workspace-retained");
     }
-    // Mirror whichever copy won the timestamp comparison and preserve several
-    // rolling native snapshots before the first user interaction.
+
+    // Mirror the valid/newest copy to durable app data after choosing it.
     queueNativeWorkspaceSave();
   } catch (error) {
     nativePersistenceError = String(error);
     console.error("Could not restore native workspace storage", error);
-    $("saveStatus").textContent = "Native storage could not be restored — local browser copy retained";
-    toast("Local backup could not be restored. The existing local copy was kept.");
+    $("saveStatus").textContent = "Native storage could not be restored — browser copy retained";
+    toast("Local backup could not be restored. The existing browser copy was kept.");
   }
 }
 
