@@ -7413,6 +7413,17 @@ function flowSessionSecondsByDate(session=state.activeSession,now=Date.now()){
  (session.trackedSegments||[]).forEach(segment=>{
   flowAddIntervalToDateTotals(milliseconds,flowTimestampMs(segment.startedAt),flowTimestampMs(segment.endedAt));
  });
+ // Older timer versions kept completed session time only in elapsedSeconds.
+ // Preserve that carried time when it is not already represented by the
+ // date buckets or tracked segments, otherwise the room desk shows only the
+ // latest live segment while the personal Flow clock shows the full session.
+ const recordedMilliseconds=Object.values(milliseconds).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);
+ const savedSeconds=Math.max(0,Number(session.elapsedSeconds??session.elapsed_seconds??session.elapsed??0)||0);
+ const unallocatedSeconds=Math.max(0,savedSeconds-Math.floor(recordedMilliseconds/1000));
+ if(unallocatedSeconds>0){
+  const originalDate=flowActualDate(session);
+  milliseconds[originalDate]=(milliseconds[originalDate]||0)+unallocatedSeconds*1000;
+ }
  if(session.status==='running'){
   const liveStart=flowTimestampMs(session.segmentStartedAt??session.resumedAt??session.startedAt??session.started_at);
   flowAddIntervalToDateTotals(milliseconds,liveStart,now);
