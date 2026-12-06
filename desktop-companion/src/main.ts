@@ -35,6 +35,7 @@ type Task = {
   execution?: TaskExecutionSnapshot; origin?: "desktop" | "website";
   kind?: string; notes?: string; recommendationReason?: string;
   actualSeconds?: number;
+};
 type Note = {
   id: string; examId: string; taskId: string | null; chapter: string;
   content: string; createdAt: string; updatedAt: string;
@@ -743,12 +744,14 @@ function renderConnection(): void {
   pill.classList.toggle("online", online);
   pill.classList.toggle("offline", !online);
   pill.querySelector("span")!.textContent = online ? "ONLINE · LOCAL WORKSPACE" : "OFFLINE · LOCAL WORKSPACE";
-  $("sidebarSyncTitle").textContent = devicePaired ? "Device paired" : "Local workspace";
+  $("sidebarSyncTitle").textContent = devicePaired ? "Device credential stored" : "Local workspace";
   $("sidebarSyncDetail").textContent = workspace.pendingOperations.length
     ? `${workspace.pendingOperations.length} change(s) queued locally`
     : "Changes saved on this computer";
   $("devicePairState").textContent = devicePaired ? "Paired" : "Not paired";
-  $("cloudSyncState").textContent = "Not connected";
+  $("cloudSyncState").textContent = workspace.pendingOperations.length
+    ? "Cloud bridge not verified · local queue retained"
+    : "Cloud sync not connected";
   $("localRecordCount").textContent = `${workspace.tasks.length + workspace.notes.length + workspace.logs.length} records`;
   $("pendingOperationCount").textContent = `${workspace.pendingOperations.length} pending`;
   $("sidebarSync").classList.toggle("is-paired", devicePaired);
