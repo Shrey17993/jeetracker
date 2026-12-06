@@ -92,6 +92,10 @@ test("manual correction requires a reason and cannot run during focus", () => {
     elapsedMs: 10_000, reason: "Student corrected an interrupted session.",
   }));
   assert.equal(state.elapsedMs, 10_000);
+  state = applySessionEvent(state, event("ADJUST", 4, {
+    elapsedMs: 3_000, reason: "Removed a mistakenly counted break.",
+  }));
+  assert.equal(state.elapsedMs, 3_000);
 });
 
 test("a second active session cannot be started", () => {
