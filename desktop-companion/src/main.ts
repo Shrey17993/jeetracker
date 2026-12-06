@@ -917,12 +917,14 @@ function taskRowHtml(task: Task, compact: boolean): string {
   const actual = task.actualSeconds && task.actualSeconds > 0
     ? " · " + shortDuration(task.actualSeconds) + " actual"
     : "";
+  const localManagement = task.origin === "website" ? "" :
+    `<button class="task-mini-btn" data-edit-task="${escapeHtml(task.id)}">EDIT</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button>`;
   return `<div class="task-row ${task.done ? "completed" : ""}" data-task-row="${escapeHtml(task.id)}">
     <button class="task-check ${task.done ? "done" : ""}" data-complete-task="${escapeHtml(task.id)}" aria-label="${task.done ? "Mark incomplete" : "Complete task"}">${task.done ? "✓" : ""}</button>
     <div class="task-copy"><strong title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</strong><small>${escapeHtml(meta || "Task")} · ${escapeHtml(estimate + actual + progressNote)}</small></div>
     ${compact
       ? `<button class="task-start" data-start-task="${escapeHtml(task.id)}">START</button>`
-      : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-open-task="${escapeHtml(task.id)}">OPEN</button><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button>${task.done ? "" : `<button class="task-mini-btn" data-partial-task="${escapeHtml(task.id)}">PARTIAL</button><button class="task-mini-btn" data-defer-task="${escapeHtml(task.id)}">DEFER</button>`}<button class="task-mini-btn" data-edit-task="${escapeHtml(task.id)}">EDIT</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
+      : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-open-task="${escapeHtml(task.id)}">OPEN</button><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button>${task.done ? "" : `<button class="task-mini-btn" data-partial-task="${escapeHtml(task.id)}">PARTIAL</button><button class="task-mini-btn" data-defer-task="${escapeHtml(task.id)}">DEFER</button>`}${localManagement}</div>`}
   </div>`;
 }
 
@@ -1641,7 +1643,10 @@ function bindEvents(): void {
     if (taskButton) {
       const task = workspace.tasks.find(item => item.id === taskButton.dataset.launcherTask);
       ($("launcherDialog") as HTMLDialogElement).close();
-      if (task) { navigate("tasks"); openTaskDialog(task); }
+      if (task) {
+        if (task.origin === "website") void openTaskOnWebsite(task);
+        else { navigate("tasks"); openTaskDialog(task); }
+      }
       return;
     }
     const actionButton = target.closest<HTMLElement>("[data-launcher-action]");
@@ -1708,7 +1713,10 @@ function bindEvents(): void {
     const openTask = target.closest<HTMLElement>("[data-open-task]");
     if (openTask) {
       const task = workspace.tasks.find(x => x.id === openTask.dataset.openTask);
-      if (task) void openTaskOnWebsite(task);
+      if (task) {
+        if (task.origin === "website") void openTaskOnWebsite(task);
+        else openTaskDialog(task);
+      }
       return;
     }
     const editTask = target.closest<HTMLElement>("[data-edit-task]");
