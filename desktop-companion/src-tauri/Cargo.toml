@@ -1,6 +1,6 @@
 [package]
 name = "jee-tracker-companion"
-version = "0.3.1"
+version = "0.3.2"
 description = "Windows desktop accountability alarm for JEE Tracker"
 authors = ["JEE Tracker"]
 edition = "2021"
