@@ -59,7 +59,12 @@ $("glanceStop").addEventListener("click", () => void act("stop"));
 $("glanceAddTask").addEventListener("click", () => void act("add-task"));
 $("glanceOpenMain").addEventListener("click", () => void act("open-main"));
 $("glanceHide").addEventListener("click", async () => {
-  try { await win.hide(); } catch (error) { console.warn("Could not hide Today Glance", error); }
+  try {
+    await emit("glance-action", { type: "widget-hidden" });
+    await win.hide();
+  } catch (error) {
+    console.warn("Could not hide Today Glance", error);
+  }
 });
 $("glanceTaskList").addEventListener("click", event => {
   const target = event.target as HTMLElement;
