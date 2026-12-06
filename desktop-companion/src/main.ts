@@ -1486,8 +1486,8 @@ async function initTrayActions(): Promise<void> {
         else toast("Quit cancelled. Your workspace remains open.");
       }
     });
-    await listen<{ type: string; idleMs?: number }>("system-focus-interruption", event => {
-      const reason = event.payload.type;
+    await listen<{ type: string; idleMs?: number }>("system-focus-interruption", signalEvent => {
+      const reason = signalEvent.payload.type;
       const session = workspace.session;
       if (!session.sessionId || session.status !== "running") return;
 
@@ -1499,7 +1499,7 @@ async function initTrayActions(): Promise<void> {
         shouldPause = true;
         // GetLastInputInfo reports the full current idle window. Remove that
         // window from already-checkpointed duration before pausing.
-        const inactiveMs = Math.max(0, Number(event.payload.idleMs) || 0);
+        const inactiveMs = Math.max(0, Number(signalEvent.payload.idleMs) || 0);
         elapsedMs = Math.max(0, currentElapsed() - inactiveMs);
         pauseReason = "idle-threshold";
       } else if ((reason === "locked" || reason === "sleep") && workspace.preferences.pauseOnLock) {
@@ -1514,11 +1514,11 @@ async function initTrayActions(): Promise<void> {
       }
 
       if (!shouldPause) return;
-      const event = makeSessionEvent(
+      const interruptEvent = makeSessionEvent(
         "INTERRUPT", session.sessionId, session.sequence + 1,
         { elapsedMs, reason: pauseReason },
       );
-      appendEvent(event);
+      appendEvent(interruptEvent);
       segmentStartedAt = null;
       recordDiagnostic("warn", "session-interrupted");
       renderAll();
