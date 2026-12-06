@@ -641,7 +641,7 @@ function startSession(task?: Task | null): void {
   const label = task?.title || ($<HTMLInputElement>("focusLabel")?.value.trim() || "Focus session");
   const sessionId = uid();
   const event = makeSessionEvent("START", sessionId, 1, {
-    subject, taskId: task?.id || null, examId: currentExam().id, label,
+    subject, taskId: task?.id || null, examId: task?.examId || currentExam().id, label,
   });
   if (task) {
     appendTaskExecutionEvent(makeTaskExecutionEvent("TASK_STARTED", task.id, {
