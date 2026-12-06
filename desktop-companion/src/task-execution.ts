@@ -49,10 +49,11 @@ export class TaskExecutionInvariantError extends Error {
 
 function assertDate(value: string | null | undefined, field: string): void {
   if (value == null) return;
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value) ||
-      Number.isNaN(Date.parse(value + "T00:00:00Z"))) {
-    throw new TaskExecutionInvariantError(field + " must use YYYY-MM-DD.");
-  }
+  const parts = value.split("-").map(Number);
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    parts.length === 3 &&
+    new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).toISOString().slice(0, 10) === value;
+  if (!valid) throw new TaskExecutionInvariantError(field + " must be a real YYYY-MM-DD date.");
 }
 
 function assertEvent(event: TaskExecutionEvent): void {
