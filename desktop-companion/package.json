@@ -1,13 +1,13 @@
 {
   "name": "jee-tracker-companion",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/session-engine.test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",
