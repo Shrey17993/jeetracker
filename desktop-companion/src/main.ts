@@ -108,6 +108,14 @@ const defaultPreferences: Preferences = {
   },
 };
 
+function isValidDateKey(value: string): boolean {
+  if (!new RegExp("^\\d{4}-\\d{2}-\\d{2}$").test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+}
 function todayKey(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -573,7 +581,7 @@ function markTaskPartial(task: Task): void {
   const note = prompt("What did you complete? Add a brief progress note.");
   if (note === null || !note.trim()) return;
   appendTaskExecutionEvent(makeTaskExecutionEvent("TASK_PARTIAL", task.id, {
-    note: note.trim(),
+    note: note.trim().slice(0, 500),
   }));
   recordDiagnostic("info", "task-partial");
   toast("Partial progress saved");
@@ -587,8 +595,7 @@ function deferTask(task: Task): void {
   const toDate = prompt("Move this task to which date? (YYYY-MM-DD)", tomorrowKey);
   if (toDate === null) return;
   const trimmed = toDate.trim();
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(trimmed) ||
-      Number.isNaN(Date.parse(trimmed + "T00:00:00"))) {
+  if (!isValidDateKey(trimmed)) {
     toast("Enter a valid date in YYYY-MM-DD format.");
     return;
   }
@@ -903,12 +910,15 @@ function taskRowHtml(task: Task, compact: boolean): string {
     executionLabel,
   ].filter(Boolean).join(" · ");
   const estimate = task.minutes ? task.minutes + " min planned" : "No estimate";
+  const progressNote = task.execution?.partialNote
+    ? " · " + task.execution.partialNote.slice(0, 72)
+    : "";
   const actual = task.actualSeconds && task.actualSeconds > 0
     ? " · " + shortDuration(task.actualSeconds) + " actual"
     : "";
   return `<div class="task-row ${task.done ? "completed" : ""}" data-task-row="${escapeHtml(task.id)}">
     <button class="task-check ${task.done ? "done" : ""}" data-complete-task="${escapeHtml(task.id)}" aria-label="${task.done ? "Mark incomplete" : "Complete task"}">${task.done ? "✓" : ""}</button>
-    <div class="task-copy"><strong title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</strong><small>${escapeHtml(meta || "Task")} · ${escapeHtml(estimate + actual)}</small></div>
+    <div class="task-copy"><strong title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</strong><small>${escapeHtml(meta || "Task")} · ${escapeHtml(estimate + actual + progressNote)}</small></div>
     ${compact
       ? `<button class="task-start" data-start-task="${escapeHtml(task.id)}">START</button>`
       : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-open-task="${escapeHtml(task.id)}">OPEN</button><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button>${task.done ? "" : `<button class="task-mini-btn" data-partial-task="${escapeHtml(task.id)}">PARTIAL</button><button class="task-mini-btn" data-defer-task="${escapeHtml(task.id)}">DEFER</button>`}<button class="task-mini-btn" data-edit-task="${escapeHtml(task.id)}">EDIT</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
