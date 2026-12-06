@@ -559,14 +559,34 @@ function renderSession(): void {
   }).catch(error => console.warn("Floating timer update skipped", error));
 }
 
+function currentSessionDailyAllocations(): Record<string, number> {
+  const session = workspace.session;
+  if (!session.sessionId || session.status === "idle" || session.status === "stopped") return {};
+  const events = workspace.sessionEvents.filter(event => event.sessionId === session.sessionId);
+  if (session.status === "running") {
+    const liveCheckpoint: SessionEvent = {
+      eventId: "live-preview-checkpoint",
+      sessionId: session.sessionId,
+      sequence: session.sequence + 1,
+      kind: "CHECKPOINT",
+      occurredAt: new Date().toISOString(),
+      localDate: todayKey(),
+      elapsedMs: Math.floor(currentElapsed()),
+    };
+    events.push(liveCheckpoint);
+  }
+  return getSessionDailyAllocations(events);
+}
+
 function todayFocusSeconds(): number {
   const today = todayKey();
   const completed = workspace.logs.filter(log => log.examId === workspace.selectedExamId).reduce(
     (sum, log) => sum + (log.dailyAllocations?.[today] ??
       (log.date === today ? log.seconds : 0)), 0,
   );
-  const active = workspace.session.examId === workspace.selectedExamId &&
-    localDateFromIso(workspace.session.startedAt) === today ? currentElapsed() / 1000 : 0;
+  const active = workspace.session.examId === workspace.selectedExamId
+    ? (currentSessionDailyAllocations()[today] || 0)
+    : 0;
   return Math.floor(completed + active);
 }
 function weekFocusSeconds(): number {
@@ -585,12 +605,11 @@ function weekFocusSeconds(): number {
       return date >= start && date <= now ? sum + log.seconds : sum;
     }, 0);
   const session = workspace.session;
-  const activeDate = localDateFromIso(session.startedAt);
-  const activeDay = activeDate ? new Date(`${activeDate}T00:00:00`) : null;
-  const active = session.examId === workspace.selectedExamId &&
-    session.status !== "idle" && session.status !== "stopped" &&
-    activeDay !== null && activeDay >= start && activeDay <= now
-    ? currentElapsed() / 1000
+  const active = session.examId === workspace.selectedExamId
+    ? Object.entries(currentSessionDailyAllocations()).reduce((sum, [dateKey, seconds]) => {
+        const date = new Date(`${dateKey}T00:00:00`);
+        return date >= start && date <= now ? sum + seconds : sum;
+      }, 0)
     : 0;
   return Math.floor(completed + active);
 }
@@ -636,15 +655,17 @@ function renderSubjectBreakdown(): void {
   const today = todayKey();
   const totals = new Map<string, number>();
   for (const log of workspace.logs) {
-    if (log.examId !== workspace.selectedExamId || log.date !== today) continue;
-    totals.set(log.subject, (totals.get(log.subject) || 0) + log.seconds);
+    if (log.examId !== workspace.selectedExamId) continue;
+    const seconds = log.dailyAllocations?.[today] ?? (log.date === today ? log.seconds : 0);
+    if (seconds > 0) totals.set(log.subject, (totals.get(log.subject) || 0) + seconds);
   }
   const session = workspace.session;
-  if (session.examId === workspace.selectedExamId &&
-      localDateFromIso(session.startedAt) === today &&
-      session.status !== "idle" && session.status !== "stopped") {
-    const subject = session.subject || "Other";
-    totals.set(subject, (totals.get(subject) || 0) + Math.floor(currentElapsed() / 1000));
+  if (session.examId === workspace.selectedExamId) {
+    const liveSeconds = currentSessionDailyAllocations()[today] || 0;
+    if (liveSeconds > 0) {
+      const subject = session.subject || "Other";
+      totals.set(subject, (totals.get(subject) || 0) + liveSeconds);
+    }
   }
 
   const rows = [...totals.entries()].filter(([, seconds]) => seconds > 0)
@@ -677,7 +698,8 @@ function renderWeekChart(): void {
     const completed = workspace.logs.filter(x => x.examId === workspace.selectedExamId)
       .reduce((sum, log) => sum + (log.dailyAllocations?.[key] ??
         (log.date === key ? log.seconds : 0)), 0);
-    const live = workspace.session.examId === workspace.selectedExamId && localDateFromIso(workspace.session.startedAt) === key ? currentElapsed()/1000 : 0;
+    const live = workspace.session.examId === workspace.selectedExamId
+      ? (currentSessionDailyAllocations()[key] || 0) : 0;
     return { label: date.toLocaleDateString(undefined,{weekday:"short"}).slice(0,2), seconds: Math.floor(completed+live) };
   });
   const max = Math.max(3600, ...values.map(x=>x.seconds));
