@@ -344,3 +344,12 @@ h1,h2,h3,p{margin-top:0}
 .glance-footer{height:35px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-top:1px solid var(--line-soft);color:#89929d;font:8px 'DM Mono',monospace}
 .glance-footer button{border:0;background:transparent;color:#deb16d;font:8px 'DM Mono',monospace;letter-spacing:.7px}
 .glance-footer button:hover{color:#ffcd82}
+
+.glance-next{flex:none;margin:10px 12px 0;padding:10px 11px;border:1px solid rgba(244,168,59,.23);border-radius:9px;background:linear-gradient(125deg,rgba(244,168,59,.075),rgba(255,255,255,.012))}
+.glance-next-kicker{margin-bottom:5px;color:#d8a95f;font:8px 'DM Mono',monospace;letter-spacing:1.2px}
+.glance-next>strong{display:block;color:#eeeae2;font-size:11px;line-height:1.35;max-height:2.7em;overflow:hidden}
+#glanceNextMeta{margin-top:4px;color:#b0b7bf;font:8.5px 'DM Mono',monospace;line-height:1.5}
+.glance-next-reason{margin-top:5px;color:#808a94;font-size:8.5px;line-height:1.45}
+.glance-next-actions{display:flex;gap:6px;margin-top:8px}
+.glance-next-actions button{min-height:25px;padding:5px 8px;border:1px solid #3a424a;border-radius:6px;background:#252b31;color:#d0d5da;font:800 8px 'DM Mono',monospace;letter-spacing:.6px}
+.glance-next-actions button.glance-primary{border-color:#f0ad4b;background:var(--orange);color:#261a09}
