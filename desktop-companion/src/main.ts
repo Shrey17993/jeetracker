@@ -867,6 +867,23 @@ function bindEvents(): void {
   });
   $("saveQuickNote").addEventListener("click", () => addNote($("quickNoteInput").value));
   $("addNoteButton").addEventListener("click", () => { $("quickNoteInput").focus(); });
+  $("addExamProfile").addEventListener("click", () => {
+    const name = $("customExamName").value.trim();
+    if (!name) { toast("Enter an examination name first."); return; }
+    if (workspace.exams.some(exam => exam.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      toast("An examination profile with that name already exists.");
+      return;
+    }
+    const exam: Exam = {
+      id: `custom-${uid()}`, name, date: "", nextTestName: "", nextTestDate: "", custom: true,
+    };
+    workspace.exams.push(exam);
+    workspace.selectedExamId = exam.id;
+    $("customExamName").value = "";
+    saveWorkspace("New examination profile saved locally");
+    renderAll();
+    toast(`${name} profile created`);
+  });
   $("saveExamSettings").addEventListener("click", () => {
     const exam = currentExam();
     exam.date = $("examDate").value;
