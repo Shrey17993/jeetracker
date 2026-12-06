@@ -98,7 +98,21 @@ test("a second active session cannot be started", () => {
   const state = applySessionEvent(EMPTY_SESSION, event("START", 1, { subject: "Physics" }));
   assert.throws(
     () => applySessionEvent(state, {
-      ...event("START", 1, { subject: "Maths" }), sessionId: "session-2",
+      ...event("START", 1, { subject: "Maths" }), sessionId: "session-2", eventId: "event-session-2-start",
+    }),
+    SessionInvariantError,
+  );
+});
+
+test("duplicate start delivery is idempotent but a distinct concurrent start is rejected", () => {
+  const first = event("START", 1, { subject: "Physics" });
+  const state = applySessionEvent(EMPTY_SESSION, first);
+  assert.equal(applySessionEvent(state, first), state);
+  assert.throws(
+    () => applySessionEvent(state, {
+      ...event("START", 1, { subject: "Maths" }),
+      sessionId: "session-2",
+      eventId: "event-session-2-start",
     }),
     SessionInvariantError,
   );
