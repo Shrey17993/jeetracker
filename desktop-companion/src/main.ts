@@ -613,7 +613,7 @@ function taskRowHtml(task: Task, compact: boolean): string {
     <div class="task-copy"><strong title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</strong><small>${escapeHtml(meta || "Task")} · ${task.minutes ? task.minutes + " min" : "No estimate"}</small></div>
     ${compact
       ? `<button class="task-start" data-start-task="${escapeHtml(task.id)}">START</button>`
-      : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button><button class="task-mini-btn" data-edit-task="${escapeHtml(task.id)}">EDIT</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
+      : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-open-task="${escapeHtml(task.id)}">OPEN</button><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button><button class="task-mini-btn" data-edit-task="${escapeHtml(task.id)}">EDIT</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
   </div>`;
 }
 function renderSubjectBreakdown(): void {
@@ -881,8 +881,16 @@ function addNote(content: string): void {
 }
 
 async function openWebsite(): Promise<void> {
-  try { await invoke("open_study_url"); }
+  try { await invoke("open_tracker_url", { url: WEBSITE_URL }); }
   catch (error) { toast(`Could not open the default browser: ${String(error)}`); }
+}
+async function openTaskOnWebsite(task: Task): Promise<void> {
+  const destination = new URL(WEBSITE_URL);
+  destination.searchParams.set("et-page", "today");
+  destination.searchParams.set("et-task", task.id);
+  destination.searchParams.set("et-exam", task.examId);
+  try { await invoke("open_tracker_url", { url: destination.toString() }); }
+  catch (error) { toast(`Could not open this task in the default browser: ${String(error)}`); }
 }
 async function openFloatingTimer(): Promise<void> {
   try {
@@ -981,6 +989,12 @@ function bindEvents(): void {
     const editSession = target.closest<HTMLElement>("[data-edit-session]");
     if (editSession) {
       adjustStudyLog(editSession.dataset.editSession || "");
+      return;
+    }
+    const openTask = target.closest<HTMLElement>("[data-open-task]");
+    if (openTask) {
+      const task = workspace.tasks.find(x => x.id === openTask.dataset.openTask);
+      if (task) void openTaskOnWebsite(task);
       return;
     }
     const editTask = target.closest<HTMLElement>("[data-edit-task]");
