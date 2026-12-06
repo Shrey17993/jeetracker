@@ -731,8 +731,16 @@ fn connection_status() -> bool {
 #[tauri::command]
 async fn disconnect_device(state: State<'_, CompanionState>) -> Result<(), String> {
     if let Some(token) = read_device_token() {
-        // Revocation is best-effort while offline. Local credential removal is mandatory.
-        let _ = post_action(&state, &token, json!({ "action": "desktop_revoke_self" })).await;
+        // Do not describe a device as revoked until the server confirms it.
+        // An offline/rejected request leaves the local credential in place so
+        // the user can retry instead of leaving an active remote credential behind.
+        let response = post_action(&state, &token, json!({ "action": "desktop_revoke_self" })).await?;
+        let confirmed = response.get("revoked").and_then(serde_json::Value::as_bool) == Some(true)
+            || response.get("success").and_then(serde_json::Value::as_bool) == Some(true)
+            || response.get("ok").and_then(serde_json::Value::as_bool) == Some(true);
+        if !confirmed {
+            return Err("The server did not confirm device revocation. This computer remains paired.".into());
+        }
     }
     delete_device_token()
 }
@@ -850,14 +858,20 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                if window.label() == "focus" {
+                    // Closing only the floating timer must not quit the app or
+                    // interrupt the shared focus session.
+                    let _ = window.hide();
+                    return;
+                }
+
                 let state = window.app_handle().state::<CompanionState>();
                 if state.minimise_to_tray.load(Ordering::Relaxed) {
-                    api.prevent_close();
                     let _ = window.hide();
                 } else {
-                    // Treat closing the dashboard as an explicit quit, but let
-                    // the frontend checkpoint and flush its durable snapshot first.
-                    api.prevent_close();
+                    // Treat closing the main dashboard as an explicit quit, but
+                    // let the frontend checkpoint and flush its durable snapshot first.
                     let _ = window.app_handle().emit("desktop-quit-request", ());
                 }
             }
