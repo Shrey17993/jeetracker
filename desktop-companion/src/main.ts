@@ -992,6 +992,8 @@ function renderSettings(): void {
   $("quietHoursEnd").value = workspace.preferences.quietHoursEnd;
   $("floatingTimerEnabled").checked = workspace.preferences.floatingTimerEnabled;
   $("alwaysOnTopEnabled").checked = workspace.preferences.alwaysOnTopEnabled;
+  $("glanceWidgetEnabled").checked = workspace.preferences.glanceWidgetEnabled;
+  $("glanceAlwaysOnTop").checked = workspace.preferences.glanceAlwaysOnTop;
   $("pauseOnIdle").checked = workspace.preferences.pauseOnIdle;
   $("idleThresholdMinutes").value = String(workspace.preferences.idleThresholdMinutes);
   $("pauseOnLock").checked = workspace.preferences.pauseOnLock;
@@ -1732,6 +1734,19 @@ function bindEvents(): void {
       toast(`Could not update floating timer z-order: ${String(error)}`);
     }
   });
+  $("glanceWidgetEnabled").addEventListener("change", () => {
+    if ($("glanceWidgetEnabled").checked) void openTodayGlance();
+    else void hideTodayGlance();
+  });
+  $("glanceAlwaysOnTop").addEventListener("change", async () => {
+    workspace.preferences.glanceAlwaysOnTop = $("glanceAlwaysOnTop").checked;
+    saveWorkspace("Today Glance z-order preference saved");
+    try {
+      await invoke("set_glance_widget_always_on_top", { enabled: workspace.preferences.glanceAlwaysOnTop });
+    } catch (error) {
+      console.warn("Today Glance z-order will be applied next time it opens", error);
+    }
+  });
   const applyIdleSettings = async () => {
     try {
       await invoke("set_idle_monitor_settings", {
@@ -1919,7 +1934,10 @@ async function initTrayActions(): Promise<void> {
         navigate("tasks");
         openTaskDialog();
       } else if (type === "open-main") {
-        showMainWindow();
+        void showMainWindow();
+      } else if (type === "widget-hidden") {
+        workspace.preferences.glanceWidgetEnabled = false;
+        saveWorkspace("Today Glance hidden");
       } else if (type === "start-task" && taskId) {
         const task = workspace.tasks.find(item => item.id === taskId);
         if (task && !task.done) {
