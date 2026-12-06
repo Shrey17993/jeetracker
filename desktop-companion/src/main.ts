@@ -218,6 +218,12 @@ function saveWorkspace(message = "Changes saved on this computer"): void {
   }
   // Native storage is attempted independently, even when WebView storage is full.
   queueNativeWorkspaceSave();
+  const pendingLabel = document.getElementById("pendingOperationCount");
+  if (pendingLabel) pendingLabel.textContent = `${workspace.pendingOperations.length} pending`;
+  const sidebarDetail = document.getElementById("sidebarSyncDetail");
+  if (sidebarDetail) sidebarDetail.textContent = workspace.pendingOperations.length
+    ? `${workspace.pendingOperations.length} change(s) queued locally`
+    : "Changes saved on this computer";
 }
 
 async function restoreNativeWorkspace(): Promise<void> {
