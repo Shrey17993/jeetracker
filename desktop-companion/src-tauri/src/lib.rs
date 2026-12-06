@@ -2,11 +2,14 @@ use keyring::Entry;
 use serde::Deserialize;
 use serde_json::json;
 use std::{
+    fs::{self, File},
+    io::Write,
+    path::PathBuf,
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc,
     },
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use tauri::{
     menu::{Menu, MenuItem},
@@ -44,6 +47,112 @@ impl CompanionState {
             minimise_to_tray: Arc::new(AtomicBool::new(true)),
         }
     }
+}
+
+
+static WORKSPACE_SAVE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+fn workspace_directory(app: &AppHandle) -> Result<PathBuf, String> {
+    let directory = app.path().app_data_dir()
+        .map_err(|error| format!("Could not resolve the application data directory: {error}"))?;
+    fs::create_dir_all(&directory)
+        .map_err(|error| format!("Could not create the application data directory: {error}"))?;
+    Ok(directory)
+}
+
+#[tauri::command]
+fn load_workspace(app: AppHandle) -> Result<Option<String>, String> {
+    let directory = workspace_directory(&app)?;
+    let mut candidates = fs::read_dir(&directory)
+        .map_err(|error| format!("Could not inspect local workspace snapshots: {error}"))?
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let path = entry.path();
+            let name = path.file_name()?.to_string_lossy();
+            if name.starts_with("workspace-") && name.ends_with(".json") {
+                let modified = entry.metadata().ok()?.modified().ok()?;
+                Some((modified, path))
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    candidates.sort_by(|a, b| b.0.cmp(&a.0));
+
+    for (_, path) in candidates {
+        let payload = match fs::read_to_string(&path) {
+            Ok(payload) => payload,
+            Err(_) => continue,
+        };
+        let parsed = match serde_json::from_str::<serde_json::Value>(&payload) {
+            Ok(value) if value.is_object() && value.get("version").and_then(|v| v.as_u64()) == Some(1) => value,
+            _ => continue,
+        };
+        let _ = parsed;
+        return Ok(Some(payload));
+    }
+    Ok(None)
+}
+
+#[tauri::command]
+fn save_workspace(app: AppHandle, payload: String) -> Result<(), String> {
+    const MAX_WORKSPACE_BYTES: usize = 8 * 1024 * 1024;
+    if payload.len() > MAX_WORKSPACE_BYTES {
+        return Err("The local workspace snapshot exceeds the 8 MB safety limit.".into());
+    }
+
+    let parsed = serde_json::from_str::<serde_json::Value>(&payload)
+        .map_err(|error| format!("The local workspace snapshot is invalid JSON: {error}"))?;
+    if !parsed.is_object() || parsed.get("version").and_then(|v| v.as_u64()) != Some(1) {
+        return Err("The local workspace snapshot has an unsupported format.".into());
+    }
+
+    let directory = workspace_directory(&app)?;
+    let timestamp = SystemTime::now().duration_since(UNIX_EPOCH)
+        .unwrap_or_default().as_nanos();
+    let sequence = WORKSPACE_SAVE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let stem = format!("workspace-{timestamp}-{}-{sequence}", std::process::id());
+    let temporary = directory.join(format!(".{stem}.tmp"));
+    let destination = directory.join(format!("{stem}.json"));
+
+    let write_result = (|| -> Result<(), String> {
+        let mut file = File::create(&temporary)
+            .map_err(|error| format!("Could not create a local workspace snapshot: {error}"))?;
+        file.write_all(payload.as_bytes())
+            .map_err(|error| format!("Could not write the local workspace snapshot: {error}"))?;
+        file.sync_all()
+            .map_err(|error| format!("Could not flush the local workspace snapshot: {error}"))?;
+        fs::rename(&temporary, &destination)
+            .map_err(|error| format!("Could not commit the local workspace snapshot: {error}"))?;
+        Ok(())
+    })();
+
+    if write_result.is_err() {
+        let _ = fs::remove_file(&temporary);
+        return write_result;
+    }
+
+    // Keep a small rolling history so an interrupted/corrupt newest snapshot
+    // can fall back to an earlier valid copy without unbounded disk growth.
+    let mut snapshots = fs::read_dir(&directory)
+        .map_err(|error| format!("Snapshot saved, but retention cleanup failed: {error}"))?
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let path = entry.path();
+            let name = path.file_name()?.to_string_lossy();
+            if name.starts_with("workspace-") && name.ends_with(".json") {
+                let modified = entry.metadata().ok()?.modified().ok()?;
+                Some((modified, path))
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    snapshots.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, old_path) in snapshots.into_iter().skip(5) {
+        let _ = fs::remove_file(old_path);
+    }
+    Ok(())
 }
 
 fn token_entry() -> Result<Entry, String> {
@@ -254,6 +363,8 @@ pub fn run() {
             claim_device,
             connection_status,
             disconnect_device,
+            load_workspace,
+            save_workspace,
             open_study_url,
             set_minimise_to_tray,
             show_focus_timer,
