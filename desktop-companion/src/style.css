@@ -258,3 +258,9 @@ h1,h2,h3,p{margin-top:0}
 
 .history-actions{display:flex;align-items:center;gap:8px}
 .history-actions .task-mini-btn{padding:5px 7px;font-size:8px}
+
+.shortcut-reference{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px;margin:2px 0 14px;border:1px solid var(--line-soft);border-radius:11px;background:rgba(255,255,255,.015)}
+.shortcut-reference>div{display:flex;align-items:center;gap:4px;flex-wrap:wrap;color:var(--muted);font-size:9px}
+.shortcut-reference kbd{padding:3px 5px;border:1px solid #414850;border-bottom-width:2px;border-radius:5px;background:#23282e;color:#dfe2e4;font:9px 'DM Mono',monospace}
+.shortcut-reference span{margin-left:4px}
+@media(max-width:900px){.shortcut-reference{grid-template-columns:1fr}}
