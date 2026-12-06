@@ -29,8 +29,9 @@ type Note = {
   content: string; createdAt: string; updatedAt: string;
 };
 type StudyLog = {
-  id: string; examId: string; taskId: string | null; date: string; subject: string;
+  id: string; sessionId?: string; examId: string; taskId: string | null; date: string; subject: string;
   label: string; seconds: number; startedAt: string; endedAt: string; eventIds: string[];
+  adjustments?: Array<{ eventId: string; fromSeconds: number; toSeconds: number; reason: string; occurredAt: string }>;
 };
 type NotificationCategory = "tests" | "revisions" | "tasks" | "sessions" | "sync";
 type Preferences = {
@@ -451,11 +452,13 @@ function stopSession(): void {
   appendEvent(event);
   if (logSeconds > 0 && session.startedAt) {
     workspace.logs.unshift({
-      id: uid(), examId: session.examId || workspace.selectedExamId,
+      id: uid(), sessionId: session.sessionId,
+      examId: session.examId || workspace.selectedExamId,
       taskId: session.taskId, date: localDateFromIso(session.startedAt),
       subject: session.subject || "Other", label: session.label || "Focus session",
       seconds: logSeconds, startedAt: session.startedAt, endedAt: event.occurredAt,
       eventIds: workspace.sessionEvents.filter(x => x.sessionId === session.sessionId).map(x => x.eventId),
+      adjustments: [],
     });
     const task = workspace.tasks.find(x => x.id === session.taskId);
     if (task) task.updatedAt = new Date().toISOString();
