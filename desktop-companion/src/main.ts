@@ -115,7 +115,7 @@ let currentTaskFilter = "today";
 let currentSubjectFilter = "all";
 let toastTimer: number | undefined;
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
 const pageNames: Record<string, string> = {
   overview: "Overview", tasks: "Tasks", focus: "Focus", notes: "Quick notes",
   history: "Study history", settings: "Settings",
@@ -560,8 +560,8 @@ function addTaskFromForm(): void {
   };
   workspace.tasks.push(task);
   saveWorkspace("Task saved locally · awaiting cloud sync");
-  $("taskDialog").close();
-  $("taskForm").reset();
+  ($("taskDialog") as HTMLDialogElement).close();
+  ($("taskForm") as HTMLFormElement).reset();
   $("taskExam").value = workspace.selectedExamId;
   $("taskDueDate").value = todayKey();
   $("taskMinutes").value = "45";
