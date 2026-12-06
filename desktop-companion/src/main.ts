@@ -149,7 +149,6 @@ function safeParseWorkspace(serialized?: string | null): Workspace {
     return {
       ...base, ...saved,
       exams: [...examMap.values()],
-      tasks: Array.isArray(saved.tasks) ? saved.tasks : [],
       notes: Array.isArray(saved.notes)
         ? saved.notes.map(note => ({ ...note, chapter: String(note.chapter || "") }))
         : [],
@@ -542,10 +541,8 @@ function appendTaskExecutionEvent(event: TaskExecutionEvent): void {
   );
   if (event.kind === "TASK_COMPLETED") {
     existing.done = true;
-    existing.completedAt = event.occurredAt;
   } else if (event.kind === "TASK_REOPENED") {
     existing.done = false;
-    existing.completedAt = undefined;
   } else if (event.kind === "TASK_DEFERRED" && event.toDate) {
     existing.dueDate = event.toDate;
   }
@@ -887,7 +884,7 @@ function taskRowHtml(task: Task, compact: boolean): string {
     <div class="task-copy"><strong title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</strong><small>${escapeHtml(meta || "Task")} · ${task.minutes ? task.minutes + " min" : "No estimate"}</small></div>
     ${compact
       ? `<button class="task-start" data-start-task="${escapeHtml(task.id)}">START</button>`
-      : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-open-task="${escapeHtml(task.id)}">OPEN</button><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button><button class="task-mini-btn" data-edit-task="${escapeHtml(task.id)}">EDIT</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
+      : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-open-task="${escapeHtml(task.id)}">OPEN</button><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button>${task.done ? "" : `<button class="task-mini-btn" data-partial-task="${escapeHtml(task.id)}">PARTIAL</button><button class="task-mini-btn" data-defer-task="${escapeHtml(task.id)}">DEFER</button>`}<button class="task-mini-btn" data-edit-task="${escapeHtml(task.id)}">EDIT</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
   </div>`;
 }
 function renderSubjectBreakdown(): void {
@@ -1187,6 +1184,8 @@ function addTaskFromForm(): void {
   } else {
     const task: Task = {
       id: uid(), ...details, done: false, createdAt: now,
+      origin: "desktop",
+      execution: { ...EMPTY_TASK_EXECUTION, appliedEventIds: [] },
     };
     workspace.tasks.push(task);
     queuePendingOperation("task", "upsert", task.id, task);
@@ -1619,10 +1618,21 @@ function bindEvents(): void {
     if (complete) {
       const task = workspace.tasks.find(x => x.id === complete.dataset.completeTask);
       if (task) {
-        task.done = !task.done; task.updatedAt = new Date().toISOString();
-        queuePendingOperation("task", "upsert", task.id, task);
-        saveWorkspace("Task updated locally · queued for sync"); renderAll();
+        if (task.done) reopenTask(task); else completeTask(task);
+        renderAll();
       }
+      return;
+    }
+    const partialTask = target.closest<HTMLElement>("[data-partial-task]");
+    if (partialTask) {
+      const task = workspace.tasks.find(item => item.id === partialTask.dataset.partialTask);
+      if (task) { markTaskPartial(task); renderAll(); }
+      return;
+    }
+    const defer = target.closest<HTMLElement>("[data-defer-task]");
+    if (defer) {
+      const task = workspace.tasks.find(item => item.id === defer.dataset.deferTask);
+      if (task) { deferTask(task); renderAll(); }
       return;
     }
     const editSession = target.closest<HTMLElement>("[data-edit-session]");
