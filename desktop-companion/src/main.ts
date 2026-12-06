@@ -1,3 +1,4 @@
+import { shouldRestoreNativeSnapshot } from "./workspace-recovery";
 import "./style.css";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
@@ -309,10 +310,11 @@ async function restoreNativeWorkspace(): Promise<void> {
     }
 
     const durable = safeParseWorkspace(payload);
-    const durableStamp = Date.parse(durable.lastSavedAt || "");
-    const shouldRestoreNative = !localCopyIsValid ||
-      !Number.isFinite(localStamp) ||
-      (Number.isFinite(durableStamp) && durableStamp > localStamp);
+    const shouldRestoreNative = shouldRestoreNativeSnapshot(
+      localCopyIsValid,
+      Number.isFinite(localStamp) ? String(localCopyIsValid ? JSON.parse(localStorage.getItem(STORE_KEY) || "{}").lastSavedAt || "" : "") : null,
+      durable.lastSavedAt || null,
+    );
 
     if (shouldRestoreNative) {
       workspace = durable;
