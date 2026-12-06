@@ -70,7 +70,7 @@ export function adaptWebsiteTask(
     throw new Error("The website task must include a title and subject.");
   }
   const dateParts = String(raw.date || "").split("-").map(Number);
-  const validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(raw.date || "")) &&
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || "")) &&
     dateParts.length === 3 &&
     new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2])).toISOString().slice(0, 10) === raw.date;
   if (!validDate) {
