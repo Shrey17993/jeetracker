@@ -232,9 +232,14 @@ export function applySessionEvent(
       if (!event.reason?.trim()) {
         throw new SessionInvariantError("A manual time correction must include an audit reason.");
       }
+      if (event.elapsedMs === undefined) {
+        throw new SessionInvariantError("A manual time correction must include the corrected duration.");
+      }
+      // ADJUST is the one deliberate exception to monotonic accumulation:
+      // the student is correcting an audited historical value, not adding time.
       return {
         ...common,
-        elapsedMs: elapsedAtLeast(event, current.elapsedMs),
+        elapsedMs: event.elapsedMs,
       };
 
     default: {
