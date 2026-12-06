@@ -51,10 +51,14 @@ function render(view: GlanceView): void {
     ? `${next.sourceLabel} · ${next.reason}`
     : "The website remains the source of preparation priorities. Desktop does not invent a recommendation.";
   $("glanceNextStart").hidden = !next;
+  $("glanceNextComplete").hidden = !next;
+  $("glanceNextPartial").hidden = !next;
+  $("glanceNextDefer").hidden = !next;
   $("glanceNextOpen").hidden = !next;
   if (next) {
-    $("glanceNextStart").dataset.taskId = next.id;
-    $("glanceNextOpen").dataset.taskId = next.id;
+    for (const id of ["glanceNextStart", "glanceNextComplete", "glanceNextPartial", "glanceNextDefer", "glanceNextOpen"]) {
+      ( $(id) as HTMLButtonElement ).dataset.taskId = next.id;
+    }
   }
   const tasks = view.tasks || [];
   $("glanceTaskList").innerHTML = tasks.length ? tasks.slice(0, 5).map(task => `
@@ -77,6 +81,18 @@ $("glanceNextStart").addEventListener("click", () => {
 $("glanceNextOpen").addEventListener("click", () => {
   const taskId = ($("glanceNextOpen") as HTMLButtonElement).dataset.taskId;
   if (taskId) void act("open-task", taskId);
+});
+$("glanceNextComplete").addEventListener("click", () => {
+  const taskId = ($("glanceNextComplete") as HTMLButtonElement).dataset.taskId;
+  if (taskId) void act("complete-task", taskId);
+});
+$("glanceNextPartial").addEventListener("click", () => {
+  const taskId = ($("glanceNextPartial") as HTMLButtonElement).dataset.taskId;
+  if (taskId) void act("partial-task", taskId);
+});
+$("glanceNextDefer").addEventListener("click", () => {
+  const taskId = ($("glanceNextDefer") as HTMLButtonElement).dataset.taskId;
+  if (taskId) void act("defer-task", taskId);
 });
 $("glanceStart").addEventListener("click", () => void act("start"));
 $("glancePause").addEventListener("click", () => void act("pause"));
