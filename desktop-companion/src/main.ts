@@ -24,7 +24,10 @@ type Task = {
   dueDate: string; minutes: number; priority: "urgent" | "high" | "normal" | "low";
   done: boolean; createdAt: string; updatedAt: string; syncState: "pending" | "synced";
 };
-type Note = { id: string; examId: string; taskId: string | null; content: string; createdAt: string; updatedAt: string };
+type Note = {
+  id: string; examId: string; taskId: string | null; chapter: string;
+  content: string; createdAt: string; updatedAt: string;
+};
 type StudyLog = {
   id: string; examId: string; taskId: string | null; date: string; subject: string;
   label: string; seconds: number; startedAt: string; endedAt: string; eventIds: string[];
@@ -111,7 +114,9 @@ function safeParseWorkspace(serialized?: string | null): Workspace {
       ...base, ...saved,
       exams: [...examMap.values()],
       tasks: Array.isArray(saved.tasks) ? saved.tasks : [],
-      notes: Array.isArray(saved.notes) ? saved.notes : [],
+      notes: Array.isArray(saved.notes)
+        ? saved.notes.map(note => ({ ...note, chapter: String(note.chapter || "") }))
+        : [],
       logs: Array.isArray(saved.logs) ? saved.logs : [],
       sessionEvents: Array.isArray(saved.sessionEvents) ? saved.sessionEvents : [],
       notificationHistory: saved.notificationHistory && typeof saved.notificationHistory === "object"
@@ -137,6 +142,7 @@ let nativePersistenceError = "";
 let devicePaired = false;
 let currentTaskFilter = "today";
 let currentSubjectFilter = "all";
+let editingTaskId: string | null = null;
 let toastTimer: number | undefined;
 
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
@@ -594,7 +600,7 @@ function taskRowHtml(task: Task, compact: boolean): string {
     <div class="task-copy"><strong title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</strong><small>${escapeHtml(meta || "Task")} · ${task.minutes ? task.minutes + " min" : "No estimate"}</small></div>
     ${compact
       ? `<button class="task-start" data-start-task="${escapeHtml(task.id)}">START</button>`
-      : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
+      : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button><button class="task-mini-btn" data-edit-task="${escapeHtml(task.id)}">EDIT</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
   </div>`;
 }
 function renderWeekChart(): void {
@@ -643,7 +649,7 @@ function renderNotes(): void {
     return;
   }
   grid.innerHTML = workspace.notes.slice().sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).map(note => `
-    <article class="note-card" data-note="${escapeHtml(note.id)}"><span class="eyebrow">${escapeHtml(workspace.exams.find(e=>e.id===note.examId)?.name || "Exam note")}</span><p>${escapeHtml(note.content)}</p><div class="note-card-footer"><span>${new Date(note.updatedAt).toLocaleString()}</span><span><button data-edit-note="${escapeHtml(note.id)}">EDIT</button> <button data-delete-note="${escapeHtml(note.id)}">DELETE</button></span></div></article>`).join("");
+    <article class="note-card" data-note="${escapeHtml(note.id)}"><span class="eyebrow">${escapeHtml(workspace.exams.find(e=>e.id===note.examId)?.name || "Exam note")}</span><p>${escapeHtml(note.content)}</p><div class="note-card-footer"><span>${escapeHtml([note.chapter, workspace.tasks.find(task => task.id === note.taskId)?.title].filter(Boolean).join(" · ") || new Date(note.updatedAt).toLocaleString())}</span><span><button data-edit-note="${escapeHtml(note.id)}">EDIT</button> <button data-delete-note="${escapeHtml(note.id)}">DELETE</button></span></div></article>`).join("");
 }
 function renderHistory(): void {
   const logs = workspace.logs.filter(x=>x.examId===workspace.selectedExamId);
@@ -683,6 +689,7 @@ function renderAll(): void {
   renderDashboard();
   renderTasks();
   updateFocusTaskOptions();
+  updateNoteTaskOptions();
   renderSettings();
   renderNotes();
   renderHistory();
@@ -691,31 +698,62 @@ function renderAll(): void {
 function addTaskFromForm(): void {
   const title = $("taskTitle").value.trim();
   if (!title) { toast("Add a task title first."); return; }
-  const task: Task = {
-    id: uid(), examId: $("taskExam").value || workspace.selectedExamId,
+  const now = new Date().toISOString();
+  const details = {
+    examId: $("taskExam").value || workspace.selectedExamId,
     title, subject: $("taskSubject").value, chapter: $("taskChapter").value.trim(),
     dueDate: $("taskDueDate").value || todayKey(),
     minutes: Math.max(0, Math.min(1440, Number($("taskMinutes").value) || 0)),
-    priority: $("taskPriority").value as Task["priority"], done: false,
-    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), syncState: "pending",
+    priority: $("taskPriority").value as Task["priority"],
+    updatedAt: now,
+    syncState: "pending" as const,
   };
-  workspace.tasks.push(task);
-  saveWorkspace("Task saved locally · awaiting cloud sync");
+  const existing = editingTaskId ? workspace.tasks.find(task => task.id === editingTaskId) : null;
+  if (existing) {
+    Object.assign(existing, details);
+    saveWorkspace("Task updated locally · awaiting cloud sync");
+  } else {
+    const task: Task = {
+      id: uid(), ...details, done: false, createdAt: now,
+    };
+    workspace.tasks.push(task);
+    saveWorkspace("Task saved locally · awaiting cloud sync");
+  }
   ($("taskDialog") as HTMLDialogElement).close();
   ($("taskForm") as HTMLFormElement).reset();
+  editingTaskId = null;
+  $("taskDialogTitle").textContent = "Add a task";
+  $("saveTaskButton").textContent = "Save task";
   $("taskExam").value = workspace.selectedExamId;
   $("taskDueDate").value = todayKey();
   $("taskMinutes").value = "45";
   renderAll();
-  toast("Task saved on this computer");
+  toast(existing ? "Task updated on this computer" : "Task saved on this computer");
 }
+function updateNoteTaskOptions(): void {
+  const selector = $("noteTaskSelect") as HTMLSelectElement;
+  const currentValue = selector.value;
+  const tasks = selectedTasks().slice().sort((a, b) => a.title.localeCompare(b.title));
+  selector.innerHTML = '<option value="">No linked task</option>' +
+    tasks.map(task => `<option value="${escapeHtml(task.id)}">${escapeHtml(task.title)}</option>`).join("");
+  if (tasks.some(task => task.id === currentValue)) selector.value = currentValue;
+}
+
 function addNote(content: string): void {
   const clean = content.trim();
   if (!clean) { toast("Write a note before saving."); return; }
   const now = new Date().toISOString();
-  workspace.notes.unshift({ id: uid(), examId: workspace.selectedExamId, taskId: null, content: clean, createdAt: now, updatedAt: now });
+  const taskId = $("noteTaskSelect").value || null;
+  const linkedTask = workspace.tasks.find(task => task.id === taskId);
+  const chapter = $("noteChapter").value.trim() || linkedTask?.chapter || "";
+  workspace.notes.unshift({
+    id: uid(), examId: workspace.selectedExamId, taskId, chapter,
+    content: clean, createdAt: now, updatedAt: now,
+  });
   saveWorkspace("Note saved locally · awaiting cloud sync");
   $("quickNoteInput").value = "";
+  $("noteTaskSelect").value = "";
+  $("noteChapter").value = "";
   renderNotes();
   toast("Note saved");
 }
@@ -765,9 +803,17 @@ async function pairDevice(): Promise<void> {
   } finally { button.disabled = false; }
 }
 
-function openTaskDialog(): void {
-  $("taskExam").value = workspace.selectedExamId;
-  $("taskDueDate").value = todayKey();
+function openTaskDialog(task?: Task): void {
+  editingTaskId = task?.id || null;
+  $("taskDialogTitle").textContent = task ? "Edit task" : "Add a task";
+  $("saveTaskButton").textContent = task ? "Save changes" : "Save task";
+  $("taskExam").value = task?.examId || workspace.selectedExamId;
+  $("taskTitle").value = task?.title || "";
+  $("taskSubject").value = task?.subject || "Physics";
+  $("taskChapter").value = task?.chapter || "";
+  $("taskDueDate").value = task?.dueDate || todayKey();
+  $("taskMinutes").value = String(task?.minutes ?? 45);
+  $("taskPriority").value = task?.priority || "normal";
   ($("taskDialog") as HTMLDialogElement).showModal();
   $("taskTitle").focus();
 }
@@ -808,6 +854,12 @@ function bindEvents(): void {
     if (complete) {
       const task = workspace.tasks.find(x => x.id === complete.dataset.completeTask);
       if (task) { task.done = !task.done; task.updatedAt = new Date().toISOString(); saveWorkspace("Task updated locally"); renderAll(); }
+      return;
+    }
+    const editTask = target.closest<HTMLElement>("[data-edit-task]");
+    if (editTask) {
+      const task = workspace.tasks.find(x => x.id === editTask.dataset.editTask);
+      if (task) openTaskDialog(task);
       return;
     }
     const start = target.closest<HTMLElement>("[data-start-task]");
