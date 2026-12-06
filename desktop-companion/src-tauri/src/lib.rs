@@ -669,7 +669,7 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            windows_focus_monitor::run(handle.clone());
+            windows_focus_monitor::run(app.handle().clone());
             if std::env::args().any(|arg| arg == "--minimized") {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.hide();
