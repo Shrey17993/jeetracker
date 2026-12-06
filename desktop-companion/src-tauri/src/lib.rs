@@ -154,11 +154,22 @@ fn load_workspace(app: AppHandle) -> Result<Option<String>, String> {
             Ok(payload) => payload,
             Err(_) => continue,
         };
-        let parsed = match serde_json::from_str::<serde_json::Value>(&payload) {
-            Ok(value) if value.is_object() && value.get("version").and_then(|v| v.as_u64()) == Some(1) => value,
-            _ => continue,
+        let valid_snapshot = match serde_json::from_str::<serde_json::Value>(&payload) {
+            Ok(value) => {
+                value.is_object()
+                    && value.get("version").and_then(|v| v.as_u64()) == Some(1)
+                    && value.get("tasks").and_then(serde_json::Value::as_array).is_some()
+                    && value.get("notes").and_then(serde_json::Value::as_array).is_some()
+                    && value.get("logs").and_then(serde_json::Value::as_array).is_some()
+                    && value.get("session").map(serde_json::Value::is_object).unwrap_or(false)
+                    && value.get("sessionEvents").map(serde_json::Value::is_array).unwrap_or(true)
+                    && value.get("pendingOperations").map(serde_json::Value::is_array).unwrap_or(true)
+            }
+            Err(_) => false,
         };
-        let _ = parsed;
+        if !valid_snapshot {
+            continue;
+        }
         return Ok(Some(payload));
     }
     Ok(None)
