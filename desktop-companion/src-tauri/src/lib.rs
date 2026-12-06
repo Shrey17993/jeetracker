@@ -358,6 +358,7 @@ pub fn run() {
             Some(vec!["--minimized".into()]),
         ))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(CompanionState::new())
         .invoke_handler(tauri::generate_handler![
             claim_device,
