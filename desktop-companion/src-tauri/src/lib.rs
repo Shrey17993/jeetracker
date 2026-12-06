@@ -551,6 +551,35 @@ fn set_focus_timer_always_on_top(app: AppHandle, enabled: bool) -> Result<(), St
         .map_err(|error| format!("Could not update floating timer z-order: {error}"))
 }
 
+#[tauri::command]
+fn show_glance_widget(app: AppHandle, always_on_top: bool) -> Result<(), String> {
+    let window = app.get_webview_window("glance")
+        .ok_or("The Today Glance widget is not available.")?;
+    window.set_always_on_top(always_on_top)
+        .map_err(|error| format!("Could not set Today Glance z-order: {error}"))?;
+    window.show()
+        .map_err(|error| format!("Could not show Today Glance: {error}"))?;
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    Ok(())
+}
+
+#[tauri::command]
+fn hide_glance_widget(app: AppHandle) -> Result<(), String> {
+    let window = app.get_webview_window("glance")
+        .ok_or("The Today Glance widget is not available.")?;
+    window.hide()
+        .map_err(|error| format!("Could not hide Today Glance: {error}"))
+}
+
+#[tauri::command]
+fn set_glance_widget_always_on_top(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let window = app.get_webview_window("glance")
+        .ok_or("The Today Glance widget is not available.")?;
+    window.set_always_on_top(enabled)
+        .map_err(|error| format!("Could not update Today Glance z-order: {error}"))
+}
+
 static SHORTCUT_ACTIONS: OnceLock<Mutex<HashMap<Shortcut, &'static str>>> = OnceLock::new();
 
 fn set_global_shortcuts_enabled(
@@ -799,7 +828,10 @@ pub fn run() {
             quit_confirmed,
             show_focus_timer,
             hide_focus_timer,
-            set_focus_timer_always_on_top
+            set_focus_timer_always_on_top,
+            show_glance_widget,
+            hide_glance_widget,
+            set_glance_widget_always_on_top
         ])
         .setup(|app| {
             let _ = append_native_diagnostic(app.handle(), "info", "app-started");
@@ -813,9 +845,10 @@ pub fn run() {
             let rooms = MenuItem::with_id(app, "study-rooms", "Open Study Rooms", true, None::<&str>)?;
             let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
             let floating = MenuItem::with_id(app, "floating", "Show Floating Focus Timer", true, None::<&str>)?;
+            let glance = MenuItem::with_id(app, "glance", "Show Today Glance Widget", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit Exam Tracker Desktop", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[
-                &open, &today, &start, &pause, &resume, &stop, &quick_add, &rooms, &settings, &floating, &quit,
+                &open, &today, &start, &pause, &resume, &stop, &quick_add, &rooms, &settings, &floating, &glance, &quit,
             ])?;
 
             let _tray = TrayIconBuilder::new()
@@ -834,6 +867,7 @@ pub fn run() {
                     "study-rooms" => dispatch_tray_action(app, "study-rooms"),
                     "settings" => dispatch_tray_action(app, "settings"),
                     "floating" => { let _ = app.emit("tray-action", "floating".to_string()); let _ = show_focus_timer(app.clone(), false); }
+                    "glance" => { let _ = app.emit("tray-action", "glance".to_string()); let _ = show_glance_widget(app.clone(), false); }
                     "quit" => { let _ = app.emit("desktop-quit-request", ()); },
                     _ => {}
                 })
@@ -859,9 +893,9 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                if window.label() == "focus" {
-                    // Closing only the floating timer must not quit the app or
-                    // interrupt the shared focus session.
+                if window.label() == "focus" || window.label() == "glance" {
+                    // Closing a widget only hides that widget; it must not quit
+                    // the desktop app or interrupt the shared focus session.
                     let _ = window.hide();
                     return;
                 }
