@@ -268,3 +268,9 @@ h1,h2,h3,p{margin-top:0}
 .diagnostic-actions{display:grid;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)}
 .diagnostic-actions .button{justify-self:start;margin:0}
 .diagnostic-actions span{font-size:9px;line-height:1.45}
+
+.shortcut-options{margin:10px 0 5px;padding:12px;border:1px solid rgba(255,255,255,.06);border-radius:11px;background:rgba(255,255,255,.018)}
+.shortcut-row{display:grid;grid-template-columns:minmax(100px,1fr) minmax(108px,.85fr) auto;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line-soft)}
+.shortcut-row>span{font-size:10px;color:#c6cbd0}
+.shortcut-row .shortcut-value{width:100%;min-width:0;min-height:30px;padding:5px 8px;text-align:center;text-transform:uppercase;letter-spacing:.35px;font:9px 'DM Mono',monospace;color:#e8bf7a;background:#14171a;border:1px solid #333a43;border-radius:7px}
+.shortcut-row .task-mini-btn{white-space:nowrap}
