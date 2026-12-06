@@ -264,3 +264,7 @@ h1,h2,h3,p{margin-top:0}
 .shortcut-reference kbd{padding:3px 5px;border:1px solid #414850;border-bottom-width:2px;border-radius:5px;background:#23282e;color:#dfe2e4;font:9px 'DM Mono',monospace}
 .shortcut-reference span{margin-left:4px}
 @media(max-width:900px){.shortcut-reference{grid-template-columns:1fr}}
+
+.diagnostic-actions{display:grid;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.diagnostic-actions .button{justify-self:start;margin:0}
+.diagnostic-actions span{font-size:9px;line-height:1.45}
