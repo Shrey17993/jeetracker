@@ -2,17 +2,18 @@ use keyring::Entry;
 use serde::Deserialize;
 use serde_json::json;
 use std::{
+    collections::HashMap,
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::PathBuf,
     sync::{
         atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
         mpsc::{self, Sender},
-        Arc, OnceLock,
+        Arc, Mutex, OnceLock,
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, ShortcutState};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -550,22 +551,85 @@ fn set_focus_timer_always_on_top(app: AppHandle, enabled: bool) -> Result<(), St
         .map_err(|error| format!("Could not update floating timer z-order: {error}"))
 }
 
-fn set_global_shortcuts_enabled(app: &AppHandle, enabled: bool) -> Result<(), String> {
+static SHORTCUT_ACTIONS: OnceLock<Mutex<HashMap<Shortcut, &'static str>>> = OnceLock::new();
+
+fn set_global_shortcuts_enabled(
+    app: &AppHandle,
+    enabled: bool,
+    shortcut_definitions: &[String],
+) -> Result<(), String> {
+    const ACTIONS: [&str; 4] = ["open", "start", "quick-add", "toggle-pause"];
+    if shortcut_definitions.len() != ACTIONS.len() {
+        return Err("Exactly four desktop shortcuts must be supplied.".into());
+    }
+
     let manager = app.global_shortcut();
     manager.unregister_all()
         .map_err(|error| format!("Could not clear existing global shortcuts: {error}"))?;
-    if !enabled { return Ok(()); }
 
-    for shortcut in ["alt+shift+e", "alt+shift+f", "alt+shift+q", "alt+shift+space"] {
-        manager.register(shortcut)
-            .map_err(|error| format!("Could not register {shortcut}. It may conflict with another application: {error}"))?;
+    let mut parsed: Vec<(Shortcut, &'static str)> = Vec::with_capacity(ACTIONS.len());
+    for (definition, action) in shortcut_definitions.iter().zip(ACTIONS) {
+        let normalised = definition.trim().to_ascii_lowercase();
+        if normalised.is_empty() || normalised.len() > 40 {
+            return Err("A shortcut definition is empty or too long.".into());
+        }
+        if normalised.split('+').count() < 2 {
+            return Err("Every global shortcut must include a modifier and a key.".into());
+        }
+        if ["alt+f4", "ctrl+alt+delete", "ctrl+shift+escape"].contains(&normalised.as_str()) {
+            return Err("This key combination is reserved by Windows.".into());
+        }
+
+        let shortcut: Shortcut = normalised.parse()
+            .map_err(|error| format!("Invalid shortcut '{normalised}': {error}"))?;
+        let uses_modifier = shortcut.matches(Modifiers::ALT, shortcut.key)
+            || shortcut.matches(Modifiers::SHIFT, shortcut.key)
+            || shortcut.matches(Modifiers::CONTROL, shortcut.key);
+        if !uses_modifier {
+            return Err("Global shortcuts must use Ctrl, Alt or Shift.".into());
+        }
+        if shortcut.mods.contains(Modifiers::SUPER) {
+            return Err("Windows-key shortcuts are not supported.".into());
+        }
+        if parsed.iter().any(|(existing, _)| *existing == shortcut) {
+            return Err("Each desktop action must have a different shortcut.".into());
+        }
+        parsed.push((shortcut, action));
+    }
+
+    if !enabled {
+        if let Some(actions) = SHORTCUT_ACTIONS.get() {
+            actions.lock()
+                .map_err(|_| "The global shortcut map is unavailable.".to_string())?
+                .clear();
+        }
+        return Ok(());
+    }
+
+    for (shortcut, action) in &parsed {
+        if let Err(error) = manager.register(*shortcut) {
+            let _ = manager.unregister_all();
+            return Err(format!("Could not register the shortcut for {action}. It may conflict with Windows or another application: {error}"));
+        }
+    }
+
+    let actions = SHORTCUT_ACTIONS.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut action_map = actions.lock()
+        .map_err(|_| "The global shortcut map is unavailable.".to_string())?;
+    action_map.clear();
+    for (shortcut, action) in parsed {
+        action_map.insert(shortcut, action);
     }
     Ok(())
 }
 
 #[tauri::command]
-fn configure_global_shortcuts(app: AppHandle, enabled: bool) -> Result<(), String> {
-    set_global_shortcuts_enabled(&app, enabled)
+fn configure_global_shortcuts(
+    app: AppHandle,
+    enabled: bool,
+    shortcuts: Vec<String>,
+) -> Result<(), String> {
+    set_global_shortcuts_enabled(&app, enabled, &shortcuts)
 }
 
 fn dispatch_tray_action(app: &AppHandle, action: &str) {
@@ -693,14 +757,11 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new()
             .with_handler(|app, shortcut, event| {
                 if event.state() != ShortcutState::Pressed { return; }
-                if shortcut.matches(Modifiers::ALT | Modifiers::SHIFT, Code::KeyE) {
-                    dispatch_tray_action(app, "open");
-                } else if shortcut.matches(Modifiers::ALT | Modifiers::SHIFT, Code::KeyF) {
-                    dispatch_tray_action(app, "start");
-                } else if shortcut.matches(Modifiers::ALT | Modifiers::SHIFT, Code::KeyQ) {
-                    dispatch_tray_action(app, "quick-add");
-                } else if shortcut.matches(Modifiers::ALT | Modifiers::SHIFT, Code::Space) {
-                    dispatch_tray_action(app, "toggle-pause");
+                let action = SHORTCUT_ACTIONS.get()
+                    .and_then(|actions| actions.lock().ok())
+                    .and_then(|actions| actions.get(shortcut).copied());
+                if let Some(action) = action {
+                    dispatch_tray_action(app, action);
                 }
             })
             .build())
