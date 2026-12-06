@@ -26,8 +26,10 @@ export interface SessionEvent {
   kind: SessionEventKind;
   /** UTC ISO timestamp for audit/display only, not elapsed-time arithmetic. */
   occurredAt: string;
-  /** Local calendar date captured when the event is created; avoids inferring old dates after timezone changes. */
+  /** Local calendar date captured when the event is created. */
   localDate?: string;
+  /** Minutes east of UTC at event creation (India Standard Time = +330). */
+  utcOffsetMinutes?: number;
   /** Accumulated active milliseconds, measured by a monotonic clock. */
   elapsedMs?: number;
   examId?: string | null;
@@ -90,6 +92,11 @@ function assertValidEvent(event: SessionEvent): void {
   }
   if (event.localDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(event.localDate)) {
     throw new SessionInvariantError("localDate must use YYYY-MM-DD.");
+  }
+  if (event.utcOffsetMinutes !== undefined &&
+      (!Number.isSafeInteger(event.utcOffsetMinutes) ||
+       event.utcOffsetMinutes < -14 * 60 || event.utcOffsetMinutes > 14 * 60)) {
+    throw new SessionInvariantError("utcOffsetMinutes must be an integer between -840 and 840.");
   }
   if (event.elapsedMs !== undefined &&
       (!Number.isSafeInteger(event.elapsedMs) || event.elapsedMs < 0)) {
@@ -269,8 +276,13 @@ function localDateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+function eventUtcOffset(event: SessionEvent): number {
+  return event.utcOffsetMinutes ?? -new Date(event.occurredAt).getTimezoneOffset();
+}
+
 function eventLocalDate(event: SessionEvent): string {
-  return event.localDate || localDateKey(new Date(event.occurredAt));
+  const localTimestamp = Date.parse(event.occurredAt) + eventUtcOffset(event) * 60_000;
+  return event.localDate || localDateKey(new Date(localTimestamp));
 }
 
 /**
@@ -308,11 +320,17 @@ export function getSessionDailyAllocations(events: SessionEvent[]): Record<strin
     const startMs = Date.parse(from.occurredAt);
     const endMs = Date.parse(to.occurredAt);
     const wallMs = endMs - startMs;
-    const startDateMatches = localDateKey(new Date(startMs)) === fromDate;
-    const endDateMatches = localDateKey(new Date(endMs)) === toDate;
-    // A timezone/clock change makes the absolute boundary ambiguous.
+    const fromOffset = eventUtcOffset(from);
+    const toOffset = eventUtcOffset(to);
+    const startLocalMs = startMs + fromOffset * 60_000;
+    const endLocalMs = endMs + toOffset * 60_000;
+    const startDateMatches = localDateKey(new Date(startLocalMs)) === fromDate;
+    const endDateMatches = localDateKey(new Date(endLocalMs)) === toDate;
+
+    // A timezone change during the active segment makes an exact split
+    // ambiguous. Preserve the interval against its ending event's local date.
     if (!Number.isFinite(wallMs) || wallMs <= 0 || wallMs > 6 * 60 * 60 * 1000 ||
-        !startDateMatches || !endDateMatches) {
+        fromOffset !== toOffset || !startDateMatches || !endDateMatches) {
       add(toDate, deltaMs);
       return;
     }
@@ -320,15 +338,18 @@ export function getSessionDailyAllocations(events: SessionEvent[]): Record<strin
     let cursor = startMs;
     let remaining = deltaMs;
     while (cursor < endMs && remaining > 0) {
-      const current = new Date(cursor);
-      const nextMidnight = new Date(
-        current.getFullYear(), current.getMonth(), current.getDate() + 1,
+      const currentLocal = new Date(cursor + fromOffset * 60_000);
+      const nextLocalMidnight = Date.UTC(
+        currentLocal.getUTCFullYear(),
+        currentLocal.getUTCMonth(),
+        currentLocal.getUTCDate() + 1,
         0, 0, 0, 0,
-      ).getTime();
-      const boundary = Math.min(endMs, nextMidnight);
+      );
+      const nextMidnightUtc = nextLocalMidnight - fromOffset * 60_000;
+      const boundary = Math.min(endMs, nextMidnightUtc);
       const ratio = (boundary - cursor) / wallMs;
       const piece = boundary >= endMs ? remaining : Math.min(remaining, Math.round(deltaMs * ratio));
-      add(localDateKey(current), piece);
+      add(localDateKey(currentLocal), piece);
       remaining -= piece;
       cursor = boundary;
       if (boundary === endMs) break;
@@ -426,10 +447,13 @@ export function makeSessionEvent(
   } = {},
 ): SessionEvent {
   const now = fields.occurredAt ?? new Date().toISOString();
-  const localDate = fields.localDate ?? localDateKey(new Date(now));
+  const utcOffsetMinutes = fields.utcOffsetMinutes ?? -new Date(now).getTimezoneOffset();
+  const localDate = fields.localDate ??
+    localDateKey(new Date(Date.parse(now) + utcOffsetMinutes * 60_000));
   return {
     ...fields,
     localDate,
+    utcOffsetMinutes,
     eventId: globalThis.crypto.randomUUID(),
     sessionId,
     sequence,
