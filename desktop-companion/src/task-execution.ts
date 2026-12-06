@@ -90,13 +90,19 @@ export function applyTaskExecutionEvent(
   switch (event.kind) {
     case "TASK_STARTED":
       // A new session is execution activity, not a reset of saved partial work.
-      if (next.status === "deferred") next.status = "open";
+      // Starting a deferred task means its deferral has been acted on.
+      if (next.status === "deferred") {
+        next.status = "open";
+        next.deferredTo = null;
+      }
       break;
     case "TASK_PARTIAL":
       if (next.status !== "completed") {
         next.status = "partial";
         next.partialNote = event.note!.trim();
         next.completedAt = null;
+        // Progress made after a deferral supersedes the old scheduled date.
+        next.deferredTo = null;
       }
       break;
     case "TASK_COMPLETED":
