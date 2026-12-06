@@ -1547,13 +1547,15 @@ function bindEvents(): void {
   });
   $("globalShortcutsEnabled").addEventListener("change", async () => {
     const enabled = $("globalShortcutsEnabled").checked;
+    const previous = workspace.preferences.globalShortcutsEnabled;
+    workspace.preferences.globalShortcutsEnabled = enabled;
     try {
       await applyGlobalShortcutSettings();
-      workspace.preferences.globalShortcutsEnabled = enabled;
       saveWorkspace("Global shortcut preference saved");
       toast(enabled ? "Global shortcuts enabled" : "Global shortcuts disabled");
     } catch (error) {
-      $("globalShortcutsEnabled").checked = !enabled;
+      workspace.preferences.globalShortcutsEnabled = previous;
+      $("globalShortcutsEnabled").checked = previous;
       toast(`Could not update global shortcuts: ${String(error)}`);
     }
   });
