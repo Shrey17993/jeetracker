@@ -9,6 +9,10 @@ type GlanceView = {
   sessionTitle: string;
   todayFocus: string;
   pendingCount: number;
+  nextTask?: {
+    id: string; title: string; subject: string; chapter?: string;
+    minutes: number; priority: string; reason: string; sourceLabel: string;
+  } | null;
   tasks: GlanceTask[];
 };
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -38,6 +42,20 @@ function render(view: GlanceView): void {
   $("glanceStop").hidden = !["running", "paused", "interrupted"].includes(view.status);
   $("glanceTaskCount").textContent = `${view.pendingCount} pending`;
   $("glanceFocusTotal").textContent = `${view.todayFocus} focused today`;
+  const next = view.nextTask;
+  $("glanceNextTitle").textContent = next?.title || "Waiting for your website plan";
+  $("glanceNextMeta").textContent = next
+    ? [next.subject, next.chapter, next.minutes ? `${next.minutes} min` : "", next.priority].filter(Boolean).join(" · ")
+    : "No scheduled task is available in the connected plan.";
+  $("glanceNextReason").textContent = next
+    ? `${next.sourceLabel} · ${next.reason}`
+    : "The website remains the source of preparation priorities. Desktop does not invent a recommendation.";
+  $("glanceNextStart").hidden = !next;
+  $("glanceNextOpen").hidden = !next;
+  if (next) {
+    $("glanceNextStart").dataset.taskId = next.id;
+    $("glanceNextOpen").dataset.taskId = next.id;
+  }
   const tasks = view.tasks || [];
   $("glanceTaskList").innerHTML = tasks.length ? tasks.slice(0, 5).map(task => `
     <div class="glance-task-row">
@@ -52,6 +70,14 @@ function render(view: GlanceView): void {
 async function act(type: string, taskId?: string): Promise<void> {
   await emit("glance-action", { type, taskId: taskId || null });
 }
+$("glanceNextStart").addEventListener("click", () => {
+  const taskId = ($("glanceNextStart") as HTMLButtonElement).dataset.taskId;
+  if (taskId) void act("start-task", taskId);
+});
+$("glanceNextOpen").addEventListener("click", () => {
+  const taskId = ($("glanceNextOpen") as HTMLButtonElement).dataset.taskId;
+  if (taskId) void act("open-task", taskId);
+});
 $("glanceStart").addEventListener("click", () => void act("start"));
 $("glancePause").addEventListener("click", () => void act("pause"));
 $("glanceResume").addEventListener("click", () => void act("resume"));
@@ -86,5 +112,6 @@ render({
   sessionTitle: "Ready when you are",
   todayFocus: "0m",
   pendingCount: 0,
+  nextTask: null,
   tasks: [],
 });
