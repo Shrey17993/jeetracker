@@ -29,6 +29,9 @@ jobs:
       - name: Install JavaScript dependencies
         working-directory: desktop-companion
         run: npm install
+      - name: Verify session engine invariants
+        working-directory: desktop-companion
+        run: npm test
       - name: Generate application icons
         working-directory: desktop-companion
         run: npx tauri icon icons/tracker.svg --output src-tauri/icons
