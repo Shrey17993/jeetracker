@@ -72,3 +72,30 @@ test("starting a task again does not erase saved partial progress", () => {
   assert.equal(started.status, "partial");
   assert.equal(started.partialNote, "Solved 8 questions.");
 });
+
+
+test("starting a deferred task clears its old deferred date", () => {
+  const deferred = applyTaskExecutionEvent(EMPTY_TASK_EXECUTION, event("TASK_DEFERRED", {
+    fromDate: "2026-12-06",
+    toDate: "2026-12-07",
+  }));
+  const started = applyTaskExecutionEvent(deferred, event("TASK_STARTED", {
+    suffix: "after-deferral",
+  }));
+  assert.equal(started.status, "open");
+  assert.equal(started.deferredTo, null);
+});
+
+test("partial work after a deferral clears the obsolete deferred date", () => {
+  const deferred = applyTaskExecutionEvent(EMPTY_TASK_EXECUTION, event("TASK_DEFERRED", {
+    fromDate: "2026-12-06",
+    toDate: "2026-12-07",
+  }));
+  const partial = applyTaskExecutionEvent(deferred, event("TASK_PARTIAL", {
+    suffix: "partial-after-deferral",
+    note: "Solved the first half.",
+  }));
+  assert.equal(partial.status, "partial");
+  assert.equal(partial.partialNote, "Solved the first half.");
+  assert.equal(partial.deferredTo, null);
+});
