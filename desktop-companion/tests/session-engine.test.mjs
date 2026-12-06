@@ -1,0 +1,105 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  EMPTY_SESSION,
+  SessionInvariantError,
+  applySessionEvent,
+  getDisplayedElapsedMs,
+} from "../src/session-engine.ts";
+
+const at = (seconds) => new Date(Date.UTC(2026, 11, 6, 10, 0, seconds)).toISOString();
+const event = (kind, sequence, extra = {}) => ({
+  eventId: `event-${sequence}-${kind}`,
+  sessionId: "session-1",
+  sequence,
+  kind,
+  occurredAt: at(sequence),
+  ...extra,
+});
+
+test("a complete start/pause/resume/stop cycle excludes paused time", () => {
+  let state = applySessionEvent(EMPTY_SESSION, event("START", 1, {
+    subject: "Physics", examId: "jee-main", taskId: "task-1",
+  }));
+  state = applySessionEvent(state, event("PAUSE", 2, { elapsedMs: 25 * 60_000 }));
+  assert.equal(state.status, "paused");
+  assert.equal(state.elapsedMs, 25 * 60_000);
+
+  state = applySessionEvent(state, event("RESUME", 3));
+  state = applySessionEvent(state, event("STOP", 4, { elapsedMs: 42 * 60_000 }));
+
+  assert.equal(state.status, "stopped");
+  assert.equal(state.elapsedMs, 42 * 60_000);
+  assert.equal(state.subject, "Physics");
+  assert.equal(state.taskId, "task-1");
+});
+
+test("duplicate event delivery is idempotent", () => {
+  const start = event("START", 1, { subject: "Chemistry" });
+  const once = applySessionEvent(EMPTY_SESSION, start);
+  const twice = applySessionEvent(once, start);
+  assert.equal(twice, once);
+  assert.equal(twice.sequence, 1);
+});
+
+test("stale sequences and backwards duration are rejected", () => {
+  const state = applySessionEvent(EMPTY_SESSION, event("START", 1, { subject: "Maths" }));
+  assert.throws(
+    () => applySessionEvent(state, event("PAUSE", 3, { elapsedMs: 60_000 })),
+    SessionInvariantError,
+  );
+  assert.throws(
+    () => applySessionEvent(state, event("PAUSE", 2, { elapsedMs: -1 })),
+    SessionInvariantError,
+  );
+});
+
+test("wall-clock changes do not affect duration accounting", () => {
+  let state = applySessionEvent(EMPTY_SESSION, event("START", 1, {
+    subject: "Physics", occurredAt: "2026-12-06T10:00:00.000Z",
+  }));
+  state = applySessionEvent(state, event("PAUSE", 2, {
+    // Deliberately earlier wall-clock timestamp. Duration remains native-monotonic.
+    occurredAt: "2026-12-06T09:50:00.000Z",
+    elapsedMs: 12 * 60_000,
+  }));
+  assert.equal(state.elapsedMs, 12 * 60_000);
+});
+
+test("interrupted sessions are paused and require explicit resume", () => {
+  let state = applySessionEvent(EMPTY_SESSION, event("START", 1, { subject: "Physics" }));
+  state = applySessionEvent(state, event("INTERRUPT", 2, {
+    elapsedMs: 7 * 60_000, reason: "computer-locked",
+  }));
+  assert.equal(state.status, "interrupted");
+  assert.equal(getDisplayedElapsedMs(state, 99_000), 7 * 60_000);
+  state = applySessionEvent(state, event("RESUME", 3));
+  assert.equal(state.status, "running");
+});
+
+test("manual correction requires a reason and cannot run during focus", () => {
+  let state = applySessionEvent(EMPTY_SESSION, event("START", 1, { subject: "Chemistry" }));
+  assert.throws(
+    () => applySessionEvent(state, event("ADJUST", 2, { elapsedMs: 5_000, reason: "correction" })),
+    SessionInvariantError,
+  );
+  state = applySessionEvent(state, event("PAUSE", 2, { elapsedMs: 5_000 }));
+  assert.throws(
+    () => applySessionEvent(state, event("ADJUST", 3, { elapsedMs: 10_000 })),
+    SessionInvariantError,
+  );
+  state = applySessionEvent(state, event("ADJUST", 3, {
+    elapsedMs: 10_000, reason: "Student corrected an interrupted session.",
+  }));
+  assert.equal(state.elapsedMs, 10_000);
+});
+
+test("a second active session cannot be started", () => {
+  const state = applySessionEvent(EMPTY_SESSION, event("START", 1, { subject: "Physics" }));
+  assert.throws(
+    () => applySessionEvent(state, {
+      ...event("START", 1, { subject: "Maths" }), sessionId: "session-2",
+    }),
+    SessionInvariantError,
+  );
+});
