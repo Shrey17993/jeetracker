@@ -69,6 +69,7 @@ struct SyncEvent {
     next_at: Option<String>,
     active_flow: bool,
     synced_at: String,
+    tasks: Vec<Task>,
 }
 
 enum AudioCommand {
@@ -80,6 +81,7 @@ struct CompanionState {
     http: reqwest::Client,
     config: tokio::sync::Mutex<Option<CloudConfig>>,
     last_seen_sent_at: Mutex<Option<String>>,
+    last_presented_alarm_at: Mutex<Option<String>>,
     audio_tx: Sender<AudioCommand>,
     quitting: AtomicBool,
 }
@@ -94,6 +96,7 @@ impl CompanionState {
                 .expect("HTTP client should initialize"),
             config: tokio::sync::Mutex::new(None),
             last_seen_sent_at: Mutex::new(None),
+            last_presented_alarm_at: Mutex::new(None),
             audio_tx,
             quitting: AtomicBool::new(false),
         }
@@ -243,6 +246,20 @@ fn stop_alarm_audio(state: &CompanionState) {
     let _ = state.audio_tx.send(AudioCommand::Stop);
 }
 
+// Avoid reopening the same missed-reminder window on every 10-second poll.
+// Flow suppression and a server-confirmed resolution reset the local guard.
+fn should_present_alarm(last_presented: &mut Option<String>, alarm_key: &str, should_ring: bool, active_flow: bool) -> bool {
+    if active_flow || !should_ring {
+        *last_presented = None;
+        return false;
+    }
+    if last_presented.as_deref() == Some(alarm_key) {
+        return false;
+    }
+    *last_presented = Some(alarm_key.to_string());
+    true
+}
+
 fn emit_test_alarm(app: &AppHandle) {
     show_window(app, true);
     let _ = app.emit("alarm-fired", AlarmEvent { tasks: Vec::new(), pending_count: 0, test: true, missed_alarm: false });
@@ -331,6 +348,7 @@ async fn claim_device(code: String, device_name: String, state: State<'_, Compan
         .ok_or("Pairing succeeded but the device credential was missing.")?;
     save_device_token(token)?;
     if let Ok(mut seen) = state.last_seen_sent_at.lock() { *seen = None; }
+    if let Ok(mut presented) = state.last_presented_alarm_at.lock() { *presented = None; }
     Ok(())
 }
 
@@ -363,10 +381,10 @@ async fn respond_to_alarm(ack_action: String, minutes: u32, state: State<'_, Com
     let response = post_action(&state, &token, json!({
         "action":"desktop_ack", "ack_action":ack_action, "minutes":minutes
     })).await?;
-    stop_alarm_audio(&state);
     if response.get("ok").and_then(Value::as_bool) != Some(true) {
         return Err("The reminder response was not saved.".into());
     }
+    stop_alarm_audio(&state);
     Ok(())
 }
 
@@ -391,7 +409,7 @@ fn start_poller(app: AppHandle) {
             let Some(token) = read_device_token() else {
                 let _ = app.emit("companion-sync", SyncEvent {
                     connected:false, pending_count:0, next_at:None, active_flow:false,
-                    synced_at:Local::now().to_rfc3339()
+                    synced_at:Local::now().to_rfc3339(), tasks:Vec::new()
                 });
                 continue;
             };
@@ -421,7 +439,13 @@ fn start_poller(app: AppHandle) {
                     // the server's last_sent_at. This catches alarms that fired
                     // while Windows was shut down or the companion was offline.
                     let should_ring = enabled && !active_flow && (new_server_alarm || snapshot.missed_alarm);
-                    if should_ring {
+                    let alarm_key = schedule.as_ref()
+                        .and_then(|current| current.last_sent_at.as_deref())
+                        .unwrap_or("missed-reminder");
+                    let should_present = if let Ok(mut last_presented) = state.last_presented_alarm_at.lock() {
+                        should_present_alarm(&mut last_presented, alarm_key, should_ring, active_flow)
+                    } else { false };
+                    if should_present {
                         let _ = start_alarm_audio(&state);
                         show_window(&app, true);
                         let _ = app.emit("alarm-fired", AlarmEvent {
@@ -436,13 +460,14 @@ fn start_poller(app: AppHandle) {
                         pending_count,
                         next_at,
                         active_flow,
-                        synced_at:Local::now().to_rfc3339()
+                        synced_at:Local::now().to_rfc3339(),
+                        tasks:snapshot.tasks.clone()
                     });
                 }
                 Err(_) => {
                     let _ = app.emit("companion-sync", SyncEvent {
                         connected:true, pending_count:0, next_at:None, active_flow:false,
-                        synced_at:Local::now().to_rfc3339()
+                        synced_at:Local::now().to_rfc3339(), tasks:Vec::new()
                     });
                 }
             }
@@ -515,4 +540,36 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running JEE Tracker Companion");
+}
+
+#[cfg(test)]
+mod alarm_deduplication_tests {
+    use super::should_present_alarm;
+
+    #[test]
+    fn same_unresolved_alarm_is_only_presented_once() {
+        let mut last = None;
+        assert!(should_present_alarm(&mut last, "reminder-1", true, false));
+        assert!(!should_present_alarm(&mut last, "reminder-1", true, false));
+    }
+
+    #[test]
+    fn a_new_server_reminder_is_presented() {
+        let mut last = Some("reminder-1".to_string());
+        assert!(should_present_alarm(&mut last, "reminder-2", true, false));
+    }
+
+    #[test]
+    fn flow_suppression_allows_the_same_reminder_after_flow_ends() {
+        let mut last = Some("reminder-1".to_string());
+        assert!(!should_present_alarm(&mut last, "reminder-1", true, true));
+        assert!(should_present_alarm(&mut last, "reminder-1", true, false));
+    }
+
+    #[test]
+    fn resolved_reminder_clears_the_deduplication_guard() {
+        let mut last = Some("reminder-1".to_string());
+        assert!(!should_present_alarm(&mut last, "reminder-1", false, false));
+        assert!(should_present_alarm(&mut last, "reminder-1", true, false));
+    }
 }
