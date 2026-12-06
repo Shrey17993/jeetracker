@@ -918,7 +918,7 @@ async function pairDevice(): Promise<void> {
     input.value = "";
     $("pairMessage").textContent = "Device paired. Cloud workspace sync still needs the shared data bridge.";
     await refreshDeviceStatus();
-    $("pairDialog").close();
+    ($("pairDialog") as HTMLDialogElement).close();
     toast("This computer is paired with your account");
   } catch (error) {
     $("pairMessage").textContent = String(error);
