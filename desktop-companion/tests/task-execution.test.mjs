@@ -61,3 +61,14 @@ test("invalid partial completion and invalid deferral are rejected", () => {
     TaskExecutionInvariantError,
   );
 });
+
+test("starting a task again does not erase saved partial progress", () => {
+  const partial = applyTaskExecutionEvent(EMPTY_TASK_EXECUTION, event("TASK_PARTIAL", {
+    note: "Solved 8 questions.",
+  }));
+  const started = applyTaskExecutionEvent(partial, event("TASK_STARTED", {
+    suffix: "second-session",
+  }));
+  assert.equal(started.status, "partial");
+  assert.equal(started.partialNote, "Solved 8 questions.");
+});
