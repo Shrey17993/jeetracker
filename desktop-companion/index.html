@@ -38,6 +38,7 @@
         <div class="breadcrumb"><span>Workspace</span><span class="crumb-sep">/</span><strong id="pageTitle">Overview</strong></div>
         <div class="topbar-actions">
           <div class="connection-status" id="connectionStatus"><i></i><span>Checking connection</span></div>
+          <button class="launcher-trigger" id="openLauncher" title="Quick launcher · Ctrl+K" aria-label="Open quick launcher"><span>⌕</span><kbd>Ctrl K</kbd></button>
           <button class="icon-button" id="quickAddTop" title="Quick add task" aria-label="Quick add task">＋</button>
           <button class="avatar-button" id="openSettingsTop" title="Settings">ET</button>
         </div>
@@ -176,6 +177,15 @@
       <label class="form-label" for="taskPriority">PRIORITY</label><select class="select-control full" id="taskPriority"><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="high">High</option><option value="low">Low</option></select>
       <div class="modal-actions"><button class="button quiet" value="cancel">Cancel</button><button class="button primary" id="saveTaskButton" value="submit">Save task</button></div>
     </form>
+  </dialog>
+
+  <dialog class="modal launcher-modal" id="launcherDialog">
+    <div class="launcher-card">
+      <div class="launcher-search-wrap"><span class="launcher-search-icon">⌕</span><input id="launcherSearch" class="launcher-search" type="search" autocomplete="off" placeholder="Search tasks or run an action…" aria-label="Search tasks or run an action"/><kbd>ESC</kbd></div>
+      <div class="launcher-section-label">QUICK ACTIONS</div>
+      <div class="launcher-results" id="launcherResults" role="listbox" aria-label="Launcher results"></div>
+      <div class="launcher-footer"><span>Navigate your workspace without leaving the keyboard</span><span><kbd>↑</kbd><kbd>↓</kbd> move <kbd>↵</kbd> open</span></div>
+    </div>
   </dialog>
 
   <dialog class="modal" id="pairDialog">
