@@ -16,7 +16,9 @@ import {
   type SessionSnapshot,
 } from "./session-engine";
 
-type Exam = { id: string; name: string; date: string };
+type Exam = {
+  id: string; name: string; date: string; nextTestName: string; nextTestDate: string; custom?: boolean;
+};
 type Task = {
   id: string; examId: string; title: string; subject: string; chapter: string;
   dueDate: string; minutes: number; priority: "urgent" | "high" | "normal" | "low";
@@ -45,12 +47,12 @@ const STARTUP_PREFERENCE_KEY = "jee-tracker-companion-startup-preference-v1";
 const STARTUP_OPT_IN_VERSION_KEY = "exam-tracker-desktop-startup-explicit-opt-in-v1";
 const WEBSITE_URL = "https://jeetracker-fawn.vercel.app/";
 const EXAMS: Exam[] = [
-  { id: "jee-main", name: "JEE Main", date: "" },
-  { id: "jee-advanced", name: "JEE Advanced", date: "" },
-  { id: "neet-ug", name: "NEET UG", date: "" },
-  { id: "bitsat", name: "BITSAT", date: "" },
-  { id: "mht-cet", name: "MHT-CET", date: "" },
-  { id: "cuet", name: "CUET", date: "" },
+  { id: "jee-main", name: "JEE Main", date: "", nextTestName: "", nextTestDate: "" },
+  { id: "jee-advanced", name: "JEE Advanced", date: "", nextTestName: "", nextTestDate: "" },
+  { id: "neet-ug", name: "NEET UG", date: "", nextTestName: "", nextTestDate: "" },
+  { id: "bitsat", name: "BITSAT", date: "", nextTestName: "", nextTestDate: "" },
+  { id: "mht-cet", name: "MHT-CET", date: "", nextTestName: "", nextTestDate: "" },
+  { id: "cuet", name: "CUET", date: "", nextTestName: "", nextTestDate: "" },
 ];
 
 const defaultPreferences: Preferences = {
@@ -91,7 +93,14 @@ function safeParseWorkspace(serialized?: string | null): Workspace {
     const examMap = new Map<string, Exam>();
     for (const exam of exams) {
       if (exam && typeof exam.id === "string" && typeof exam.name === "string") {
-        examMap.set(exam.id, { id: exam.id, name: exam.name, date: String(exam.date || "") });
+        examMap.set(exam.id, {
+          id: exam.id,
+          name: exam.name,
+          date: String(exam.date || ""),
+          nextTestName: String(exam.nextTestName || ""),
+          nextTestDate: String(exam.nextTestDate || ""),
+          custom: exam.custom === true,
+        });
       }
     }
     for (const exam of EXAMS) if (!examMap.has(exam.id)) examMap.set(exam.id, { ...exam });
@@ -290,13 +299,15 @@ async function runLocalReminderChecks(): Promise<void> {
     );
   }
 
-  const testDays = daysUntil(workspace.nextTestDate);
-  if (testDays !== null && testDays >= 0 && testDays <= 1 && workspace.nextTestName) {
+  const nextTestName = exam.nextTestName || (exam.id === "jee-main" ? workspace.nextTestName : "");
+  const nextTestDate = exam.nextTestDate || (exam.id === "jee-main" ? workspace.nextTestDate : "");
+  const testDays = daysUntil(nextTestDate);
+  if (testDays !== null && testDays >= 0 && testDays <= 1 && nextTestName) {
     await notifyOnce(
       "tests",
-      `test:${exam.id}:${workspace.nextTestDate}:${workspace.nextTestName}`,
+      `test:${exam.id}:${nextTestDate}:${nextTestName}`,
       testDays === 0 ? "Test day" : "Test tomorrow",
-      `${workspace.nextTestName} is scheduled for ${workspace.nextTestDate}.`,
+      `${nextTestName} is scheduled for ${nextTestDate}.`,
     );
   }
 
@@ -564,9 +575,11 @@ function renderDashboard(): void {
   const days = daysUntil(exam.date);
   $("examCountdown").textContent = days === null ? "—" : days < 0 ? "Passed" : String(days);
   $("examCountdownSub").textContent = exam.date ? exam.date : "Set an exam date in settings";
-  const testDays = daysUntil(workspace.nextTestDate);
+  const nextTestName = exam.nextTestName || (exam.id === "jee-main" ? workspace.nextTestName : "");
+  const nextTestDate = exam.nextTestDate || (exam.id === "jee-main" ? workspace.nextTestDate : "");
+  const testDays = daysUntil(nextTestDate);
   $("nextTestCountdown").textContent = testDays === null ? "—" : testDays < 0 ? "Passed" : String(testDays);
-  $("nextTestLabel").textContent = workspace.nextTestName || "Add your next test in settings";
+  $("nextTestLabel").textContent = nextTestName || "Add a test for this examination";
   const list = $("overviewTaskList");
   const pending = today.filter(x => !x.done).slice(0, 4);
   list.innerHTML = pending.length ? pending.map(task => taskRowHtml(task, true)).join("") : '<div class="empty-state">Nothing pending for today. Add a task when you need one.</div>';
@@ -645,8 +658,8 @@ function renderHistory(): void {
 function renderSettings(): void {
   const exam = currentExam();
   $("examDate").value = exam.date || "";
-  $("nextTestName").value = workspace.nextTestName;
-  $("nextTestDate").value = workspace.nextTestDate;
+  $("nextTestName").value = exam.nextTestName || (exam.id === "jee-main" ? workspace.nextTestName : "");
+  $("nextTestDate").value = exam.nextTestDate || (exam.id === "jee-main" ? workspace.nextTestDate : "");
   $("defaultFocusMinutes").value = String(workspace.preferences.defaultFocusMinutes);
   $("minimiseToTray").checked = workspace.preferences.minimiseToTray;
   $("notificationsEnabled").checked = workspace.preferences.notificationsEnabled;
@@ -857,8 +870,13 @@ function bindEvents(): void {
   $("saveExamSettings").addEventListener("click", () => {
     const exam = currentExam();
     exam.date = $("examDate").value;
-    workspace.nextTestName = $("nextTestName").value.trim();
-    workspace.nextTestDate = $("nextTestDate").value;
+    exam.nextTestName = $("nextTestName").value.trim();
+    exam.nextTestDate = $("nextTestDate").value;
+    // Keep the old top-level JEE Main fields readable for older website-era backups.
+    if (exam.id === "jee-main") {
+      workspace.nextTestName = exam.nextTestName;
+      workspace.nextTestDate = exam.nextTestDate;
+    }
     saveWorkspace("Exam schedule saved locally");
     renderDashboard();
     toast("Exam schedule saved");
