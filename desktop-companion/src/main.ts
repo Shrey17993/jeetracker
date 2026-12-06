@@ -1046,6 +1046,14 @@ function adjustStudyLog(logId: string): void {
     workspace.sessionEvents.push(adjustment);
     queuePendingOperation("session-event", "append", adjustment.sessionId, adjustment, adjustment.eventId);
     log.seconds = Math.floor(updated.elapsedMs / 1000);
+    const linkedTask = workspace.tasks.find(task => task.id === log.taskId);
+    if (linkedTask) {
+      linkedTask.actualSeconds = Math.max(
+        0,
+        (Number(linkedTask.actualSeconds) || 0) + (log.seconds - fromSeconds),
+      );
+      linkedTask.updatedAt = adjustment.occurredAt;
+    }
     log.dailyAllocations = getSessionDailyAllocations([
       ...workspace.sessionEvents.filter(item => item.sessionId === log.sessionId),
     ]);
