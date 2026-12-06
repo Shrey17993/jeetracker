@@ -26,6 +26,8 @@ export interface SessionEvent {
   kind: SessionEventKind;
   /** UTC ISO timestamp for audit/display only, not elapsed-time arithmetic. */
   occurredAt: string;
+  /** Local calendar date captured when the event is created; avoids inferring old dates after timezone changes. */
+  localDate?: string;
   /** Accumulated active milliseconds, measured by a monotonic clock. */
   elapsedMs?: number;
   examId?: string | null;
@@ -85,6 +87,9 @@ function assertValidEvent(event: SessionEvent): void {
   }
   if (!Number.isFinite(Date.parse(event.occurredAt))) {
     throw new SessionInvariantError("occurredAt must be a valid timestamp.");
+  }
+  if (event.localDate !== undefined && !/^\\d{4}-\\d{2}-\\d{2}$/.test(event.localDate)) {
+    throw new SessionInvariantError("localDate must use YYYY-MM-DD.");
   }
   if (event.elapsedMs !== undefined &&
       (!Number.isSafeInteger(event.elapsedMs) || event.elapsedMs < 0)) {
@@ -253,6 +258,138 @@ export function applySessionEvent(
  * The native layer passes liveMonotonicDeltaMs from Instant/performance.now.
  * Never calculate productive time using Date.now() - startedAt.
  */
+
+function localDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function eventLocalDate(event: SessionEvent): string {
+  return event.localDate || localDateKey(new Date(event.occurredAt));
+}
+
+/**
+ * Allocate active milliseconds to local calendar dates. Session duration is
+ * always derived from monotonic elapsed checkpoints. Wall timestamps are used
+ * only to apportion a checkpoint interval across a midnight boundary.
+ *
+ * Each event captures localDate when written, so changing timezone later does
+ * not relabel historical events. If a wall-clock discontinuity makes the
+ * interval ambiguous, credit the interval to the date captured by its ending
+ * event rather than inventing a split.
+ */
+export function getSessionDailyAllocations(events: SessionEvent[]): Record<string, number> {
+  const ordered = [...events].sort((a, b) => a.sequence - b.sequence);
+  const allocationsMs: Record<string, number> = {};
+  let running = false;
+  let activeSince: SessionEvent | null = null;
+  let elapsedAtBoundary = 0;
+  let startedDate = "";
+
+  const add = (date: string, milliseconds: number): void => {
+    if (!date || milliseconds <= 0) return;
+    allocationsMs[date] = (allocationsMs[date] || 0) + milliseconds;
+  };
+
+  const allocateInterval = (from: SessionEvent, to: SessionEvent, deltaMs: number): void => {
+    if (deltaMs <= 0) return;
+    const fromDate = eventLocalDate(from);
+    const toDate = eventLocalDate(to);
+    if (fromDate === toDate) {
+      add(fromDate, deltaMs);
+      return;
+    }
+
+    const startMs = Date.parse(from.occurredAt);
+    const endMs = Date.parse(to.occurredAt);
+    const wallMs = endMs - startMs;
+    const startDateMatches = localDateKey(new Date(startMs)) === fromDate;
+    const endDateMatches = localDateKey(new Date(endMs)) === toDate;
+    // A timezone/clock change makes the absolute boundary ambiguous.
+    if (!Number.isFinite(wallMs) || wallMs <= 0 || wallMs > 6 * 60 * 60 * 1000 ||
+        !startDateMatches || !endDateMatches) {
+      add(toDate, deltaMs);
+      return;
+    }
+
+    let cursor = startMs;
+    let remaining = deltaMs;
+    while (cursor < endMs && remaining > 0) {
+      const current = new Date(cursor);
+      const nextMidnight = new Date(
+        current.getFullYear(), current.getMonth(), current.getDate() + 1,
+        0, 0, 0, 0,
+      ).getTime();
+      const boundary = Math.min(endMs, nextMidnight);
+      const ratio = (boundary - cursor) / wallMs;
+      const piece = boundary >= endMs ? remaining : Math.min(remaining, Math.round(deltaMs * ratio));
+      add(localDateKey(current), piece);
+      remaining -= piece;
+      cursor = boundary;
+      if (boundary === endMs) break;
+    }
+    if (remaining > 0) add(toDate, remaining);
+  };
+
+  for (const event of ordered) {
+    if (event.kind === "START") {
+      running = true;
+      activeSince = event;
+      elapsedAtBoundary = 0;
+      startedDate = eventLocalDate(event);
+      continue;
+    }
+    if (!startedDate) startedDate = eventLocalDate(event);
+
+    if (event.kind === "RESUME") {
+      running = true;
+      activeSince = event;
+      continue;
+    }
+
+    if (event.kind === "PAUSE" || event.kind === "CHECKPOINT" ||
+        event.kind === "STOP" || event.kind === "INTERRUPT") {
+      if (running && activeSince) {
+        const nextElapsed = event.elapsedMs ?? elapsedAtBoundary;
+        const delta = Math.max(0, nextElapsed - elapsedAtBoundary);
+        allocateInterval(activeSince, event, delta);
+        elapsedAtBoundary = nextElapsed;
+      }
+      if (event.kind === "CHECKPOINT") {
+        running = true;
+        activeSince = event;
+      } else {
+        running = false;
+        activeSince = null;
+      }
+      continue;
+    }
+
+    if (event.kind === "ADJUST" && event.elapsedMs !== undefined) {
+      const previousTotal = elapsedAtBoundary;
+      const difference = event.elapsedMs - previousTotal;
+      if (difference > 0) {
+        add(startedDate || eventLocalDate(event), difference);
+      } else if (difference < 0) {
+        let toRemove = -difference;
+        const dates = Object.keys(allocationsMs).sort().reverse();
+        for (const date of dates) {
+          const removed = Math.min(allocationsMs[date], toRemove);
+          allocationsMs[date] -= removed;
+          toRemove -= removed;
+          if (toRemove <= 0) break;
+        }
+      }
+      elapsedAtBoundary = event.elapsedMs;
+    }
+  }
+
+  return Object.fromEntries(
+    Object.entries(allocationsMs)
+      .map(([date, ms]) => [date, Math.max(0, Math.floor(ms / 1000))])
+      .filter(([, seconds]) => Number(seconds) > 0),
+  );
+}
+
 export function getDisplayedElapsedMs(
   session: SessionSnapshot,
   liveMonotonicDeltaMs = 0,
@@ -271,12 +408,15 @@ export function makeSessionEvent(
     occurredAt?: string;
   } = {},
 ): SessionEvent {
+  const now = fields.occurredAt ?? new Date().toISOString();
+  const localDate = fields.localDate ?? localDateKey(new Date(now));
   return {
     ...fields,
+    localDate,
     eventId: globalThis.crypto.randomUUID(),
     sessionId,
     sequence,
     kind,
-    occurredAt: fields.occurredAt ?? new Date().toISOString(),
+    occurredAt: now,
   };
 }
