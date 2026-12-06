@@ -1,9 +1,157 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="theme-color" content="#111214"/><title>JEE Tracker Companion</title></head>
-<body><main class="app-shell">
-<header class="topbar"><div class="brand-mark">✦</div><div><div class="brand-title">JEE Tracker</div><div class="brand-subtitle">DESKTOP ACCOUNTABILITY</div></div><div class="connection-pill" id="connectionPill"><i></i><span>NOT CONNECTED</span></div></header>
-<section class="hero"><div class="eyebrow">YOUR STUDY DESK, ALWAYS ON</div><h1>Stay accountable.<br/><em>Even when the browser is closed.</em></h1><p>The companion stays in the Windows system tray and sounds reminders for unfinished tasks. Daily PYQ progress targets are tracked separately and never trigger alarms.</p></section>
-<section class="card pairing-card" id="pairingCard"><div class="card-heading"><div><div class="eyebrow">CONNECT YOUR ACCOUNT</div><h2>Pair this Windows PC</h2></div><span class="step">ONE-TIME CODE</span></div><p>In JEE Tracker on the web, open Settings → Reminders → Windows desktop accountability alarm → Generate desktop pairing code.</p><div class="pair-row"><input id="pairCode" maxlength="10" autocomplete="off" spellcheck="false" placeholder="ENTER 10-CHARACTER CODE"/><button class="button primary" id="pairButton">CONNECT</button></div><div class="helper" id="pairMessage" role="status">The code expires after 10 minutes and can connect only one desktop.</div></section>
-<section class="card" id="connectedCard" hidden><div class="card-heading"><div><div class="eyebrow">CONNECTED DEVICE</div><h2 id="deviceName">This Windows PC</h2></div><span class="online-pill"><i></i> LINKED</span></div><div class="sync-row"><span id="syncStatus">Waiting for the next reminder…</span><span id="lastSync">—</span></div><div class="stats"><div class="stat"><span class="stat-label">PENDING TODAY</span><strong id="pendingCount">—</strong></div><div class="stat"><span class="stat-label">NEXT CHECK</span><strong id="nextReminder">—</strong></div></div><div class="task-preview" id="taskPreview"><span class="eyebrow">NEXT TASK</span><strong id="nextTaskTitle">Your unfinished tasks will appear here.</strong><span id="nextTaskMeta">Synced from your tracker backup</span></div><div class="actions"><button class="button primary" id="openTracker">OPEN JEE TRACKER</button><button class="button secondary" id="testAlarm">TEST ALARM SOUND</button><button class="button quiet" id="disconnectButton">DISCONNECT DEVICE</button></div><label class="toggle-row"><input type="checkbox" id="startupToggle"/><span class="toggle-ui"></span><span><b>Launch when Windows starts</b><small>Starts minimized to the system tray.</small></span></label><div class="helper">Closing this window hides the companion in the system tray. Use the tray icon → Quit to stop it completely. The alarm runs only while Windows is awake and the companion process is running.</div></section>
-<section class="alarm-card" id="alarmCard" hidden aria-live="assertive"><div class="alarm-topline"><span class="pulse-dot"></span> ACCOUNTABILITY ALARM <span class="alarm-tag">ACTION REQUIRED</span></div><div class="alarm-time" id="alarmTime">TIME TO GET BACK TO STUDY</div><h2 id="alarmTitle">Your next study block is waiting.</h2><p id="alarmDescription">You have unfinished work. Choose what happens next.</p><div class="alarm-task"><span class="eyebrow">NEXT TASK</span><strong id="alarmTaskTitle">Open your tracker to choose a task.</strong><small id="alarmTaskMeta">—</small></div><div class="alarm-actions"><button class="button primary large" id="startStudy">START STUDY NOW</button><button class="button secondary large" id="snoozeAlarm">SNOOZE 5 MIN</button><button class="button quiet large" id="skipAlarm">SKIP THIS REMINDER</button></div><div class="helper">Skipping dismisses this reminder only. It does not mark any study task complete.</div></section>
-<footer><span>JEE TRACKER COMPANION · 0.3.1</span><span>Task data stays in your private tracker account.</span></footer></main><script type="module" src="/src/main.ts"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101113" />
+  <meta name="description" content="Your preparation, always within reach." />
+  <title>Exam Tracker Desktop</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Exam Tracker Desktop home">
+        <span class="brand-mark">E</span>
+        <span class="brand-copy"><strong>Exam Tracker</strong><small>DESKTOP</small></span>
+      </a>
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="overview"><span class="nav-icon">⌂</span><span>Overview</span></button>
+        <button class="nav-item" data-page="tasks"><span class="nav-icon">☷</span><span>Tasks</span><span class="nav-count" id="navTaskCount">0</span></button>
+        <button class="nav-item" data-page="focus"><span class="nav-icon">◷</span><span>Focus</span></button>
+        <button class="nav-item" data-page="notes"><span class="nav-icon">▤</span><span>Quick notes</span></button>
+        <button class="nav-item" data-page="history"><span class="nav-icon">↗</span><span>Study history</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-section-label">ACCOUNT</div>
+        <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+        <div class="sidebar-sync" id="sidebarSync">
+          <span class="sync-dot"></span>
+          <span><strong id="sidebarSyncTitle">Local workspace</strong><small id="sidebarSyncDetail">Cloud sync not connected</small></span>
+        </div>
+        <div class="sidebar-footer"><span class="app-version">EXAM TRACKER DESKTOP</span><span class="version-number">v0.4.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span class="crumb-sep">/</span><strong id="pageTitle">Overview</strong></div>
+        <div class="topbar-actions">
+          <div class="connection-status" id="connectionStatus"><i></i><span>Checking connection</span></div>
+          <button class="icon-button" id="quickAddTop" title="Quick add task" aria-label="Quick add task">＋</button>
+          <button class="avatar-button" id="openSettingsTop" title="Settings">ET</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="page active" id="page-overview">
+          <div class="page-intro">
+            <div><div class="eyebrow" id="todayLabel">YOUR STUDY WORKSPACE</div><h1 id="greeting">Good to see you.</h1><p class="muted">Your preparation, always within reach.</p></div>
+            <div class="exam-picker-wrap"><label for="examPicker">ACTIVE EXAM</label><select id="examPicker" class="select-control"></select></div>
+          </div>
+
+          <div class="metric-grid">
+            <article class="metric-card"><span class="metric-label">FOCUS TODAY</span><strong id="todayFocus">0m</strong><small id="todayFocusSub">No sessions recorded yet</small></article>
+            <article class="metric-card"><span class="metric-label">TASKS COMPLETED</span><strong id="tasksCompleted">0 / 0</strong><small id="tasksCompletedSub">Today's progress</small></article>
+            <article class="metric-card"><span class="metric-label">DAYS TO EXAM</span><strong id="examCountdown">—</strong><small id="examCountdownSub">Set a date in exam settings</small></article>
+            <article class="metric-card"><span class="metric-label">NEXT TEST</span><strong id="nextTestCountdown">—</strong><small id="nextTestLabel">Add your next test in settings</small></article>
+          </div>
+
+          <div class="overview-grid">
+            <section class="panel focus-panel">
+              <div class="panel-heading"><div><span class="eyebrow">FOCUS SESSION</span><h2 id="overviewSessionTitle">Ready when you are.</h2></div><span class="status-chip" id="overviewSessionStatus">IDLE</span></div>
+              <div class="timer-display" id="overviewTimer">00:00:00</div>
+              <div class="session-context"><span class="session-indicator"></span><span id="overviewSessionMeta">Choose a task or start an unlinked session</span></div>
+              <div class="focus-controls"><button class="button primary" id="overviewStart">Start studying</button><button class="button secondary" id="overviewPause" hidden>Pause</button><button class="button secondary" id="overviewResume" hidden>Resume</button><button class="button quiet" id="overviewStop" hidden>Stop</button></div>
+              <button class="text-action" data-page="focus">Open focus workspace <span>→</span></button>
+            </section>
+
+            <section class="panel next-panel">
+              <div class="panel-heading"><div><span class="eyebrow">UP NEXT</span><h2>Today's tasks</h2></div><button class="text-action" data-page="tasks">View all →</button></div>
+              <div id="overviewTaskList" class="task-list compact-list"><div class="empty-state">No tasks planned for today.</div></div>
+              <button class="add-task-inline" id="overviewAddTask">＋ Add a task</button>
+            </section>
+          </div>
+
+          <section class="panel week-panel">
+            <div class="panel-heading"><div><span class="eyebrow">CONSISTENCY</span><h2>This week</h2></div><span class="muted small" id="weekTotal">0h focused</span></div>
+            <div class="week-chart" id="weekChart"></div>
+          </section>
+        </section>
+
+        <section class="page" id="page-tasks">
+          <div class="page-intro page-intro-tight"><div><div class="eyebrow">EXECUTION</div><h1>Your tasks</h1><p class="muted">Capture work quickly and keep your next action clear.</p></div><button class="button primary" id="addTaskButton">＋ Add task</button></div>
+          <div class="task-toolbar"><div class="filter-tabs" id="taskFilters"><button class="filter-tab active" data-filter="today">Today</button><button class="filter-tab" data-filter="upcoming">Upcoming</button><button class="filter-tab" data-filter="overdue">Overdue</button><button class="filter-tab" data-filter="all">All tasks</button></div><div class="task-filter-right"><span class="muted small" id="taskSummary">0 tasks</span><select class="select-control small-select" id="taskSubjectFilter"><option value="all">All subjects</option><option>Physics</option><option>Chemistry</option><option>Maths</option><option>Biology</option><option>English</option><option>Other</option></select></div></div>
+          <div id="taskPageList" class="task-page-list"></div>
+        </section>
+
+        <section class="page" id="page-focus">
+          <div class="page-intro"><div><div class="eyebrow">DEEP WORK</div><h1>Focus workspace</h1><p class="muted">One session, one task, one clear measure of time.</p></div><div class="focus-exam-label" id="focusExamLabel">JEE MAIN</div></div>
+          <div class="focus-workspace-grid">
+            <section class="panel focus-main-panel">
+              <div class="focus-ring" id="focusRing"><div class="focus-ring-inner"><span class="eyebrow" id="focusStatusLabel">READY</span><strong id="focusTimer">00:00:00</strong><small id="focusTimerCaption">FOCUSED TIME</small></div></div>
+              <h2 id="focusTaskTitle">No active task</h2><p class="muted" id="focusTaskMeta">Select a task to begin, or start an unlinked session.</p>
+              <div class="focus-controls focus-controls-centered"><button class="button primary large" id="focusStart">Start session</button><button class="button secondary large" id="focusPause" hidden>Pause</button><button class="button secondary large" id="focusResume" hidden>Resume</button><button class="button quiet" id="focusStop" hidden>Finish session</button></div>
+              <div class="focus-note"><span class="info-icon">i</span> Time is checkpointed locally. Paused and interrupted time is excluded.</div>
+            </section>
+            <aside class="focus-side">
+              <section class="panel"><div class="panel-heading"><div><span class="eyebrow">SESSION DETAILS</span><h3>What you're working on</h3></div></div><label class="form-label" for="focusTaskSelect">LINKED TASK</label><select class="select-control full" id="focusTaskSelect"><option value="">No linked task</option></select><label class="form-label" for="focusSubjectSelect">SUBJECT</label><select class="select-control full" id="focusSubjectSelect"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>Biology</option><option>English</option><option>Other</option></select><label class="form-label" for="focusLabel">SESSION LABEL</label><input class="text-input full" id="focusLabel" placeholder="e.g. Electrostatics revision" maxlength="100"/></section>
+              <section class="panel mini-summary"><span class="eyebrow">TODAY</span><strong id="focusTodayTotal">0m</strong><small>Focused study time</small><div class="mini-divider"></div><span class="eyebrow">THIS WEEK</span><strong id="focusWeekTotal">0m</strong><small>Focused study time</small></section>
+            </aside>
+          </div>
+        </section>
+
+        <section class="page" id="page-notes">
+          <div class="page-intro page-intro-tight"><div><div class="eyebrow">QUICK CAPTURE</div><h1>Study notes</h1><p class="muted">Save an idea or reminder without breaking your flow.</p></div><button class="button primary" id="addNoteButton">＋ New note</button></div>
+          <div class="note-composer panel"><textarea id="quickNoteInput" rows="3" placeholder="Capture a thought, formula to revisit, or tomorrow's reminder…"></textarea><div class="note-composer-footer"><span class="muted small">Saved locally on this computer</span><button class="button secondary" id="saveQuickNote">Save note</button></div></div>
+          <div class="notes-grid" id="notesGrid"></div>
+        </section>
+
+        <section class="page" id="page-history">
+          <div class="page-intro"><div><div class="eyebrow">YOUR CONSISTENCY</div><h1>Study history</h1><p class="muted">Completed focus sessions recorded on this computer.</p></div><div class="history-total"><strong id="historyTotal">0h</strong><small>RECORDED TIME</small></div></div>
+          <div class="history-stats"><article class="metric-card"><span class="metric-label">SESSIONS</span><strong id="historyCount">0</strong></article><article class="metric-card"><span class="metric-label">AVERAGE SESSION</span><strong id="historyAverage">0m</strong></article><article class="metric-card"><span class="metric-label">LONGEST SESSION</span><strong id="historyLongest">0m</strong></article></div>
+          <div class="panel"><div class="panel-heading"><div><span class="eyebrow">RECENT ACTIVITY</span><h2>Completed sessions</h2></div></div><div id="historyList" class="history-list"></div></div>
+        </section>
+
+        <section class="page" id="page-settings">
+          <div class="page-intro page-intro-tight"><div><div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="muted">Control how Exam Tracker Desktop behaves on your computer.</p></div></div>
+          <div class="settings-grid">
+            <section class="panel settings-panel"><span class="eyebrow">EXAM PROFILE</span><h2>Preparation schedule</h2><label class="form-label" for="settingsExam">DEFAULT EXAM</label><select class="select-control full" id="settingsExam"></select><label class="form-label" for="examDate">EXAM DATE</label><input class="text-input full" type="date" id="examDate"/><label class="form-label" for="nextTestName">NEXT TEST NAME</label><input class="text-input full" id="nextTestName" placeholder="e.g. Coaching QPT 12"/><label class="form-label" for="nextTestDate">NEXT TEST DATE</label><input class="text-input full" type="date" id="nextTestDate"/><button class="button secondary" id="saveExamSettings">Save exam schedule</button></section>
+            <section class="panel settings-panel"><span class="eyebrow">FOCUS BEHAVIOUR</span><h2>Session preferences</h2><label class="form-label" for="defaultFocusMinutes">DEFAULT FOCUS DURATION (MINUTES)</label><input class="text-input full" id="defaultFocusMinutes" type="number" min="5" max="240" step="5"/><label class="setting-row"><span><strong>Show floating timer</strong><small>Keep a compact timer above other windows.</small></span><input type="checkbox" id="floatingTimerEnabled"/></label><label class="setting-row"><span><strong>Stay on top</strong><small>Keep the floating timer visible.</small></span><input type="checkbox" id="alwaysOnTopEnabled"/></label><label class="setting-row"><span><strong>Pause after inactivity</strong><small>Automatic idle detection will be enabled when native lock/idle detection is connected.</small></span><input type="checkbox" id="pauseOnIdle" checked disabled/></label></section>
+            <section class="panel settings-panel"><span class="eyebrow">WINDOWS</span><h2>Desktop behaviour</h2><label class="setting-row"><span><strong>Launch when Windows starts</strong><small>Starts quietly in the system tray. Off by default.</small></span><input type="checkbox" id="startupToggle"/></label><label class="setting-row"><span><strong>Minimise to system tray</strong><small>Closing the dashboard keeps the companion running.</small></span><input type="checkbox" id="minimiseToTray" checked/></label><label class="setting-row"><span><strong>Notifications</strong><small>Native reminders will be available after notification permissions are configured.</small></span><input type="checkbox" id="notificationsEnabled"/></label><button class="button secondary" id="openWebSettings">Open Exam Tracker website</button></section>
+            <section class="panel settings-panel"><span class="eyebrow">ACCOUNT & DATA</span><h2>Connection status</h2><div class="connection-detail"><span>Device pairing</span><strong id="devicePairState">Not paired</strong></div><div class="connection-detail"><span>Cloud sync</span><strong id="cloudSyncState">Not connected</strong></div><div class="connection-detail"><span>Local tasks and notes</span><strong id="localRecordCount">0 records</strong></div><p class="settings-warning">This build stores Quick Capture items and session history locally. Cloud task/session synchronisation is not shown as complete until the shared backend bridge is verified.</p><div class="settings-actions"><button class="button secondary" id="pairDeviceButton">Pair device</button><button class="button quiet danger-text" id="disconnectButton">Disconnect device</button></div><div class="version-info">Exam Tracker Desktop <span>v0.4.0 · Windows preview</span></div></section>
+          </div>
+        </section>
+
+        <footer class="content-footer"><span>EXAM TRACKER DESKTOP</span><span id="saveStatus">Changes saved on this computer</span></footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="modal" id="taskDialog">
+    <form method="dialog" class="modal-card" id="taskForm">
+      <div class="modal-heading"><div><span class="eyebrow">QUICK CAPTURE</span><h2>Add a task</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+      <label class="form-label" for="taskTitle">TASK TITLE</label><input class="text-input full" id="taskTitle" required maxlength="180" placeholder="What needs to get done?"/>
+      <div class="form-two"><div><label class="form-label" for="taskExam">EXAM</label><select class="select-control full" id="taskExam"></select></div><div><label class="form-label" for="taskSubject">SUBJECT</label><select class="select-control full" id="taskSubject"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>Biology</option><option>English</option><option>Other</option></select></div></div>
+      <label class="form-label" for="taskChapter">CHAPTER / TOPIC</label><input class="text-input full" id="taskChapter" maxlength="100" placeholder="Optional"/>
+      <div class="form-two"><div><label class="form-label" for="taskDueDate">DUE DATE</label><input class="text-input full" type="date" id="taskDueDate"/></div><div><label class="form-label" for="taskMinutes">ESTIMATED MINUTES</label><input class="text-input full" type="number" id="taskMinutes" min="0" max="1440" value="45"/></div></div>
+      <label class="form-label" for="taskPriority">PRIORITY</label><select class="select-control full" id="taskPriority"><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="high">High</option><option value="low">Low</option></select>
+      <div class="modal-actions"><button class="button quiet" value="cancel">Cancel</button><button class="button primary" id="saveTaskButton" value="submit">Save task</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="pairDialog">
+    <form method="dialog" class="modal-card">
+      <div class="modal-heading"><div><span class="eyebrow">CONNECT YOUR ACCOUNT</span><h2>Pair this computer</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+      <p class="muted">Generate a one-time desktop pairing code from Exam Tracker on the web, then enter it here. Pairing is revocable from your account.</p>
+      <label class="form-label" for="pairCode">10-CHARACTER PAIRING CODE</label><input class="text-input full code-input" id="pairCode" maxlength="10" autocomplete="off" spellcheck="false" placeholder="XXXXXXXXXX"/>
+      <div class="pair-message" id="pairMessage" role="status">The code expires after ten minutes and can connect one computer.</div>
+      <div class="modal-actions"><button class="button quiet" value="cancel">Cancel</button><button class="button primary" id="pairButton" value="submit">Connect computer</button></div>
+      <button class="text-action" type="button" id="openPairingInstructions">Open account settings to generate a code →</button>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
