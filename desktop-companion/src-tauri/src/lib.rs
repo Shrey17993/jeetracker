@@ -371,6 +371,11 @@ fn set_minimise_to_tray(enabled: bool, state: State<'_, CompanionState>) {
     state.minimise_to_tray.store(enabled, Ordering::Relaxed);
 }
 
+#[tauri::command]
+fn quit_confirmed(app: AppHandle) {
+    app.exit(0);
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(
@@ -389,6 +394,7 @@ pub fn run() {
             open_study_url,
             open_tracker_url,
             set_minimise_to_tray,
+            quit_confirmed,
             show_focus_timer,
             hide_focus_timer,
             set_focus_timer_always_on_top
@@ -425,7 +431,7 @@ pub fn run() {
                     "study-rooms" => dispatch_tray_action(app, "study-rooms"),
                     "settings" => dispatch_tray_action(app, "settings"),
                     "floating" => { let _ = app.emit("tray-action", "floating".to_string()); let _ = show_focus_timer(app.clone(), false); }
-                    "quit" => app.exit(0),
+                    "quit" => { let _ = app.emit("desktop-quit-request", ()); },
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
@@ -453,10 +459,10 @@ pub fn run() {
                     api.prevent_close();
                     let _ = window.hide();
                 } else {
-                    // Closing the dashboard with minimise-to-tray disabled means
-                    // an explicit application exit; never leave the floating
-                    // window or tray process running invisibly.
-                    window.app_handle().exit(0);
+                    // Treat closing the dashboard as an explicit quit, but let
+                    // the frontend checkpoint and flush its durable snapshot first.
+                    api.prevent_close();
+                    let _ = window.app_handle().emit("desktop-quit-request", ());
                 }
             }
         })
