@@ -7373,18 +7373,74 @@ function flowActualDate(record){
  }
  return String(record?.date||record?.dateKey||record?.startedDate||todayKey());
 }
+function flowTimestampMs(value){
+ if(value===undefined||value===null||value==='')return NaN;
+ if(typeof value==='number'&&Number.isFinite(value))return value>0&&value<100000000000?value*1000:value;
+ const raw=String(value).trim();
+ if(/^\\d{10,13}$/.test(raw)){const n=Number(raw);return n>0&&n<100000000000?n*1000:n}
+ const parsed=Date.parse(raw);return Number.isFinite(parsed)?parsed:NaN;
+}
+function ensureFlowSessionTracking(session){
+ if(!session)return null;
+ if(!Array.isArray(session.trackedSegments)){
+  const carried=Math.max(0,Number(session.elapsedSeconds??session.elapsed_seconds??session.elapsed??0)||0);
+  session.trackedSegments=[];
+  session.legacyElapsedByDate=carried>0?{[flowActualDate(session)]:carried}:{};
+ }else if(!session.legacyElapsedByDate||typeof session.legacyElapsedByDate!=='object'||Array.isArray(session.legacyElapsedByDate)){
+  session.legacyElapsedByDate={};
+ }
+ return session;
+}
+function flowAddIntervalToDateTotals(totals,startAt,endAt){
+ let cursor=Number(startAt),end=Number(endAt);
+ if(!Number.isFinite(cursor)||!Number.isFinite(end)||end<=cursor)return;
+ while(cursor<end){
+  const current=new Date(cursor),date=keyOf(current);
+  const nextMidnight=new Date(current.getFullYear(),current.getMonth(),current.getDate()+1).getTime();
+  const boundary=Number.isFinite(nextMidnight)&&nextMidnight>cursor?nextMidnight:cursor+86400000;
+  const segmentEnd=Math.min(end,boundary);
+  totals[date]=(totals[date]||0)+(segmentEnd-cursor);
+  cursor=segmentEnd;
+ }
+}
+function flowSessionSecondsByDate(session=state.activeSession,now=Date.now()){
+ if(!session)return {};
+ ensureFlowSessionTracking(session);
+ const milliseconds={};
+ Object.entries(session.legacyElapsedByDate||{}).forEach(([date,seconds])=>{
+  if(/^\\d{4}-\\d{2}-\\d{2}$/.test(date))milliseconds[date]=(milliseconds[date]||0)+Math.max(0,Number(seconds)||0)*1000;
+ });
+ (session.trackedSegments||[]).forEach(segment=>{
+  flowAddIntervalToDateTotals(milliseconds,flowTimestampMs(segment.startedAt),flowTimestampMs(segment.endedAt));
+ });
+ if(session.status==='running'){
+  const liveStart=flowTimestampMs(session.segmentStartedAt??session.resumedAt??session.startedAt??session.started_at);
+  flowAddIntervalToDateTotals(milliseconds,liveStart,now);
+ }
+ return Object.fromEntries(Object.entries(milliseconds).map(([date,ms])=>[date,Math.max(0,Math.floor(ms/1000))]).filter(([,seconds])=>seconds>0));
+}
 function activeSessionSecondsForDate(date,subject){
- const session=state.activeSession;if(!session)return 0;
- const sessionDate=flowActualDate(session);
- if(date&&sessionDate!==date)return 0;
+ const session=state.activeSession;if(!session||!date)return 0;
  if(subject&&session.subject!==subject)return 0;
- return elapsedSession();
+ return Math.max(0,Number(flowSessionSecondsByDate(session)[date])||0);
+}
+function closeFlowSessionSegment(session=state.activeSession,endedAt=Date.now()){
+ if(!session)return 0;
+ ensureFlowSessionTracking(session);
+ if(session.status!=='running')return elapsedSession();
+ const startAt=flowTimestampMs(session.segmentStartedAt??session.resumedAt??session.startedAt??session.started_at);
+ if(Number.isFinite(startAt)&&endedAt>startAt)session.trackedSegments.push({startedAt:startAt,endedAt});
+ session.segmentStartedAt=endedAt;
+ session.lastHeartbeatAt=endedAt;session.lastClockWallAt=endedAt;
+ const carried=Object.values(session.legacyElapsedByDate||{}).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);
+ const completed=(session.trackedSegments||[]).reduce((sum,segment)=>sum+Math.max(0,flowTimestampMs(segment.endedAt)-flowTimestampMs(segment.startedAt))/1000,0);
+ session.elapsedSeconds=carried+completed;
+ return session.elapsedSeconds;
 }
 function setFlowClockSnapshot(session=state.activeSession){
  if(!session)return 0;
- const elapsed=elapsedSession();session.elapsedSeconds=elapsed;
- if(session.status==='running'){const now=Date.now();session.segmentStartedAt=now;session.lastHeartbeatAt=now;session.lastClockWallAt=now;}
- return elapsed;
+ if(session.status==='running')closeFlowSessionSegment(session,Date.now());
+ return elapsedSession();
 }
 function touchFlowHeartbeat(session=state.activeSession){
  if(!session||session.status!=='running')return false;
@@ -7416,27 +7472,34 @@ function startTimer(subject=flowSubject||'Physics',taskId=null,label=''){
  if(typeof flowRoomStoppedAt!=='undefined'){flowRoomStoppedAt=0;flowRoomStoppedSnapshot=null}
  const now=Date.now(),chosen=String(subject||'Physics');
  flowSubject=chosen;
- state.activeSession={id:uid(),date:todayKey(),subject:chosen,taskId:taskId||null,label:String(label||'').trim(),status:'running',startedAt:now,segmentStartedAt:now,elapsedSeconds:0,lastHeartbeatAt:now,lastClockWallAt:now};
+ state.activeSession={id:uid(),date:todayKey(),subject:chosen,taskId:taskId||null,label:String(label||'').trim(),status:'running',startedAt:now,segmentStartedAt:now,elapsedSeconds:0,trackedSegments:[],legacyElapsedByDate:{},lastHeartbeatAt:now,lastClockWallAt:now};
  save();ensureTimerInterval();
  if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus')renderProMode('focus',true);
  return true;
 }
 function pauseTimer(){
  const session=state.activeSession;if(!session||session.status!=='running')return false;
- session.elapsedSeconds=elapsedSession();session.status='paused';session.pausedAt=Date.now();session.segmentStartedAt=null;
+ const pausedAt=Date.now();closeFlowSessionSegment(session,pausedAt);session.status='paused';session.pausedAt=pausedAt;session.segmentStartedAt=null;
  save();if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus')renderProMode('focus',true);
  return true;
 }
 function resumeTimer(){
  const session=state.activeSession;if(!session||session.status!=='paused')return false;
- session.status='running';session.segmentStartedAt=Date.now();session.resumedAt=Date.now();session.lastHeartbeatAt=session.segmentStartedAt;session.lastClockWallAt=session.segmentStartedAt;save();ensureTimerInterval();
+ ensureFlowSessionTracking(session);session.status='running';session.segmentStartedAt=Date.now();session.resumedAt=session.segmentStartedAt;session.lastHeartbeatAt=session.segmentStartedAt;session.lastClockWallAt=session.segmentStartedAt;save();ensureTimerInterval();
  if(document.getElementById('page-merged')?.classList.contains('active')&&proView==='focus')renderProMode('focus',true);
  return true;
 }
 function stopTimer(){
  const session=state.activeSession;if(!session)return 0;
+ const stoppedAt=Date.now();
+ if(session.status==='running')closeFlowSessionSegment(session,stoppedAt);
+ session.status='stopped';session.segmentStartedAt=null;
  const seconds=Math.max(0,Math.floor(elapsedSession())),date=flowActualDate(session),stoppedSubject=String(session.subject||'Physics'),stoppedLabel=String(session.label||'Focus session');
- if(seconds>0)state.logs.push({id:uid(),date,subject:stoppedSubject,label:stoppedLabel,seconds,startedAt:session.startedAt||Date.now(),manual:false,taskId:session.taskId||null});
+ const dailyTotals=flowSessionSecondsByDate(session,stoppedAt),dailyRows=Object.entries(dailyTotals).map(([day,value])=>({date:day,seconds:Math.max(0,Number(value)||0)})).filter(row=>row.seconds>0).sort((a,b)=>a.date.localeCompare(b.date));
+ if(!dailyRows.length&&seconds>0)dailyRows.push({date,seconds});
+ const alreadyAllocated=dailyRows.reduce((sum,row)=>sum+row.seconds,0);
+ if(dailyRows.length&&seconds>alreadyAllocated)dailyRows[dailyRows.length-1].seconds+=seconds-alreadyAllocated;
+ dailyRows.forEach(row=>{if(row.seconds>0)state.logs.push({id:uid(),date:row.date,subject:stoppedSubject,label:stoppedLabel,seconds:row.seconds,manual:false,taskId:session.taskId||null})});
  state.activeSession=null;
  if(typeof flowRoomStoppedAt!=='undefined'){
   flowRoomStoppedAt=Date.now();
@@ -8213,7 +8276,7 @@ document.getElementById('timerPause').addEventListener('click',()=>{if(state.act
 document.querySelectorAll('[data-flow-break]').forEach(b=>b.addEventListener('click',()=>{startFlowBreak(Number(b.dataset.flowBreak))}));
 document.getElementById('cancelFlowBreak').addEventListener('click',()=>{cancelFlowBreak()});
 if(typeof accountabilityTick==='function'){accountabilityInterval=setInterval(accountabilityTick,15000);accountabilityTick();}
-document.getElementById('manualTimeForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),m=Number(f.get('minutes'));if(!m||m<1)return;const logDate=String(f.get('date')||state.flowLogDate||todayKey());state.flowLogDate=logDate;state.logs.push({id:uid(),date:logDate,subject:f.get('subject'),label:String(f.get('note')||'Manual study block').trim(),seconds:m*60,startedAt:Date.now(),manual:true});save();e.target.reset();renderFlow();renderToday();toast('Manual time added.')});document.getElementById('goalHours').addEventListener('change',e=>{state.goalHours=Math.max(1,Math.min(16,Number(e.target.value)||7.5));state.preferences.dailyGoalHours=state.goalHours;save();renderFlow();renderToday();if(typeof renderSettings==='function')renderSettings()});
+document.getElementById('manualTimeForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),m=Number(f.get('minutes'));if(!m||m<1)return;const logDate=String(f.get('date')||state.flowLogDate||todayKey());state.flowLogDate=logDate;state.logs.push({id:uid(),date:logDate,subject:f.get('subject'),label:String(f.get('note')||'Manual study block').trim(),seconds:m*60,startedAt:new Date(logDate+'T12:00:00').getTime(),manual:true});save();e.target.reset();renderFlow();renderToday();toast('Manual time added.')});document.getElementById('goalHours').addEventListener('change',e=>{state.goalHours=Math.max(1,Math.min(16,Number(e.target.value)||7.5));state.preferences.dailyGoalHours=state.goalHours;save();renderFlow();renderToday();if(typeof renderSettings==='function')renderSettings()});
 // Syllabus search
 document.getElementById('chapterSearch').addEventListener('input',renderSyllabus);
 // Editable task, revision and test records.
@@ -8226,7 +8289,7 @@ document.getElementById('deleteRevisionFromEditor').addEventListener('click',()=
 
 document.getElementById('roadmapEditorForm').addEventListener('submit',e=>{e.preventDefault();const item=(state.roadmap[editingRoadmapKey]||[]).find(x=>String(x.id)===String(editingRoadmapId));if(!item)return;const text=String(new FormData(e.target).get('text')||'').trim();if(!text)return;item.text=text;save();closeDialog('roadmapEditorDialog');renderRoadmap();const detail=document.querySelector(`[data-roadmap-key="${editingRoadmapKey}"]`);if(detail)detail.open=true;toast('Checklist item updated.')});
 document.getElementById('deleteRoadmapFromEditor').addEventListener('click',()=>{if(editingRoadmapKey&&editingRoadmapId)deleteRoadmapWithUndo(editingRoadmapKey,editingRoadmapId)});
-document.getElementById('flowLogEditorForm').addEventListener('submit',e=>{e.preventDefault();const log=state.logs.find(l=>String(l.id)===String(editingLogId));if(!log)return;const f=new FormData(e.target),minutes=Math.max(1,Math.min(1000,Number(f.get('minutes'))||1)),nextSeconds=minutes*60,oldSeconds=Number(log.seconds)||0;adjustLinkedTaskTime(log,nextSeconds-oldSeconds);Object.assign(log,{label:String(f.get('label')||'Study block').trim(),date:String(f.get('date')),subject:String(f.get('subject')),seconds:nextSeconds});state.selectedDate=log.date;save();closeDialog('flowLogEditorDialog');renderFlow();renderToday();renderCalendar();toast('Study log updated.')});
+document.getElementById('flowLogEditorForm').addEventListener('submit',e=>{e.preventDefault();const log=state.logs.find(l=>String(l.id)===String(editingLogId));if(!log)return;const f=new FormData(e.target),minutes=Math.max(1,Math.min(1000,Number(f.get('minutes'))||1)),nextSeconds=minutes*60,oldSeconds=Number(log.seconds)||0;adjustLinkedTaskTime(log,nextSeconds-oldSeconds);const nextDate=String(f.get('date'));Object.assign(log,{label:String(f.get('label')||'Study block').trim(),date:nextDate,startedAt:new Date(nextDate+'T12:00:00').getTime(),subject:String(f.get('subject')),seconds:nextSeconds});state.selectedDate=log.date;save();closeDialog('flowLogEditorDialog');renderFlow();renderToday();renderCalendar();toast('Study log updated.')});
 document.getElementById('deleteLogFromEditor').addEventListener('click',()=>{if(editingLogId)deleteLogWithUndo(editingLogId)});
 
 // Personalisation and data portability.
@@ -9701,7 +9764,7 @@ function proRenderFocus(){
  const subject=session?.subject||flowSubject||'Physics',caption=session?('CURRENT BLOCK · '+subject.toUpperCase()+' · '+(session.label||'FOCUS SESSION')+' · '+(paused?'PAUSED':'RUNNING')):'ALL COMPLETED SESSIONS ARE INCLUDED';
  let out=proRenderHead('FOCUS STUDIO 2.0 · FLOW ENGINE','Focus studio','A calmer session space with the same Flow clock, pause, break and save behaviour. Switching tabs does not reset a running session.','<div class="pro-date-chip">FLOW · '+escapeHtml(fmtDate(todayKey(),{month:'short',day:'numeric'}).toUpperCase())+'</div>');
  out+=flowRoomModeSwitch('personal');
- out+='<section class="pro-focus-layout"><div class="pro-card pro-focus-main"><div class="pro-focus-orb">◉</div><span class="pro-eyebrow">TOTAL STUDY TIME TODAY</span><div class="pro-focus-clock" id="proFocusClock">'+clock(todayStudySeconds)+'</div><div class="pro-focus-caption" id="proFocusCaption">'+escapeHtml(caption)+'</div><div class="pro-focus-subjects">'+['Physics','Chemistry','Maths','Exam'].map(s=>'<button type="button" class="pro-subject-button '+(subject===s?'active':'')+'" data-pro-subject="'+s+'" '+(session?'disabled':'')+'>'+s+'</button>').join('')+'</div><input id="proSessionLabel" class="pro-input" style="max-width:420px;text-align:center" placeholder="Session intention · e.g. Ray Optics PYQs" value="'+escapeHtml(session?.label||'')+'" '+(session?'readonly':'')+'/>';
+ out+='<section class="pro-focus-layout"><div class="pro-card pro-focus-main"><div class="pro-focus-orb">◉</div><span class="pro-eyebrow">TOTAL STUDY TIME TODAY</span><div class="pro-focus-clock" id="proFocusClock">'+clock(todayStudySeconds)+'</div><div class="pro-focus-session-readout"><span>CURRENT SESSION</span><strong id="proSessionElapsedClock">'+clock(session?elapsedSession():0)+'</strong></div><div class="pro-focus-caption" id="proFocusCaption">'+escapeHtml(caption)+'</div><div class="pro-focus-subjects">'+['Physics','Chemistry','Maths','Exam'].map(s=>'<button type="button" class="pro-subject-button '+(subject===s?'active':'')+'" data-pro-subject="'+s+'" '+(session?'disabled':'')+'>'+s+'</button>').join('')+'</div><input id="proSessionLabel" class="pro-input" style="max-width:420px;text-align:center" placeholder="Session intention · e.g. Ray Optics PYQs" value="'+escapeHtml(session?.label||'')+'" '+(session?'readonly':'')+'/>';
  if(!session)out+='<div class="pro-focus-controls"><button type="button" class="pro-button" data-pro-action="start-focus">START SESSION ↗</button></div>';
  else out+='<div class="pro-focus-controls">'+(paused?'<button type="button" class="pro-button" data-pro-action="resume-focus">RESUME FLOW</button>':'<button type="button" class="pro-button-secondary" data-pro-action="pause-focus">PAUSE SESSION</button>')+'<button type="button" class="pro-button-secondary" data-pro-action="stop-focus">STOP & SAVE</button></div>';
  out+='<div style="max-width:440px;margin:22px auto 0;padding-top:16px;border-top:1px solid var(--pro-border);text-align:left"><div class="pro-section-kicker">BREAK TIMER · NEVER COUNTS AS STUDY</div><div class="pro-focus-stat"><span id="proBreakStatus">'+(breakActive?'Break in progress':'Choose a short break')+'</span><strong id="proBreakClock">'+(breakActive?clock(Math.max(0,Math.ceil((state.breakTimer.endsAt-Date.now())/1000))).slice(3):'—')+'</strong></div><div class="pro-break-actions">'+[5,10,15].map(n=>'<button type="button" class="pro-button-secondary" data-pro-break="'+n+'">'+n+' MIN</button>').join('')+(breakActive?'<button type="button" class="pro-mini-button" data-pro-action="cancel-break">CANCEL</button>':'')+'</div></div></div>';
@@ -9710,7 +9773,8 @@ function proRenderFocus(){
 }
 function proUpdateFocusLive(){
  const clockEl=document.getElementById('proFocusClock');if(clockEl)clockEl.textContent=clock(daySeconds(todayKey()));
- const caption=document.getElementById('proFocusCaption'),session=state.activeSession;if(caption&&session)caption.textContent=(session.subject||'STUDY').toUpperCase()+' · '+(session.label||'FOCUS SESSION')+' · '+(session.status==='paused'?'PAUSED':'RUNNING');
+ const sessionClock=document.getElementById('proSessionElapsedClock'),session=state.activeSession;if(sessionClock)sessionClock.textContent=clock(session?elapsedSession():0);
+ const caption=document.getElementById('proFocusCaption');if(caption&&session)caption.textContent=(session.subject||'STUDY').toUpperCase()+' · '+(session.label||'FOCUS SESSION')+' · '+(session.status==='paused'?'PAUSED':'RUNNING');
  const active=state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now(),breakClock=document.getElementById('proBreakClock'),breakStatus=document.getElementById('proBreakStatus');
  if(breakClock)breakClock.textContent=active?clock(Math.max(0,Math.ceil((state.breakTimer.endsAt-Date.now())/1000))).slice(3):'—';if(breakStatus)breakStatus.textContent=active?'Break in progress · Flow remains paused':'Choose a short break';
 }
@@ -11650,6 +11714,10 @@ body{
   #mergedClassicPages *:before,
   #mergedClassicPages *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+.pro-focus-session-readout{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px auto 7px;padding:8px 14px;border:1px solid color-mix(in srgb,var(--pro-accent) 22%,var(--pro-border));border-radius:10px;background:color-mix(in srgb,var(--pro-accent) 5%,transparent)}
+.pro-focus-session-readout span{color:var(--pro-muted);font:9px ui-monospace,monospace;letter-spacing:1.2px}
+.pro-focus-session-readout strong{color:var(--pro-accent);font:600 16px ui-monospace,monospace;font-variant-numeric:tabular-nums}
 </style>
 
 </body>
