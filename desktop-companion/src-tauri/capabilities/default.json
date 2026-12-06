@@ -3,7 +3,8 @@
   "description": "Default permissions for Exam Tracker Desktop main and floating focus windows",
   "windows": [
     "main",
-    "focus"
+    "focus",
+    "glance"
   ],
   "permissions": [
     "core:default",
