@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adaptWebsiteTask } from "../src/website-task-adapter.ts";
+import { adaptWebsiteTask, isNewerWebsiteSnapshot } from "../src/website-task-adapter.ts";
 
 test("website task adapter preserves stable ID and maps existing website fields", () => {
   const task = adaptWebsiteTask({
@@ -45,4 +45,11 @@ test("website task adapter refuses records without stable IDs or valid dates", (
   assert.throws(() => adaptWebsiteTask({
     id: "task", date: "2026-02-31", subject: "Physics", title: "A task",
   }, "jee-main", "rev-1"), /YYYY-MM-DD/);
+});
+
+test("website snapshot adapter rejects stale and invalid revisions", () => {
+  assert.equal(isNewerWebsiteSnapshot(null, "2026-12-06T10:00:00.000Z"), true);
+  assert.equal(isNewerWebsiteSnapshot("2026-12-06T10:00:00.000Z", "2026-12-06T10:00:01.000Z"), true);
+  assert.equal(isNewerWebsiteSnapshot("2026-12-06T10:00:01.000Z", "2026-12-06T10:00:00.000Z"), false);
+  assert.equal(isNewerWebsiteSnapshot("2026-12-06T10:00:00.000Z", "invalid"), false);
 });
