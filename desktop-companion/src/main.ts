@@ -274,7 +274,7 @@ function saveWorkspace(message = "Changes saved on this computer"): void {
 async function restoreNativeWorkspace(): Promise<void> {
   try {
     let localCopyIsValid = false;
-    let localStamp = Number.NaN;
+    let localRevision: string | null = null;
     try {
       const rawLocal = localStorage.getItem(STORE_KEY);
       if (rawLocal) {
@@ -284,7 +284,9 @@ async function restoreNativeWorkspace(): Promise<void> {
           Array.isArray(localCandidate.notes) &&
           Array.isArray(localCandidate.logs) &&
           !!localCandidate.session && typeof localCandidate.session === "object";
-        if (localCopyIsValid) localStamp = Date.parse(String(localCandidate.lastSavedAt || ""));
+        if (localCopyIsValid && typeof localCandidate.lastSavedAt === "string") {
+          localRevision = localCandidate.lastSavedAt;
+        }
       }
     } catch {
       localCopyIsValid = false;
@@ -312,7 +314,7 @@ async function restoreNativeWorkspace(): Promise<void> {
     const durable = safeParseWorkspace(payload);
     const shouldRestoreNative = shouldRestoreNativeSnapshot(
       localCopyIsValid,
-      Number.isFinite(localStamp) ? String(localCopyIsValid ? JSON.parse(localStorage.getItem(STORE_KEY) || "{}").lastSavedAt || "" : "") : null,
+      localRevision,
       durable.lastSavedAt || null,
     );
 
