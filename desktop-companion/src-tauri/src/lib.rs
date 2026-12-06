@@ -2,8 +2,8 @@ use keyring::Entry;
 use serde::Deserialize;
 use serde_json::json;
 use std::{
-    fs::{self, File},
-    io::Write,
+    fs::{self, File, OpenOptions},
+    io::{Read, Write},
     path::PathBuf,
     sync::{
         atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
@@ -60,6 +60,73 @@ fn workspace_directory(app: &AppHandle) -> Result<PathBuf, String> {
     fs::create_dir_all(&directory)
         .map_err(|error| format!("Could not create the application data directory: {error}"))?;
     Ok(directory)
+}
+
+
+fn diagnostic_log_path(app: &AppHandle) -> Result<PathBuf, String> {
+    let directory = workspace_directory(app)?.join("logs");
+    fs::create_dir_all(&directory)
+        .map_err(|error| format!("Could not create local diagnostic directory: {error}"))?;
+    Ok(directory.join("desktop.jsonl"))
+}
+
+fn append_native_diagnostic(app: &AppHandle, level: &str, code: &str) -> Result<(), String> {
+    if !matches!(level, "info" | "warn" | "error") {
+        return Err("Diagnostic level must be info, warn or error.".into());
+    }
+    if code.is_empty() || code.len() > 80 ||
+        !code.chars().all(|character| character.is_ascii_alphanumeric() || character == '-' || character == '_') {
+        return Err("Diagnostic event codes must be short, non-sensitive identifiers.".into());
+    }
+
+    let path = diagnostic_log_path(app)?;
+    if let Ok(metadata) = fs::metadata(&path) {
+        if metadata.len() > 1_048_576 {
+            let previous = path.with_extension("jsonl.1");
+            let _ = fs::remove_file(&previous);
+            fs::rename(&path, &previous)
+                .map_err(|error| format!("Could not rotate local diagnostics: {error}"))?;
+        }
+    }
+
+    let record = json!({
+        "at": chrono::Utc::now().to_rfc3339(),
+        "level": level,
+        "code": code,
+        "version": env!("CARGO_PKG_VERSION"),
+        "platform": std::env::consts::OS,
+        "architecture": std::env::consts::ARCH
+    });
+    let mut file = OpenOptions::new().create(true).append(true).open(&path)
+        .map_err(|error| format!("Could not open local diagnostic log: {error}"))?;
+    writeln!(file, "{}", record)
+        .map_err(|error| format!("Could not append local diagnostic event: {error}"))
+}
+
+#[tauri::command]
+fn record_diagnostic_event(app: AppHandle, level: String, code: String) -> Result<(), String> {
+    append_native_diagnostic(&app, &level, &code)
+}
+
+#[tauri::command]
+fn get_diagnostic_report(app: AppHandle) -> Result<String, String> {
+    let path = diagnostic_log_path(&app)?;
+    let mut records = Vec::new();
+    if let Ok(mut file) = File::open(path) {
+        let mut contents = String::new();
+        file.read_to_string(&mut contents)
+            .map_err(|error| format!("Could not read local diagnostics: {error}"))?;
+        records.extend(contents.lines().map(str::to_string));
+    }
+    records.truncate(records.len().saturating_sub(100));
+    let recent = records.into_iter().collect::<Vec<_>>();
+    Ok(format!(
+        "Exam Tracker Desktop {}\nPlatform: {} {}\n\nRecent local technical events (no tasks, notes, credentials or activity content):\n{}",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        recent.join("\n"),
+    ))
 }
 
 #[tauri::command]
@@ -653,6 +720,8 @@ pub fn run() {
             disconnect_device,
             load_workspace,
             save_workspace,
+            record_diagnostic_event,
+            get_diagnostic_report,
             open_study_url,
             open_tracker_url,
             set_minimise_to_tray,
