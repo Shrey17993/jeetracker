@@ -7230,13 +7230,7 @@ const hhmm=(m)=>`${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m`;
 const clock=(sec)=>{sec=Math.max(0,Math.floor(sec));return `${String(Math.floor(sec/3600)).padStart(2,'0')}:${String(Math.floor(sec%3600/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`};
 const escapeHtml=(s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const defaultState=()=>({
-  version:1,goalHours:7.5,selectedDate:todayKey(),flowLogDate:todayKey(),dayRolloverKey:todayKey(),dailyPyqDefaults:{Physics:0,Chemistry:0,Maths:0},preferences:{dailyGoalHours:7.5,defaultTaskMinutes:60,revisionIntervals:[1,3,7,14],dailyPyqEnabled:true,accent:'amber',compactMode:false,hideCompletedTasks:false,taskSort:'manual',taskAlarm:true,alarmVolume:70,alarmSound:'classic',autoPauseMinutes:2,backupReminderDays:7,revisionFilter:'all',adaptivePlannerCapacity:7.5,libraryBookmarks:[],proMode:false,proTheme:'graphite',proDensity:'comfortable',proGlass:'medium',proMotion:'moderate',proShowTasks:true,proShowRevisions:true,proShowWeekly:true,proShowSubjectBars:true,proPlannerCapacity:7.5,proLibraryBookmarks:[]},questionProgress:{},revisionPlans:[],breakTimer:null,accountability:{enabled:true,intervalMinutes:30,nextAt:null,lastAlertAt:null},tasks:[
-    {id:uid(),date:todayKey(),subject:'Physics',kind:'PYQs',title:'Ray Optics — formula recall + 25 PYQs',minutes:120,done:false},
-    {id:uid(),date:todayKey(),subject:'Chemistry',kind:'Revision',title:'GOC reaction map — closed-book recall',minutes:60,done:false},
-    {id:uid(),date:todayKey(),subject:'Maths',kind:'Plain task',title:'Definite Integration — 20 mixed questions',minutes:90,done:false},
-    {id:uid(),date:todayKey(),subject:'Physics',kind:'Analysis',title:'Reattempt 10 marked questions from error log',minutes:45,done:false},
-    {id:uid(),date:todayKey(),subject:'Chemistry',kind:'Plain task',title:'Periodic trends — exceptions sheet',minutes:45,done:false}
-  ],logs:[],activeSession:null,syllabus:{},challenge:{},mustDo:{},roadmap:{},tests:[],practice:{started:false,submitted:false,current:0,answers:{},marked:[],endAt:null,startedAt:null},monthCursor:{year:new Date().getFullYear(),month:new Date().getMonth()}
+  version:1,goalHours:7.5,selectedDate:todayKey(),flowLogDate:todayKey(),dayRolloverKey:todayKey(),dailyPyqDefaults:{Physics:0,Chemistry:0,Maths:0},preferences:{dailyGoalHours:7.5,defaultTaskMinutes:60,revisionIntervals:[1,3,7,14],dailyPyqEnabled:true,accent:'amber',compactMode:false,hideCompletedTasks:false,taskSort:'manual',taskAlarm:true,alarmVolume:70,alarmSound:'classic',autoPauseMinutes:2,backupReminderDays:7,revisionFilter:'all',adaptivePlannerCapacity:7.5,libraryBookmarks:[],proMode:false,proTheme:'graphite',proDensity:'comfortable',proGlass:'medium',proMotion:'moderate',proShowTasks:true,proShowRevisions:true,proShowWeekly:true,proShowSubjectBars:true,proPlannerCapacity:7.5,proLibraryBookmarks:[]},questionProgress:{},revisionPlans:[],breakTimer:null,accountability:{enabled:true,intervalMinutes:30,nextAt:null,lastAlertAt:null},tasks:[],logs:[],activeSession:null,syllabus:{},challenge:{},mustDo:{},roadmap:{},tests:[],practice:{started:false,submitted:false,current:0,answers:{},marked:[],endAt:null,startedAt:null},monthCursor:{year:new Date().getFullYear(),month:new Date().getMonth()}
 });
 let state=defaultState(),storageAvailable=false;
 try{const saved=JSON.parse(localStorage.getItem(STORE_KEY));if(saved&&saved.version===1){state={...defaultState(),...saved};if(!/^\d{4}-\d{2}-\d{2}$/.test(String(saved.dayRolloverKey||''))){const legacyDates=[saved.selectedDate,saved.flowLogDate].filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||''))).sort();state.dayRolloverKey=legacyDates[0]||todayKey()}}sanitizeLocalData(state);removeLegacyDailyPyqRows(state);localStorage.setItem(STORE_KEY,JSON.stringify(state));storageAvailable=true}catch(e){storageAvailable=false}
@@ -7274,6 +7268,7 @@ if(state.activeSession&&!state.activeSession.originalStartedAt)state.activeSessi
 function ensureRoadmapDefaults(){
  state.roadmap=state.roadmap||{};
  Object.entries(roadmapTemplates).forEach(([key,items])=>{
+  if(key.startsWith('QFT-')&&jeeActiveTestSeries().length)return;
   if(!Array.isArray(state.roadmap[key]))state.roadmap[key]=items.map((text,i)=>({id:key+'-'+(i+1),text:text,done:false}));
  });
  const checklistKey='JEE-Main-MustDo';
@@ -8260,6 +8255,7 @@ function completeGoogleGuide(){
 async function maybeShowGoogleGuide(){
  const dialog=document.getElementById('googleGuideDialog');
  if(!dialog||!cloudConfig.url||!cloudConfig.key)return;
+ if(jeeShouldPromptOnboarding())return;
  // Re-read the persisted Supabase session before deciding to show onboarding.
  // The OAuth redirect and INITIAL_SESSION/SIGNED_IN callbacks can finish in
  // different orders; never reopen the guide while a valid account session exists.
@@ -8842,7 +8838,7 @@ updateSaveIndicator();
 if(document.getElementById('page-today')?.classList.contains('active'))renderToday();
 // Resume the heartbeat when a persisted Flow session is still running after reload.
 if(state.activeSession?.status==='running')ensureTimerInterval();
-initCloudSync().then(()=>{if(flowRoomViewMode==='shared')flowRoomRefreshLobby().catch(()=>{})});
+initCloudSync().then(()=>{if(flowRoomViewMode==='shared')flowRoomRefreshLobby().catch(()=>{});maybeLaunchJeeOnboarding()}).catch(error=>{console.warn('Cloud initialization did not complete',error);maybeLaunchJeeOnboarding()});
 cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),30000);
 backgroundPushStatusInterval=setInterval(()=>{if(cloudUser&&cloudReady)refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(()=>{})},60000);
 // Persist again when the page is backgrounded or closed; edits are also saved immediately in save().
@@ -9734,6 +9730,8 @@ function proRenderLibrary(){
  ];
  const lectures=proGetLectureRows(),watched=lectures.filter(x=>x.watched).length;
  let out=proRenderHead('THE STUDY REFERENCE DESK','Study Library','MathonGo practice packs, formula sheets, NCERT references and the Physics lecture tracker in one place.','<div class="pro-date-chip">'+mathongo.length+' PDFS · '+lectures.length+' LECTURES</div>');
+ const jeeProfile=jeeGetProfile(),selectedResources=Array.isArray(jeeProfile.resources)?jeeProfile.resources:[];
+ if(selectedResources.length)out+='<section class="pro-card pro-card-pad jee-resource-stack"><div class="pro-card-head"><div><span class="pro-section-kicker">YOUR PERSONAL RESOURCE STACK</span><h2>What you study from</h2><p>These are the books, notes and lecture platforms you selected during setup. Edit them any time from MY SETUP.</p></div><span class="pro-tag">'+selectedResources.length+' SELECTED</span></div><div class="jee-resource-tags">'+selectedResources.map(x=>'<span>'+escapeHtml(x)+'</span>').join('')+'</div></section>';
  out+='<div class="pro-library-toolbar"><input class="pro-input" id="proLibrarySearch" type="search" placeholder="Search PDFs or Physics chapters…" value="'+escapeHtml(proLibraryQuery)+'"/><span class="pro-tag">'+bookmarks.length+' SAVED</span></div>';
  out+='<section class="pro-card pro-card-pad" style="margin-bottom:14px"><div class="pro-card-head"><div><span class="pro-section-kicker">MATHONGO · YOUR SHARED LINKS</span><h2>Practice and revision PDFs</h2><p>Open each PDF from its shared Google Drive link.</p></div><span class="pro-tag">'+mathongo.length+' FILES</span></div><div class="pro-library-grid">'+mathongo.map(r=>'<article class="pro-card pro-resource-card" data-pro-library-item data-search="'+escapeHtml((r.title+' '+r.subject+' '+r.type).toLowerCase())+'"><div class="pro-resource-icon">'+(r.type==='FORMULA REVISION'?'ƒ':r.type==='NCERT REFERENCE'?'▤':'Q')+'</div><div class="pro-resource-copy"><strong>'+escapeHtml(r.title)+'</strong><p>'+escapeHtml(r.subject)+' · '+escapeHtml(r.type)+'</p><div class="pro-resource-actions"><a href="'+r.href+'" target="_blank" rel="noopener noreferrer">OPEN PDF ↗</a><span class="pro-tag">'+escapeHtml(r.type)+'</span></div></div></article>').join('')+'</div></section>';
  out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">CHAPTER-WISE LEARNING</span><h2>Physics lecture workspace</h2><p>Watched status is shared with the existing lecture tracker.</p></div><span class="pro-tag">'+watched+' / '+lectures.length+' WATCHED</span></div><div class="pro-lecture-list">'+lectures.map(l=>'<article class="pro-lecture-row" data-pro-library-item data-search="'+escapeHtml((l.title+' '+l.topic).toLowerCase())+'"><span class="pro-resource-icon" style="width:30px;height:30px;font-size:11px">▶</span><div style="min-width:0"><strong>'+escapeHtml(l.title)+'</strong><small>'+(l.watched?'WATCHED':'NOT WATCHED')+'</small></div><button type="button" class="pro-bookmark '+(l.watched?'saved':'')+'" data-pro-action="toggle-lecture" data-lecture-id="'+escapeHtml(l.topic)+'">'+(l.watched?'✓ DONE':'MARK DONE')+'</button><a href="'+escapeHtml(l.href)+'" target="_blank" rel="noopener noreferrer">OPEN ↗</a></article>').join('')+'</div></section>';
@@ -9836,10 +9834,13 @@ function proMountDailyPyq(){
 
 function proRenderRoadmap(){
  ensureRoadmapDefaults();
- const main=roadmapTotals(roadmapOrder.main),qft=roadmapTotals(roadmapOrder.QFT);
- const total={done:main.done+qft.done,total:main.total+qft.total},pct=total.total?Math.round(total.done/total.total*100):0;
- const groups=[{title:'JEE Main must-do chapters',sub:'All 54 official Paper 1 units · highest to lowest historical weightage',keys:roadmapOrder.main,number:'01'},{title:'Full-length tests',sub:'Full-paper execution and post-test review',keys:roadmapOrder.QFT,number:'02'}];
- const summary=[['JEE MAIN CHAPTERS',main],['FULL-LENGTH TESTS',qft]];
+ const main=roadmapTotals(roadmapOrder.main),personalSeries=jeeActiveTestSeries(),seriesStats=jeeTestSeriesTotals(personalSeries),hasPersonalSeries=personalSeries.length>0;
+ const qft=hasPersonalSeries?{done:0,total:0,pct:0}:roadmapTotals(roadmapOrder.QFT);
+ const total={done:main.done+qft.done+seriesStats.done,total:main.total+qft.total+seriesStats.total},pct=total.total?Math.round(total.done/total.total*100):0;
+ const groups=[{title:'JEE Main must-do chapters',sub:'All 54 official Paper 1 units · highest to lowest historical weightage',keys:roadmapOrder.main,number:'01'}];
+ if(!hasPersonalSeries)groups.push({title:'Full-length tests',sub:'Full-paper execution and post-test review',keys:roadmapOrder.QFT,number:'02'});
+ const summary=[['JEE MAIN CHAPTERS',main]];
+ if(hasPersonalSeries)summary.push(['YOUR TEST SERIES',seriesStats]);else summary.push(['FULL-LENGTH TESTS',qft]);
  let out=proRenderHead('ROADMAP · JEE MAIN 2027 PRIORITY CHECKLIST','Roadmap','Every JEE Main Paper 1 unit in historical weightage order. Tick off the Must-Do PYQs for each chapter here; theory and NCERT progress remain on Syllabus.','<div class="pro-date-chip">'+total.done+' / '+total.total+' CHECKS COMPLETE</div>');
  out+='<section class="pro-roadmap-overview"><div class="pro-roadmap-overall"><div class="pro-roadmap-overall-ring" style="--progress:'+Math.round(pct*3.6)+'deg"><strong>'+pct+'%</strong><small>OVERALL</small></div><div><span class="pro-section-kicker">PREPARATION PROGRESS</span><h2>'+total.done+' <small>/ '+total.total+'</small></h2><p>Across the Main chapter checklist and full tests</p><div class="pro-roadmap-overall-track"><i style="width:'+pct+'%"></i></div></div></div><div class="pro-roadmap-kpis">'+summary.map(([name,x])=>'<div class="pro-roadmap-kpi"><span>'+name+'</span><strong>'+x.done+'<small> / '+x.total+'</small></strong><i><b style="width:'+x.pct+'%"></b></i><em>'+x.pct+'% COMPLETE</em></div>').join('')+'</div></section>';
  out+='<div class="pro-roadmap-groups">';
@@ -9858,6 +9859,7 @@ function proRenderRoadmap(){
   }).join('');
   return '<section class="pro-roadmap-group"><div class="pro-roadmap-group-head"><span>'+group.number+'</span><div><h2>'+group.title+'</h2><p>'+group.sub+'</p></div><strong>'+gt.done+'<small> / '+gt.total+'</small></strong></div>'+body+'</section>';
  }).join('')+'</div>';
+ if(hasPersonalSeries)out+=jeeRenderTestSeriesRoadmap(personalSeries);
  return out;
 }
 function proRenderSyllabus(){
@@ -10179,6 +10181,11 @@ if(proContent){
  proContent.addEventListener('change',e=>{
   const target=e.target;
   if(target.dataset.proSyllabus!==undefined){e.stopPropagation();state.syllabus[target.dataset.proSyllabus]=target.checked;save();renderProMode('syllabus',true);return}
+  if(target.dataset.jeeTestToggle){
+   const parts=target.dataset.jeeTestToggle.split('|'),seriesId=parts[0],groupId=parts[1],testId=parts[2];
+   const series=jeeActiveTestSeries().find(x=>x.id===seriesId),group=series?.groups?.find(x=>x.id===groupId),test=group?.tests?.find(x=>x.id===testId);
+   if(test){test.status=target.checked?'done':'todo';save();renderProMode('roadmap',true)}return;
+  }
   if(target.dataset.proRoadmapCheck){
    const [key,id]=target.dataset.proRoadmapCheck.split('|'),item=(state.roadmap[key]||[]).find(x=>String(x.id)===String(id));
    if(item)item.done=target.checked;proRoadmapOpenKey=key;save();renderProMode('roadmap',true);return;
@@ -10443,6 +10450,309 @@ setInterval(()=>{
   };
   syncHeaderState();
   window.addEventListener('scroll',onScroll,{passive:true});
+
+/* JEE Tracker personalised onboarding + test-series roadmap */
+const JEE_PROFILE_KEY='jeeProfile';
+let jeeOnboardingStep=0,jeeOnboardingEdit=false,jeeOnboardingDraft=null,jeeOnboardingDialog=null;
+const JEE_COACHING_PROVIDERS=['ALLEN','Aakash','FIITJEE','Resonance','Narayana','Sri Chaitanya','Motion Education','Vidyamandir Classes (VMC)','Career Point','Physics Wallah (PW)','Unacademy','Vedantu','Competishun','Other'];
+const JEE_LECTURE_RESOURCES=['Eduniti','Physics Galaxy','Physics Wallah (PW)','Unacademy','Vedantu','Mohit Tyagi / Competishun','Vinay Uppal','Apni Kaksha','Other lecture source'];
+const JEE_BOOK_RESOURCES=['NCERT','H.C. Verma','Cengage','Arihant','Black Book (Vikas Gupta)','G. Tewani','I.E. Irodov','M.S. Chouhan','N. Awasthi','V.K. Jaiswal','Coaching modules','Other books / notes'];
+const JEE_EXAMS=[
+ {id:'jee-main-p1',name:'JEE Main · Paper 1',desc:'B.E. / B.Tech'},
+ {id:'jee-advanced',name:'JEE Advanced',desc:'IIT admission'},
+ {id:'jee-main-p2a',name:'JEE Main · Paper 2A',desc:'B.Arch'},
+ {id:'jee-main-p2b',name:'JEE Main · Paper 2B',desc:'B.Plan'},
+ {id:'bitsat',name:'BITSAT',desc:'BITS campuses'},
+ {id:'mhtcet',name:'MHT-CET',desc:'Maharashtra'},
+ {id:'comedk',name:'COMEDK',desc:'Karnataka'},
+ {id:'wbjee',name:'WBJEE',desc:'West Bengal'},
+ {id:'other-state-cet',name:'Other State CET',desc:'KCET, AP EAPCET, TG EAPCET, etc.'}
+];
+function jeeGetProfile(){const p=state.preferences||{};return p[JEE_PROFILE_KEY]&&typeof p[JEE_PROFILE_KEY]==='object'?p[JEE_PROFILE_KEY]:{}}
+function jeeShouldPromptOnboarding(){return !HAD_LOCAL_STATE_AT_START&&!state.preferences?.jeeOnboardingComplete}
+function jeeActiveTestSeries(){const p=jeeGetProfile();return Array.isArray(p.testSeries)?p.testSeries:[]}
+function jeeTestSeriesTotals(series){
+ const tests=(series||[]).flatMap(s=>(s.groups||[]).flatMap(g=>g.tests||[]));
+ return {total:tests.length,done:tests.filter(t=>t.status==='done').length,pct:tests.length?Math.round(tests.filter(t=>t.status==='done').length/tests.length*100):0};
+}
+function jeeProfileProviderDefaults(){
+ const exams=jeeOnboardingDraft?.exams||['jee-main-p1','jee-advanced'],hasMain=exams.includes('jee-main-p1'),hasAdvanced=exams.includes('jee-advanced');
+ return {mathongo:hasMain&&hasAdvanced?'mathongo-main-advanced-2027':hasMain?'mathongo-main-2027':'mathongo-advanced-2027',
+ allen:hasMain&&hasAdvanced?'allen-main-advanced-2027':'allen-main-2027',
+ competishun:hasMain&&hasAdvanced?'competishun-main-advanced-2027':hasMain?'competishun-main-2027':'competishun-advanced-2027'};
+}
+function jeeSeriesCatalog(){
+ return [
+  {id:'mathongo-main-2027',provider:'MathonGo / Quizrr',providerKey:'mathongo',title:'JEE Main 2027',description:'12 part tests (QPT) + 30 full tests (QFT)',groups:[{id:'qpt',kind:'QPT',label:'Part tests · QPT',count:12},{id:'qft',kind:'QFT',label:'Full tests · QFT',count:30}],note:'The 2027 JEE Main listing shows 12 part tests and 30 full tests.'},
+  {id:'mathongo-main-advanced-2027',provider:'MathonGo / Quizrr',providerKey:'mathongo',title:'JEE Main + Advanced 2027',description:'22 part tests (QPT) + 40 full tests (QFT)',groups:[{id:'qpt',kind:'QPT',label:'Part tests · QPT',count:22},{id:'qft',kind:'QFT',label:'Full tests · QFT',count:40}],note:'The 2027 combined listing shows 22 part tests and 40 full tests.'},
+  {id:'mathongo-advanced-2027',provider:'MathonGo / Quizrr',providerKey:'mathongo',title:'JEE Advanced 2027',description:'10 part tests + 10 full tests',groups:[{id:'qpt',kind:'Part Test',label:'Part tests',count:10},{id:'qft',kind:'Full Test',label:'Full tests',count:10}],note:'The 2027 JEE Advanced listing shows 10 part tests and 10 full tests.'},
+  {id:'allen-main-advanced-2027',provider:'ALLEN',providerKey:'allen',title:'Major Online Test Series · Main + Advanced',description:'33 core online tests; separate AITS count depends on package',groups:[{id:'allen',kind:'ALLEN',label:'Core online tests',count:33}],note:'ALLEN currently lists 33 online tests for this combined course and an additional 8–10 All India tests. AITS can be added from your own schedule.'},
+  {id:'allen-main-2027',provider:'ALLEN',providerKey:'allen',title:'Absolute Main Major · JEE Main',description:'28 online tests',groups:[{id:'allen',kind:'ALLEN',label:'Online tests',count:28}],note:'ALLEN currently lists 28 online tests for this Main-only series.'},
+  {id:'aakash-aiats-2027',provider:'Aakash',providerKey:'aakash',title:'AIATS · JEE Main + Advanced 2027',description:'Schedule-based test slots; enter the count from your phase / package',groups:[],note:'Different Aakash phases and packages can have different schedules.'},
+  {id:'fiitjee-aiits-2027',provider:'FIITJEE',providerKey:'fiitjee',title:'AIITS / AITS · JEE 2027',description:'Schedule-based test slots; enter the count from your enrolment',groups:[],note:'Choose the AIITS/AITS schedule that matches your classroom or non-classroom programme.'},
+  {id:'resonance-main-advanced-2027',provider:'Resonance',providerKey:'resonance',title:'JEE Main + Advanced · Target 2027',description:'25+ online tests · 25 starter slots included',groups:[{id:'resonance',kind:'Test',label:'Online tests · starter slots',count:25}],note:'Resonance currently advertises a full-year series with 25+ online tests. Add extra tests from your own schedule if needed.'},
+  {id:'competishun-main-2027',provider:'Competishun',providerKey:'competishun',title:'JEE Mates · JEE Main 2027',description:'50 online mock tests',groups:[{id:'mock',kind:'Mock',label:'JEE Main mock tests',count:50}],note:'Competishun currently lists 50 online JEE Main mock tests under JEE Mates.'},
+  {id:'competishun-advanced-2027',provider:'Competishun',providerKey:'competishun',title:'JEE Advanced Online · 2027',description:'10 online tests',groups:[{id:'advanced',kind:'Advanced',label:'JEE Advanced tests',count:10}],note:'Competishun currently lists 10 JEE Advanced online tests.'},
+  {id:'competishun-main-advanced-2027',provider:'Competishun',providerKey:'competishun',title:'AITS · JEE Main + Advanced 2027',description:'Full-year AITS · add tests from your personal schedule',groups:[],note:'Competishun offers a full-year AITS; its test count depends on the enrolled series.'},
+  {id:'pw-real-test-pass-2027',provider:'Physics Wallah (PW)',providerKey:'pw',title:'REAL Test Pass · 2027',description:'Add tests from your REAL Test / Pass schedule',groups:[],note:'REAL Test Pass bundles the REAL Test Series and other practice modules; exact test slots depend on the selected package.'},
+  {id:'narayana-2027',provider:'Narayana',providerKey:'narayana',title:'Narayana test programme · 2027',description:'Create slots from your own timetable',groups:[],note:'Add only the tests included in your centre / online batch.'},
+  {id:'srichaitanya-2027',provider:'Sri Chaitanya',providerKey:'srichaitanya',title:'Sri Chaitanya test programme · 2027',description:'Create slots from your own timetable',groups:[],note:'Add only the tests included in your centre / online batch.'},
+  {id:'motion-2027',provider:'Motion Education',providerKey:'motion',title:'Motion test series · 2027',description:'Create slots from your own timetable',groups:[],note:'Enter the schedule from your enrolled test package.'},
+  {id:'vmc-2027',provider:'Vidyamandir Classes (VMC)',providerKey:'vmc',title:'VMC test series · 2027',description:'Create slots from your own timetable',groups:[],note:'Enter the schedule from your enrolled test package.'},
+  {id:'careerpoint-2027',provider:'Career Point',providerKey:'careerpoint',title:'Career Point test series · 2027',description:'Create slots from your own timetable',groups:[],note:'Enter the schedule from your enrolled test package.'}
+ ];
+}
+function jeeMakeSeries(def,oldSeries,manualCount){
+ const old=oldSeries&&oldSeries.id===def.id?oldSeries:null,oldMap={};
+ (old?.groups||[]).forEach(g=>(g.tests||[]).forEach(t=>oldMap[g.id+'|'+t.id]=t));
+ const sourceGroups=(def.groups||[]).map(g=>({id:g.id,kind:g.kind,label:g.label,count:g.count}));
+ if(!sourceGroups.length&&Number(manualCount)>0)sourceGroups.push({id:'tests',kind:'TEST',label:'Tests from your schedule',count:Math.max(1,Math.min(200,Number(manualCount)||1))});
+ const groups=sourceGroups.map(g=>{
+  const tests=Array.from({length:g.count},(_,i)=>{
+   const no=i+1,id=g.id+'-'+String(no).padStart(2,'0'),prior=oldMap[g.id+'|'+id];
+   return {id,number:no,title:g.kind.toUpperCase()+' '+String(no).padStart(2,'0'),status:prior?.status==='done'?'done':'todo',scheduledDate:prior?.scheduledDate||''};
+  });
+  return {id:g.id,kind:g.kind,label:g.label,tests};
+ });
+ return {id:def.id,provider:def.provider,providerKey:def.providerKey,title:def.title,description:def.description,note:def.note||'',groups,updatedAt:Date.now()};
+}
+function jeeBuildDefaultDraft(){
+ const old=jeeGetProfile(),catalog=jeeSeriesCatalog();
+ const draft={
+  exams:Array.isArray(old.exams)?old.exams.slice():['jee-main-p1','jee-advanced'],
+  examYear:String(old.examYear||'2027'),classStage:old.classStage||'class12',
+  prepMode:old.prepMode||'self',coachingProviders:Array.isArray(old.coachingProviders)?old.coachingProviders.slice():[],
+  otherCoaching:old.otherCoaching||'',selectedSeriesIds:(old.testSeries||[]).map(x=>x.id),
+  manualCounts:{},done:{},resources:Array.isArray(old.resources)?old.resources.slice():[],
+  weakSubjects:Array.isArray(old.weakSubjects)?old.weakSubjects.slice():['Physics'],
+  dailyHours:Number(old.dailyHours||state.goalHours||7.5),otherResource:old.otherResource||'',
+  testSeriesExtra:Array.isArray(old.testSeriesExtra)?old.testSeriesExtra.slice():[]
+ };
+ (old.testSeries||[]).forEach(s=>(s.groups||[]).forEach(g=>(g.tests||[]).forEach(t=>{if(t.status==='done')draft.done[s.id+'|'+g.id+'|'+t.id]=true})));
+ return draft;
+}
+function jeeEnsureOnboardingDialog(){
+ if(jeeOnboardingDialog)return jeeOnboardingDialog;
+ const d=document.createElement('dialog');d.id='jeeOnboardingDialog';d.className='jee-onboarding-dialog';
+ d.innerHTML='<div class="jee-onboard-shell"><header class="jee-onboard-top"><div><span class="jee-onboard-brand">JEE TRACKER <i>PERSONAL SETUP</i></span><div class="jee-onboard-progress" id="jeeOnboardProgress"></div></div><button type="button" class="jee-onboard-close" data-jo-action="close" aria-label="Close setup">×</button></header><main class="jee-onboard-main" id="jeeOnboardMain"></main><footer class="jee-onboard-footer"><button type="button" class="jee-onboard-skip" data-jo-action="skip">SKIP FOR NOW</button><div><button type="button" class="jee-onboard-back" data-jo-action="back">BACK</button><button type="button" class="jee-onboard-next" data-jo-action="next">CONTINUE ↗</button></div></footer></div>';
+ document.body.appendChild(d);jeeOnboardingDialog=d;
+ d.addEventListener('click',jeeOnboardingClick);
+ d.addEventListener('change',jeeOnboardingChange);
+ d.addEventListener('input',jeeOnboardingInput);
+ d.addEventListener('close',()=>{if(jeeOnboardingEdit){jeeOnboardingEdit=false}});
+ return d;
+}
+function jeeChecked(values,value){return Array.isArray(values)&&values.includes(value)}
+function jeeChoiceCard(group,value,title,desc,checked){
+ return '<label class="jee-choice '+(checked?'selected':'')+'"><input type="checkbox" data-jo-group="'+group+'" value="'+escapeHtml(value)+'" '+(checked?'checked':'')+'><span class="jee-choice-mark"></span><span><strong>'+escapeHtml(title)+'</strong><small>'+escapeHtml(desc||'')+'</small></span></label>';
+}
+function jeeSingleChoice(group,value,title,desc,checked){
+ return '<label class="jee-choice jee-single-choice '+(checked?'selected':'')+'"><input type="radio" name="'+group+'" data-jo-single="'+group+'" value="'+escapeHtml(value)+'" '+(checked?'checked':'')+'><span class="jee-choice-mark"></span><span><strong>'+escapeHtml(title)+'</strong><small>'+escapeHtml(desc||'')+'</small></span></label>';
+}
+function jeeOnboardingRender(){
+ const d=jeeEnsureOnboardingDialog(),draft=jeeOnboardingDraft,main=d.querySelector('#jeeOnboardMain'),progress=d.querySelector('#jeeOnboardProgress');
+ if(!draft||!main)return;
+ const labels=['Exam goals','Your prep setup','Test series','Test progress','Study resources'];
+ progress.innerHTML=labels.map((x,i)=>'<span class="'+(i===jeeOnboardingStep?'active':i<jeeOnboardingStep?'done':'')+'"><i>'+(i+1)+'</i><b>'+x+'</b></span>').join('');
+ let out='';
+ if(jeeOnboardingStep===0){
+  out+='<span class="jee-onboard-kicker">STEP 01 · YOUR TARGET</span><h2>What are you preparing for?</h2><p class="jee-onboard-lead">Choose every exam you want JEE Tracker to help you plan for. You can change this later.</p><div class="jee-choice-grid jee-exam-grid">'+JEE_EXAMS.map(x=>jeeChoiceCard('exams',x.id,x.name,x.desc,jeeChecked(draft.exams,x.id))).join('')+'</div>';
+  out+='<div class="jee-onboard-fields"><label>Target exam year<select id="jeeOnboardYear" class="jee-onboard-select"><option value="2027" '+(draft.examYear==='2027'?'selected':'')+'>2027</option><option value="2028" '+(draft.examYear==='2028'?'selected':'')+'>2028</option><option value="2029" '+(draft.examYear==='2029'?'selected':'')+'>2029</option><option value="2030" '+(draft.examYear==='2030'?'selected':'')+'>2030</option></select></label><label>Current stage<select id="jeeOnboardStage" class="jee-onboard-select"><option value="class11" '+(draft.classStage==='class11'?'selected':'')+'>Class 11</option><option value="class12" '+(draft.classStage==='class12'?'selected':'')+'>Class 12</option><option value="dropper" '+(draft.classStage==='dropper'?'selected':'')+'>Dropper / repeater</option><option value="passed" '+(draft.classStage==='passed'?'selected':'')+'>School completed</option><option value="other" '+(draft.classStage==='other'?'selected':'')+'>Other</option></select></label></div>';
+ }else if(jeeOnboardingStep===1){
+  out+='<span class="jee-onboard-kicker">STEP 02 · HOW YOU PREPARE</span><h2>What does your preparation look like?</h2><p class="jee-onboard-lead">Coaching, online classes and self-study can be mixed. We keep this separate from the test series you use.</p><div class="jee-choice-grid jee-mode-grid">'+[
+   ['self','Self-study','No regular coaching'],
+   ['offline','Offline coaching','Classroom programme'],
+   ['online','Online coaching','Live or recorded classes'],
+   ['school','School + coaching','School and external classes'],
+   ['mixed','Multiple sources','More than one institute or platform'],
+   ['other','Other setup','Something different']
+  ].map(x=>jeeSingleChoice('prepMode',x[0],x[1],x[2],draft.prepMode===x[0])).join('')+'</div>';
+  out+='<h3 class="jee-onboard-subhead">Coaching / learning providers</h3><p class="jee-onboard-hint">Select all that apply. This does not decide which test series appears in your roadmap.</p><div class="jee-choice-grid jee-provider-grid">'+JEE_COACHING_PROVIDERS.map(x=>jeeChoiceCard('coachingProviders',x,x,x==='Other'?'Add your own provider':'',jeeChecked(draft.coachingProviders,x))).join('')+'</div><input class="jee-onboard-input" id="jeeOtherCoaching" placeholder="Other institute / platform (optional)" value="'+escapeHtml(draft.otherCoaching)+'">';
+ }else if(jeeOnboardingStep===2){
+  out+='<span class="jee-onboard-kicker">STEP 03 · TEST SERIES</span><h2>Which test series do you actually have?</h2><p class="jee-onboard-lead">Choose one or more. The roadmap uses the series you select—not a fixed MathonGo-only plan.</p><div class="jee-series-catalog">';
+  out+=jeeSeriesCatalog().map(s=>'<label class="jee-series-option '+(jeeChecked(draft.selectedSeriesIds,s.id)?'selected':'')+'"><input type="checkbox" data-jo-series value="'+s.id+'" '+(jeeChecked(draft.selectedSeriesIds,s.id)?'checked':'')+'><span class="jee-choice-mark"></span><span class="jee-series-copy"><strong>'+escapeHtml(s.provider)+' · '+escapeHtml(s.title)+'</strong><small>'+escapeHtml(s.description)+'</small></span><em>'+(s.groups.length?s.groups.reduce((n,g)=>n+g.count,0)+' TESTS':'CUSTOM SCHEDULE')+'</em></label>').join('');
+  out+='</div><div class="jee-onboard-note"><strong>More than one series?</strong> Select all the providers you own. You can track coaching tests and independent test series side by side.</div>';
+  out+='<div class="jee-custom-series"><div><strong>Other test series / custom schedule</strong><small>For an institute, local coaching batch or a test pack not listed above.</small></div><div class="jee-custom-series-fields"><input class="jee-onboard-input" id="jeeCustomSeriesName" placeholder="Series name, e.g. my coaching major tests"><input class="jee-onboard-input" id="jeeCustomSeriesCount" type="number" min="1" max="200" value="20" aria-label="Number of tests"><button type="button" class="jee-onboard-back" data-jo-action="add-custom">ADD</button></div><div class="jee-custom-series-chips">'+(draft.testSeriesExtra||[]).map(x=>'<span>'+escapeHtml(x.title)+' · '+x.count+' <button type="button" data-jo-remove-custom="'+escapeHtml(x.id)+'" aria-label="Remove '+escapeHtml(x.title)+'">×</button></span>').join('')+'</div></div>';
+ }else if(jeeOnboardingStep===3){
+  out+='<span class="jee-onboard-kicker">STEP 04 · YOUR STARTING POINT</span><h2>Which tests have you already completed?</h2><p class="jee-onboard-lead">Tick the tests you have already attempted. Everything left unticked becomes an unfinished item in your personalised Roadmap.</p>';
+  const defs=jeeSeriesCatalog().filter(x=>jeeChecked(draft.selectedSeriesIds,x.id));
+  if(!defs.length&&!(draft.testSeriesExtra||[]).length)out+='<div class="jee-onboard-empty">No test series selected. You can add one later from MY SETUP.</div>';
+  defs.forEach(def=>{
+   const manualCount=Number(draft.manualCounts?.[def.id])||0;
+   out+='<section class="jee-onboard-series-block"><div class="jee-onboard-series-title"><div><span>'+escapeHtml(def.provider)+'</span><strong>'+escapeHtml(def.title)+'</strong><small>'+escapeHtml(def.description)+'</small></div><em>'+escapeHtml(def.note)+'</em></div>';
+   if(!def.groups.length){
+    out+='<div class="jee-manual-test-row"><label>How many tests are in your schedule?<input class="jee-onboard-input" type="number" min="1" max="200" data-jo-manual-count="'+def.id+'" value="'+(manualCount||20)+'"></label><small>We create editable numbered slots. Rename them or set dates later from the Roadmap.</small></div>';
+   }else{
+    def.groups.forEach(g=>{
+     const groupDone=Array.from({length:g.count},(_,i)=>draft.done[def.id+'|'+g.id+'|'+g.id+'-'+String(i+1).padStart(2,'0')]).filter(Boolean).length;
+     out+='<details class="jee-onboard-test-group" open><summary><strong>'+escapeHtml(g.label)+'</strong><span>'+groupDone+' / '+g.count+' done</span></summary><div class="jee-onboard-test-actions"><button type="button" data-jo-action="mark-group-done" data-series="'+def.id+'" data-group="'+g.id+'">MARK ALL DONE</button><button type="button" data-jo-action="clear-group" data-series="'+def.id+'" data-group="'+g.id+'">CLEAR</button></div><div class="jee-onboard-test-grid">';
+     for(let i=1;i<=g.count;i++){const id=g.id+'-'+String(i).padStart(2,'0'),key=def.id+'|'+g.id+'|'+id,checked=!!draft.done[key];out+='<label class="jee-test-check '+(checked?'is-done':'')+'"><input type="checkbox" data-jo-test="'+key+'" '+(checked?'checked':'')+'><span>'+g.kind+' '+String(i).padStart(2,'0')+'</span></label>'}
+     out+='</div></details>';
+    });
+   }
+   out+='</section>';
+  });
+  (draft.testSeriesExtra||[]).forEach(def=>{
+   const group=def.groups[0],count=Number(group.count)||def.count||1;
+   out+='<section class="jee-onboard-series-block"><div class="jee-onboard-series-title"><div><span>CUSTOM SERIES</span><strong>'+escapeHtml(def.title)+'</strong><small>'+count+' tests</small></div></div><details class="jee-onboard-test-group" open><summary><strong>'+escapeHtml(group.label)+'</strong><span>'+Array.from({length:count},(_,i)=>draft.done[def.id+'|tests|tests-'+String(i+1).padStart(2,'0')]).filter(Boolean).length+' / '+count+' done</span></summary><div class="jee-onboard-test-grid">';
+   for(let i=1;i<=count;i++){const id='tests-'+String(i).padStart(2,'0'),key=def.id+'|tests|'+id,checked=!!draft.done[key];out+='<label class="jee-test-check '+(checked?'is-done':'')+'"><input type="checkbox" data-jo-test="'+key+'" '+(checked?'checked':'')+'><span>TEST '+String(i).padStart(2,'0')+'</span></label>'}
+   out+='</div></details></section>';
+  });
+  if(defs.some(x=>!x.groups.length))out+='<div class="jee-onboard-note">For schedule-based series, the number of tests is a starting point. Enter the count from your own batch schedule; you can add or rename tests later.</div>';
+ }else{
+  out+='<span class="jee-onboard-kicker">STEP 05 · RESOURCES & PRIORITIES</span><h2>What do you study from?</h2><p class="jee-onboard-lead">Select the books, modules and lecture platforms you use. We will use this to personalise your Library and study suggestions.</p>';
+  out+='<h3 class="jee-onboard-subhead">Books, modules & notes</h3><div class="jee-choice-grid jee-resource-grid">'+JEE_BOOK_RESOURCES.map(x=>jeeChoiceCard('resources',x,x,'',jeeChecked(draft.resources,x))).join('')+'</div>';
+  out+='<h3 class="jee-onboard-subhead">Lectures & online learning</h3><div class="jee-choice-grid jee-resource-grid">'+JEE_LECTURE_RESOURCES.map(x=>jeeChoiceCard('resources',x,x,'',jeeChecked(draft.resources,x))).join('')+'</div>';
+  out+='<input class="jee-onboard-input" id="jeeOtherResource" placeholder="Add another book, module or lecture source" value="'+escapeHtml(draft.otherResource)+'">';
+  out+='<h3 class="jee-onboard-subhead">Subjects you want the planner to prioritise</h3><div class="jee-choice-grid jee-mode-grid">'+['Physics','Chemistry','Maths'].map(x=>jeeChoiceCard('weakSubjects',x,x,'Give this subject more attention',jeeChecked(draft.weakSubjects,x))).join('')+'</div>';
+  out+='<div class="jee-onboard-fields"><label>Target focused study hours per day<input class="jee-onboard-input" id="jeeDailyHours" type="number" min="1" max="16" step="0.5" value="'+escapeHtml(draft.dailyHours)+'"></label><label>How should we start?<select class="jee-onboard-select" id="jeeOnboardStart"><option value="now">Build my roadmap now</option><option value="light">Start with a lighter plan</option></select></label></div>';
+ }
+ main.innerHTML=out;
+ d.querySelector('[data-jo-action="back"]').hidden=jeeOnboardingStep===0;
+ d.querySelector('[data-jo-action="skip"]').hidden=jeeOnboardingEdit;
+ d.querySelector('[data-jo-action="next"]').textContent=jeeOnboardingStep===4?(jeeOnboardingEdit?'SAVE MY SETUP':'BUILD MY JEE TRACKER'):'CONTINUE ↗';
+}
+function jeeOnboardingOpen(edit){
+ jeeOnboardingEdit=!!edit;jeeOnboardingStep=0;jeeOnboardingDraft=jeeBuildDefaultDraft();
+ if(!jeeOnboardingEdit){
+  jeeOnboardingDraft.exams=['jee-main-p1','jee-advanced'];jeeOnboardingDraft.selectedSeriesIds=[];jeeOnboardingDraft.done={};
+ }
+ const d=jeeEnsureOnboardingDialog();jeeOnboardingRender();
+ if(!d.open)d.showModal();
+}
+function jeeOnboardingClose(){if(jeeOnboardingDialog?.open)jeeOnboardingDialog.close()}
+function jeeOnboardingSave(){
+ const draft=jeeOnboardingDraft||{},old=jeeGetProfile(),catalog=jeeSeriesCatalog(),oldSeries=[...(old.testSeries||[]),...(old.testSeriesArchive||[])],manualCounts=draft.manualCounts||{};
+ const nextSeries=draft.selectedSeriesIds.map(id=>{
+  const def=catalog.find(x=>x.id===id);if(!def)return null;
+  const prior=oldSeries.find(x=>x.id===id);
+  const series=jeeMakeSeries(def,prior,manualCounts[id]);
+  series.groups.forEach(g=>g.tests.forEach(t=>{const key=id+'|'+g.id+'|'+t.id;if(draft.done[key])t.status='done'}));
+  return series;
+ }).filter(Boolean);
+ (draft.testSeriesExtra||[]).forEach(def=>{
+  const prior=oldSeries.find(x=>x.id===def.id),series=jeeMakeSeries(def,prior,def.count||def.groups?.[0]?.count||1);
+  series.groups.forEach(g=>g.tests.forEach(t=>{const key=def.id+'|'+g.id+'|'+t.id;if(draft.done[key])t.status='done'}));
+  nextSeries.push(series);
+ });
+ const keep=new Set(nextSeries.map(x=>x.id));
+ const archive=[...oldSeries.filter(x=>!keep.has(x.id)),...(old.testSeriesArchive||[])].filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
+ const stage=draft.classStage||'class12',hours=Math.max(1,Math.min(16,Number(draft.dailyHours)||7.5));
+ state.preferences[JEE_PROFILE_KEY]={
+  version:1,examYear:String(draft.examYear||'2027'),exams:Array.isArray(draft.exams)?draft.exams:[],
+  classStage:stage,prepMode:draft.prepMode||'self',coachingProviders:Array.isArray(draft.coachingProviders)?draft.coachingProviders:[],
+  otherCoaching:String(draft.otherCoaching||''),testSeries:nextSeries,testSeriesArchive:archive,
+  resources:Array.isArray(draft.resources)?draft.resources:[],otherResource:String(draft.otherResource||''),
+  weakSubjects:Array.isArray(draft.weakSubjects)?draft.weakSubjects:[],dailyHours:hours,updatedAt:new Date().toISOString()
+ };
+ state.preferences.jeeOnboardingComplete=true;state.goalHours=hours;state.preferences.dailyGoalHours=hours;
+ save();jeeOnboardingClose();maybeShowGoogleGuide();
+ if(document.getElementById('page-merged')?.classList.contains('active'))renderProMode(proView,true);
+ toast('Your JEE profile is saved. Your personalised roadmap is ready.');
+}
+function jeeOnboardingClick(event){
+ const actionButton=event.target.closest('[data-jo-action]');
+ if(actionButton){
+  const action=actionButton.dataset.joAction;
+  if(action==='close'){if(jeeOnboardingEdit){jeeOnboardingClose();return}jeeOnboardingSkip();return}
+  if(action==='skip'){jeeOnboardingSkip();return}
+  if(action==='back'){jeeOnboardingStep=Math.max(0,jeeOnboardingStep-1);jeeOnboardingRender();return}
+  if(action==='next'){
+   if(jeeOnboardingStep===0&&!(jeeOnboardingDraft.exams||[]).length){toast('Choose at least one exam target.');return}
+   if(jeeOnboardingStep===2&&!jeeOnboardingDraft.selectedSeriesIds.length&&!(jeeOnboardingDraft.testSeriesExtra||[]).length){jeeOnboardingStep=4;jeeOnboardingRender();return}
+   if(jeeOnboardingStep<4){jeeOnboardingStep++;jeeOnboardingRender()}else jeeOnboardingSave();
+   return;
+  }
+  if(action==='add-custom'){
+   const name=(jeeOnboardingDialog.querySelector('#jeeCustomSeriesName')?.value||'').trim(),count=Math.max(1,Math.min(200,Number(jeeOnboardingDialog.querySelector('#jeeCustomSeriesCount')?.value)||20));
+   if(!name){toast('Enter the name of your test series.');return}
+   const id='custom-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)+'-'+Date.now().toString(36);
+   jeeOnboardingDraft.testSeriesExtra.push({id,provider:'Custom',providerKey:'custom',title:name,description:count+' editable test slots',note:'Created from your own test-series schedule.',groups:[{id:'tests',kind:'TEST',label:'Tests',count}]});
+   jeeOnboardingStep=2;jeeOnboardingRender();return;
+  }
+  if(action==='mark-group-done'||action==='clear-group'){
+   const def=jeeSeriesCatalog().find(x=>x.id===actionButton.dataset.series),group=def?.groups.find(x=>x.id===actionButton.dataset.group);
+   if(group)for(let i=1;i<=group.count;i++){const id=group.id+'-'+String(i).padStart(2,'0'),key=def.id+'|'+group.id+'|'+id;if(action==='mark-group-done')jeeOnboardingDraft.done[key]=true;else delete jeeOnboardingDraft.done[key]}
+   jeeOnboardingRender();return;
+  }
+ }
+ const removeCustom=event.target.closest('[data-jo-remove-custom]');
+ if(removeCustom){jeeOnboardingDraft.testSeriesExtra=jeeOnboardingDraft.testSeriesExtra.filter(x=>x.id!==removeCustom.dataset.joRemoveCustom);jeeOnboardingRender();return}
+}
+function jeeOnboardingChange(event){
+ const t=event.target,d=jeeOnboardingDraft;if(!t||!d)return;
+ if(t.dataset.joGroup){
+  const key=t.dataset.joGroup,value=t.value,list=Array.isArray(d[key])?d[key]:[];
+  d[key]=t.checked?[...new Set([...list,value])]:list.filter(x=>x!==value);
+  if(key==='exams'||key==='coachingProviders'||key==='resources'||key==='weakSubjects')t.closest('.jee-choice')?.classList.toggle('selected',t.checked);
+ }
+ if(t.dataset.joSingle){d[t.dataset.joSingle]=t.value;jeeOnboardingRender();return}
+ if(t.dataset.joSeries){
+  const id=t.value,selected=d.selectedSeriesIds;
+  if(t.checked){
+   if(!selected.includes(id))selected.push(id);
+   const def=jeeSeriesCatalog().find(x=>x.id===id),defaults=jeeProfileProviderDefaults();
+   if(def?.providerKey==='mathongo'&&!selected.some(x=>x.startsWith('mathongo-')))selected.splice(0,selected.length,id);
+   if(def?.providerKey==='allen'&&!selected.some(x=>x.startsWith('allen-')))selected.push(id);
+   if(def?.providerKey==='competishun'&&!selected.some(x=>x.startsWith('competishun-')))selected.push(id);
+  }else d.selectedSeriesIds=d.selectedSeriesIds.filter(x=>x!==id);
+  jeeOnboardingRender();return;
+ }
+ if(t.dataset.joTest!==undefined){d.done[t.dataset.joTest]=t.checked;return}
+ if(t.id==='jeeOnboardYear')d.examYear=t.value;
+ if(t.id==='jeeOnboardStage')d.classStage=t.value;
+}
+function jeeOnboardingInput(event){
+ const t=event.target,d=jeeOnboardingDraft;if(!t||!d)return;
+ if(t.id==='jeeOtherCoaching')d.otherCoaching=t.value;
+ if(t.id==='jeeOtherResource')d.otherResource=t.value;
+ if(t.id==='jeeDailyHours')d.dailyHours=Math.max(1,Math.min(16,Number(t.value)||7.5));
+ if(t.dataset.joManualCount){d.manualCounts=d.manualCounts||{};d.manualCounts[t.dataset.joManualCount]=Math.max(1,Math.min(200,Number(t.value)||20))}
+}
+function jeeOnboardingSkip(){
+ state.preferences.jeeOnboardingComplete=true;
+ state.preferences[JEE_PROFILE_KEY]=state.preferences[JEE_PROFILE_KEY]||{version:1,examYear:'2027',exams:[],testSeries:[],resources:[],weakSubjects:[]};
+ save();jeeOnboardingClose();maybeShowGoogleGuide();
+}
+function maybeLaunchJeeOnboarding(){
+ if(!jeeShouldPromptOnboarding())return;
+ if(cloudUser&&(!cloudReady||cloudNeedsChoice||cloudConflict))return;
+ if(document.getElementById('jeeOnboardingDialog')?.open)return;
+ jeeOnboardingOpen(false);
+}
+function jeeRenderTestSeriesRoadmap(series){
+ const totals=jeeTestSeriesTotals(series);
+ let out='<section class="jee-roadmap-test-series"><div class="jee-roadmap-test-head"><div><span class="pro-section-kicker">YOUR PERSONAL TEST PLAN</span><h2>Test series roadmap</h2><p>'+totals.done+' of '+totals.total+' tests completed · Unfinished tests stay here until you tick them off.</p></div><span class="pro-tag">'+(totals.total?Math.round(totals.done/totals.total*100):0)+'% COMPLETE</span></div>';
+ series.forEach(s=>{
+  const st=jeeTestSeriesTotals([s]);
+  out+='<article class="jee-roadmap-series-card"><header><div><span>'+escapeHtml(s.provider)+'</span><strong>'+escapeHtml(s.title)+'</strong><small>'+escapeHtml(s.description||'')+'</small></div><b>'+st.done+' / '+st.total+'</b></header>';
+  (s.groups||[]).forEach(g=>{
+   const done=(g.tests||[]).filter(t=>t.status==='done').length,pct=g.tests?.length?Math.round(done/g.tests.length*100):0;
+   out+='<details class="jee-roadmap-series-group" open><summary><strong>'+escapeHtml(g.label)+'</strong><span>'+done+' / '+g.tests.length+' done</span><i><b style="width:'+pct+'%"></b></i></summary><div class="jee-roadmap-test-list">';
+   (g.tests||[]).forEach(t=>{
+    out+='<label class="jee-roadmap-test '+(t.status==='done'?'is-done':'')+'"><input type="checkbox" data-jee-test-toggle="'+escapeHtml(s.id)+'|'+escapeHtml(g.id)+'|'+escapeHtml(t.id)+'" '+(t.status==='done'?'checked':'')+'><span class="jee-test-tick"></span><span class="jee-test-title">'+escapeHtml(t.title)+'</span><small>'+(t.status==='done'?'DONE':'TO DO')+'</small></label>';
+   });
+   out+='</div></details>';
+  });
+  out+='<p class="jee-roadmap-series-note">'+escapeHtml(s.note||'')+'</p></article>';
+ });
+ out+='</section>';return out;
+}
+function jeeOnboardingEditOpen(){jeeOnboardingOpen(true)}
+document.addEventListener('click',event=>{
+ const edit=event.target.closest?.('[data-open-jee-profile],#jeeProfileShortcut');
+ if(edit){event.preventDefault();jeeOnboardingEditOpen();return}
+});
+function jeeInjectProfileShortcut(){
+ const tools=document.querySelector('.header-tools');
+ if(!tools||document.getElementById('jeeProfileShortcut'))return;
+ const b=document.createElement('button');b.type='button';b.id='jeeProfileShortcut';b.className='jee-profile-shortcut';b.textContent='MY SETUP';b.title='Edit your JEE goals, coaching, test series and resources';
+ const settings=tools.querySelector('[data-nav="settings"]');if(settings)tools.insertBefore(b,settings);else tools.appendChild(b);
+}
+jeeInjectProfileShortcut();
+setTimeout(jeeInjectProfileShortcut,400);
+if(jeeShouldPromptOnboarding())setTimeout(maybeLaunchJeeOnboarding,1600);
+
 })();
 </script>
 
@@ -11647,6 +11957,153 @@ body{
   #mergedClassicPages *,
   #mergedClassicPages *:before,
   #mergedClassicPages *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+</style>
+
+
+<style id="jee-personalized-onboarding-styles">
+.jee-profile-shortcut{min-height:34px;padding:0 11px;border:1px solid rgba(240,173,67,.24);border-radius:9px;background:rgba(240,173,67,.055);color:#e5bd7d;font:800 9px ui-monospace,monospace;letter-spacing:.7px;white-space:nowrap}
+.jee-profile-shortcut:hover{border-color:rgba(240,173,67,.5);background:rgba(240,173,67,.11)}
+.jee-onboarding-dialog{width:min(970px,calc(100vw - 24px));max-width:none;max-height:94vh;padding:0;border:1px solid rgba(240,173,67,.23);border-radius:22px;background:#0d1013;color:#edf0f2;box-shadow:0 35px 120px rgba(0,0,0,.72);overflow:hidden}
+.jee-onboarding-dialog::backdrop{background:rgba(2,3,5,.82);backdrop-filter:blur(9px)}
+.jee-onboard-shell{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:94vh}
+.jee-onboard-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 26px;border-bottom:1px solid rgba(255,255,255,.07);background:linear-gradient(100deg,rgba(240,173,67,.06),transparent 65%)}
+.jee-onboard-brand{display:block;color:#f0bd6c;font:900 10px ui-monospace,monospace;letter-spacing:1.5px}
+.jee-onboard-brand i{margin-left:8px;color:#818a93;font-style:normal;font-weight:700}
+.jee-onboard-progress{display:flex;gap:8px;margin-top:14px}
+.jee-onboard-progress>span{display:flex;align-items:center;gap:6px;color:#737d87;font-size:10px}
+.jee-onboard-progress>span i{display:grid;place-items:center;width:21px;height:21px;border:1px solid rgba(255,255,255,.14);border-radius:50%;font:9px ui-monospace,monospace;font-style:normal}
+.jee-onboard-progress>span b{font-weight:650}
+.jee-onboard-progress>span.active{color:#f0c783}
+.jee-onboard-progress>span.active i,.jee-onboard-progress>span.done i{border-color:rgba(240,173,67,.55);background:rgba(240,173,67,.12);color:#f1c57e}
+.jee-onboard-close{width:34px;height:34px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(255,255,255,.03);color:#a8b0b7;font-size:21px}
+.jee-onboard-main{padding:clamp(22px,4vw,38px);overflow:auto;overscroll-behavior:contain}
+.jee-onboard-kicker{color:#d3a45b;font:900 9px ui-monospace,monospace;letter-spacing:1.35px}
+.jee-onboard-main h2{margin:9px 0 7px;color:#f4f3ef;font-size:clamp(27px,4vw,37px);line-height:1.08;letter-spacing:-1.3px}
+.jee-onboard-lead{max-width:700px;margin:0 0 22px;color:#9ca5ae;font-size:13px;line-height:1.7}
+.jee-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.jee-exam-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.jee-choice{display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:66px;padding:12px;border:1px solid rgba(221,230,240,.095);border-radius:12px;background:rgba(255,255,255,.018);cursor:pointer;transition:border-color .16s,background .16s,transform .16s}
+.jee-choice:hover{border-color:rgba(240,173,67,.3);transform:translateY(-1px)}
+.jee-choice.selected{border-color:rgba(240,173,67,.44);background:rgba(240,173,67,.065)}
+.jee-choice input,.jee-series-option input,.jee-test-check input{position:absolute;opacity:0;pointer-events:none}
+.jee-choice-mark{width:17px;height:17px;flex:0 0 17px;margin-top:2px;border:1px solid #69747f;border-radius:5px;background:#0b0e11}
+.jee-choice.selected .jee-choice-mark{border-color:#eeb45d;background:#eeb45d;box-shadow:inset 0 0 0 4px #17140e}
+.jee-single-choice .jee-choice-mark{border-radius:50%}
+.jee-choice>span:last-child{display:grid;gap:3px;min-width:0}
+.jee-choice strong{color:#e5e9ed;font-size:12px;font-weight:750}
+.jee-choice small{color:#8f99a3;font-size:10px;line-height:1.4}
+.jee-onboard-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.jee-onboard-fields>label,.jee-manual-test-row label{display:grid;gap:7px;color:#b5bdc5;font-size:11px;font-weight:750}
+.jee-onboard-select,.jee-onboard-input{width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(221,230,240,.12);border-radius:9px;background:#101419;color:#edf0f2;font:12px Inter,system-ui,sans-serif}
+.jee-onboard-select:focus,.jee-onboard-input:focus{outline:0;border-color:rgba(240,173,67,.58);box-shadow:0 0 0 3px rgba(240,173,67,.08)}
+.jee-onboard-subhead{margin:22px 0 8px;color:#e4e8ed;font-size:14px}
+.jee-onboard-hint{margin:0 0 11px;color:#87919b;font-size:11px}
+.jee-provider-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.jee-provider-grid .jee-choice{min-height:54px}
+.jee-series-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.jee-series-option{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:13px;border:1px solid rgba(221,230,240,.10);border-radius:12px;background:rgba(255,255,255,.018);cursor:pointer}
+.jee-series-option.selected{border-color:rgba(240,173,67,.46);background:rgba(240,173,67,.06)}
+.jee-series-option.selected .jee-choice-mark{border-color:#eeb45d;background:#eeb45d;box-shadow:inset 0 0 0 4px #17140e}
+.jee-series-copy{display:grid;gap:4px;flex:1;min-width:0}
+.jee-series-copy strong{font-size:11px;color:#e8ebef}
+.jee-series-copy small{font-size:10px;line-height:1.45;color:#8d98a3}
+.jee-series-option>em{flex:none;color:#d5b37d;font:8px ui-monospace,monospace;font-style:normal;text-align:right}
+.jee-onboard-note{margin-top:14px;padding:12px 14px;border:1px solid rgba(240,173,67,.13);border-radius:11px;background:rgba(240,173,67,.035);color:#9fa7af;font-size:11px;line-height:1.6}
+.jee-onboard-note strong{display:block;margin-bottom:3px;color:#e7c488}
+.jee-custom-series{display:grid;gap:10px;margin-top:18px;padding:15px;border:1px dashed rgba(221,230,240,.16);border-radius:13px}
+.jee-custom-series>div:first-child{display:grid;gap:3px}.jee-custom-series>div:first-child strong{font-size:12px}.jee-custom-series>div:first-child small{color:#87919b;font-size:10px}
+.jee-custom-series-fields{display:grid;grid-template-columns:minmax(0,1fr) 100px auto;gap:8px}
+.jee-custom-series-fields .jee-onboard-input{min-width:0}
+.jee-custom-series-chips{display:flex;flex-wrap:wrap;gap:7px}
+.jee-custom-series-chips>span{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid rgba(240,173,67,.22);border-radius:999px;color:#d9be90;font-size:10px}
+.jee-custom-series-chips button{border:0;background:transparent;color:#d9be90;font-size:15px}
+.jee-onboard-series-block{margin:12px 0;padding:14px;border:1px solid rgba(221,230,240,.10);border-radius:13px;background:rgba(255,255,255,.016)}
+.jee-onboard-series-title{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:12px}
+.jee-onboard-series-title>div{display:grid;gap:4px}
+.jee-onboard-series-title span{color:#d0a258;font:800 8px ui-monospace,monospace;letter-spacing:1px}
+.jee-onboard-series-title strong{font-size:13px;color:#edf0f2}
+.jee-onboard-series-title small,.jee-onboard-series-title em{color:#8f99a3;font-size:10px;line-height:1.5}
+.jee-onboard-series-title em{max-width:290px;font-style:normal;text-align:right}
+.jee-onboard-test-group{margin-top:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:10px}
+.jee-onboard-test-group summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.jee-onboard-test-group summary::-webkit-details-marker{display:none}
+.jee-onboard-test-group summary strong{font-size:11px;color:#e2e6ea}
+.jee-onboard-test-group summary span{color:#d8b77d;font:9px ui-monospace,monospace}
+.jee-onboard-test-actions{display:flex;gap:8px;margin:8px 0}
+.jee-onboard-test-actions button{border:1px solid rgba(221,230,240,.11);border-radius:7px;background:rgba(255,255,255,.02);color:#9ea7b0;padding:5px 8px;font:8px ui-monospace,monospace}
+.jee-onboard-test-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-height:215px;overflow:auto;padding:3px}
+.jee-test-check{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 8px;border:1px solid rgba(221,230,240,.075);border-radius:7px;background:rgba(255,255,255,.015);cursor:pointer}
+.jee-test-check>span{color:#cbd2d9;font:9px ui-monospace,monospace}
+.jee-test-check.is-done{border-color:rgba(140,191,151,.28);background:rgba(130,185,145,.055)}
+.jee-test-check.is-done>span{color:#9ac7a5;text-decoration:line-through}
+.jee-test-check:before{content:"";width:12px;height:12px;flex:0 0 12px;border:1px solid #67717d;border-radius:4px}
+.jee-test-check.is-done:before{border-color:#8fbe9a;background:#8fbe9a;box-shadow:inset 0 0 0 3px #111815}
+.jee-manual-test-row{display:grid;grid-template-columns:minmax(180px,250px) 1fr;gap:15px;align-items:end}
+.jee-manual-test-row>small{color:#87919b;font-size:10px;line-height:1.5}
+.jee-onboard-empty{padding:24px;border:1px dashed rgba(221,230,240,.13);border-radius:12px;text-align:center;color:#9aa3ac;font-size:12px}
+.jee-onboard-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 24px;border-top:1px solid rgba(255,255,255,.07);background:#0b0e11}
+.jee-onboard-footer>div{display:flex;gap:8px}
+.jee-onboard-skip,.jee-onboard-back,.jee-onboard-next{min-height:40px;padding:9px 15px;border:1px solid rgba(221,230,240,.12);border-radius:9px;background:rgba(255,255,255,.025);color:#aeb7c0;font:800 9px ui-monospace,monospace;letter-spacing:.7px}
+.jee-onboard-next{border-color:#e9ab4e;background:linear-gradient(130deg,#f3bf6a,#e7a33f);color:#21170b}
+.jee-roadmap-test-series{margin-top:24px;padding-top:21px;border-top:1px solid rgba(255,255,255,.07)}
+.jee-roadmap-test-head{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:14px}
+.jee-roadmap-test-head h2{margin:4px 0;color:#f0f1f2;font-size:25px;letter-spacing:-.7px}
+.jee-roadmap-test-head p{margin:4px 0 0;color:#969da6;font-size:11px}
+.jee-roadmap-series-card{margin-bottom:12px;padding:16px;border:1px solid rgba(224,231,240,.09);border-radius:15px;background:linear-gradient(145deg,rgba(255,255,255,.02),transparent 70%),#12161a}
+.jee-roadmap-series-card>header{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:12px}
+.jee-roadmap-series-card>header>div{display:grid;gap:4px}
+.jee-roadmap-series-card>header span{color:#d1a45c;font:800 8px ui-monospace,monospace;letter-spacing:1px}
+.jee-roadmap-series-card>header strong{color:#edf0f2;font-size:15px}
+.jee-roadmap-series-card>header small{color:#929ca6;font-size:10px}
+.jee-roadmap-series-card>header>b{color:#d9b980;font:11px ui-monospace,monospace}
+.jee-roadmap-series-group{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06)}
+.jee-roadmap-series-group summary{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(90px,140px);align-items:center;gap:10px;cursor:pointer;list-style:none}
+.jee-roadmap-series-group summary::-webkit-details-marker{display:none}
+.jee-roadmap-series-group summary strong{color:#e0e5e9;font-size:11px}
+.jee-roadmap-series-group summary span{color:#acb4bc;font:9px ui-monospace,monospace}
+.jee-roadmap-series-group summary>i{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.jee-roadmap-series-group summary>i>b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#d99732,#f4c36c)}
+.jee-roadmap-test-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;padding-top:10px}
+.jee-roadmap-test{display:grid;grid-template-columns:17px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:35px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.014);cursor:pointer}
+.jee-roadmap-test input{position:absolute;opacity:0;pointer-events:none}
+.jee-test-tick{width:16px;height:16px;border:1px solid #68727d;border-radius:5px;background:#0b0f12}
+.jee-roadmap-test input:checked+.jee-test-tick{border-color:#e9ae55;background:#e9ae55}
+.jee-roadmap-test input:checked+.jee-test-tick:after{content:"✓";display:block;text-align:center;color:#17130c;font-size:11px;font-weight:900}
+.jee-test-title{color:#d3d9de;font-size:10px}
+.jee-roadmap-test small{color:#a58b61;font:8px ui-monospace,monospace}
+.jee-roadmap-test.is-done .jee-test-title{text-decoration:line-through;color:#7f898f}
+.jee-roadmap-series-note{margin:12px 0 0;color:#848e98;font-size:9px;line-height:1.55}
+.jee-resource-stack{margin-bottom:14px}
+.jee-resource-tags{display:flex;flex-wrap:wrap;gap:7px}
+.jee-resource-tags span{padding:7px 10px;border:1px solid rgba(240,173,67,.18);border-radius:9px;background:rgba(240,173,67,.045);color:#d9bd8d;font-size:10px}
+@media(max-width:760px){
+ .jee-profile-shortcut{min-height:32px;padding:0 8px;font-size:8px}
+ .jee-onboarding-dialog{width:calc(100vw - 12px);max-height:96vh;border-radius:15px}
+ .jee-onboard-shell{max-height:96vh}
+ .jee-onboard-top{padding:15px}
+ .jee-onboard-progress{gap:5px;flex-wrap:wrap}
+ .jee-onboard-progress>span b{display:none}
+ .jee-onboard-main{padding:20px 15px}
+ .jee-choice-grid,.jee-exam-grid,.jee-provider-grid,.jee-series-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .jee-onboard-fields{grid-template-columns:minmax(0,1fr)}
+ .jee-custom-series-fields{grid-template-columns:minmax(0,1fr) 78px}
+ .jee-custom-series-fields button{grid-column:1/-1}
+ .jee-onboard-series-title{flex-direction:column}
+ .jee-onboard-series-title em{text-align:left}
+ .jee-onboard-test-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .jee-manual-test-row{grid-template-columns:minmax(0,1fr)}
+ .jee-onboard-footer{padding:12px}
+ .jee-onboard-skip,.jee-onboard-back,.jee-onboard-next{padding-inline:11px;font-size:8px}
+ .jee-roadmap-test-list{grid-template-columns:minmax(0,1fr)}
+ .jee-roadmap-series-group summary{grid-template-columns:minmax(0,1fr) auto}
+ .jee-roadmap-series-group summary>i{grid-column:1/-1}
+}
+@media(max-width:410px){
+ .jee-choice-grid,.jee-exam-grid,.jee-provider-grid,.jee-series-catalog{grid-template-columns:minmax(0,1fr)}
+ .jee-onboard-test-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .jee-onboard-footer{align-items:stretch;flex-direction:column}
+ .jee-onboard-footer>div{display:grid;grid-template-columns:1fr 1.3fr}
 }
 </style>
 
