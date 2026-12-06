@@ -1,6 +1,6 @@
 import "./style.css";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
 import {
   EMPTY_SESSION,
@@ -222,6 +222,7 @@ function startSession(task?: Task | null): void {
   appendEvent(event);
   segmentStartedAt = performance.now();
   renderAll();
+  if (workspace.preferences.floatingTimerEnabled) void openFloatingTimer();
   toast("Focus session started");
 }
 
@@ -354,6 +355,11 @@ function renderSession(): void {
   $("focusRing").style.setProperty("--ring", String(progress));
   $("focusTodayTotal").textContent = shortDuration(todayFocusSeconds());
   $("focusWeekTotal").textContent = shortDuration(weekFocusSeconds());
+  const sessionExam = workspace.exams.find(x => x.id === session.examId) || currentExam();
+  void emit("session-state", {
+    status: session.status, elapsedMs: elapsed, title,
+    subject: session.subject || "", exam: sessionExam.name,
+  }).catch(error => console.warn("Floating timer update skipped", error));
 }
 
 function todayFocusSeconds(): number {
@@ -525,6 +531,20 @@ async function openWebsite(): Promise<void> {
   try { await invoke("open_study_url"); }
   catch (error) { toast(`Could not open the default browser: ${String(error)}`); }
 }
+async function openFloatingTimer(): Promise<void> {
+  try {
+    await invoke("show_focus_timer", { alwaysOnTop: workspace.preferences.alwaysOnTopEnabled });
+    workspace.preferences.floatingTimerEnabled = true;
+    saveWorkspace();
+    $("floatingTimerEnabled").checked = true;
+  } catch (error) {
+    toast(`Could not open floating focus window: ${String(error)}`);
+  }
+}
+async function hideFloatingTimer(): Promise<void> {
+  try { await invoke("hide_focus_timer"); }
+  catch (error) { toast(`Could not hide floating timer: ${String(error)}`); }
+}
 
 async function refreshDeviceStatus(): Promise<void> {
   try { devicePaired = await invoke<boolean>("connection_status"); }
@@ -644,6 +664,7 @@ function bindEvents(): void {
   $("focusResume").addEventListener("click", resumeSession);
   $("overviewStop").addEventListener("click", stopSession);
   $("focusStop").addEventListener("click", stopSession);
+  $("showFloatingTimer").addEventListener("click", () => void openFloatingTimer());
   $("focusTaskSelect").addEventListener("change", () => {
     const task = workspace.tasks.find(x => x.id === $("focusTaskSelect").value);
     if (task) {
@@ -682,15 +703,20 @@ function bindEvents(): void {
     saveWorkspace();
     toast("Notification preference saved. Native scheduling is not enabled in this build.");
   });
-  $("floatingTimerEnabled").addEventListener("change", () => {
+  $("floatingTimerEnabled").addEventListener("change", async () => {
     workspace.preferences.floatingTimerEnabled = $("floatingTimerEnabled").checked;
     saveWorkspace();
-    toast("Floating timer window is not available in this preview build yet.");
+    if (workspace.preferences.floatingTimerEnabled) await openFloatingTimer();
+    else await hideFloatingTimer();
   });
-  $("alwaysOnTopEnabled").addEventListener("change", () => {
+  $("alwaysOnTopEnabled").addEventListener("change", async () => {
     workspace.preferences.alwaysOnTopEnabled = $("alwaysOnTopEnabled").checked;
     saveWorkspace();
-    toast("Always-on-top will be applied with the floating timer window.");
+    try {
+      await invoke("set_focus_timer_always_on_top", { enabled: workspace.preferences.alwaysOnTopEnabled });
+    } catch (error) {
+      toast(`Could not update floating timer z-order: ${String(error)}`);
+    }
   });
   $("startupToggle").addEventListener("change", async () => {
     const enabled = $("startupToggle").checked;
@@ -742,6 +768,12 @@ async function initStartupPreference(): Promise<void> {
 }
 async function initTrayActions(): Promise<void> {
   try {
+    await listen<string>("focus-action", event => {
+      if (event.payload === "start") { navigate("focus"); startSession(); }
+      else if (event.payload === "pause") pauseSession();
+      else if (event.payload === "resume") resumeSession();
+      else if (event.payload === "stop") stopSession();
+    });
     await listen<string>("tray-action", event => {
       const action = event.payload;
       if (action === "open") navigate("overview");
@@ -751,6 +783,7 @@ async function initTrayActions(): Promise<void> {
       } else if (action === "focus") navigate("focus");
       else if (action === "study-rooms") void openWebsite();
       else if (action === "settings") navigate("settings");
+      else if (action === "floating") void openFloatingTimer();
       else if (action === "pause") pauseSession();
       else if (action === "resume") resumeSession();
       else if (action === "stop") stopSession();
