@@ -5,7 +5,7 @@ import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart';
 
 type Task = { id: string; title: string; subject: string; minutes: number; kind: string; priority: string };
 type AlarmEvent = { tasks: Task[]; pending_count: number; test?: boolean; missed_alarm?: boolean };
-type SyncEvent = { connected: boolean; pending_count: number; next_at?: string | null; active_flow: boolean; synced_at: string };
+type SyncEvent = { connected: boolean; pending_count: number; next_at?: string | null; active_flow: boolean; synced_at: string; tasks: Task[] };
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pairButton = el<HTMLButtonElement>('pairButton');
 const pairInput = el<HTMLInputElement>('pairCode');
@@ -29,6 +29,39 @@ function renderTask(task?: Task) {
   el<HTMLElement>('nextTaskMeta').textContent = meta || 'Open JEE Tracker to choose a task.';
   el<HTMLElement>('alarmTaskTitle').textContent = title;
   el<HTMLElement>('alarmTaskMeta').textContent = meta;
+}
+function renderQueue(tasks: Task[]) {
+  const target = el<HTMLDivElement>('taskQueue');
+  const empty = el<HTMLElement>('queueEmpty');
+  const count = el<HTMLElement>('queueCount');
+  const items = Array.isArray(tasks) ? tasks : [];
+  target.replaceChildren();
+  count.textContent = items.length + (items.length === 1 ? ' TASK' : ' TASKS');
+  empty.hidden = items.length > 0;
+  for (const [index, task] of items.slice(0, 5).entries()) {
+    const row = document.createElement('div');
+    row.className = 'queue-item';
+    row.setAttribute('role', 'listitem');
+    const number = document.createElement('span');
+    number.className = 'queue-number';
+    number.textContent = String(index + 1).padStart(2, '0');
+    const content = document.createElement('div');
+    content.className = 'queue-item-content';
+    const title = document.createElement('strong');
+    title.textContent = task.title || 'Untitled task';
+    const meta = document.createElement('span');
+    meta.textContent = [task.subject, task.minutes ? task.minutes + ' min' : '', task.kind, task.priority]
+      .filter(Boolean).join(' · ') || 'From today’s tracker plan';
+    content.append(title, meta);
+    row.append(number, content);
+    target.append(row);
+  }
+  if (items.length > 5) {
+    const more = document.createElement('p');
+    more.className = 'queue-more';
+    more.textContent = '+' + (items.length - 5) + ' more task(s) in the tracker';
+    target.append(more);
+  }
 }
 function showAlarm(payload: AlarmEvent) {
   isTestAlarm = !!payload.test;
@@ -109,6 +142,7 @@ startupToggle.addEventListener('change', async () => {
 listen<AlarmEvent>('alarm-fired', event => showAlarm(event.payload));
 listen<SyncEvent>('companion-sync', event => {
   const sync = event.payload;
+  renderQueue(sync.tasks ?? []);
   // A Flow session started after an alarm became due must silence the
   // companion immediately on the next server poll. Keep explicit test alarms intact.
   if (sync.active_flow && !isTestAlarm) {
