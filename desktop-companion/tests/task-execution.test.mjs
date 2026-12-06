@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  EMPTY_TASK_EXECUTION,
+  TaskExecutionInvariantError,
+  applyTaskExecutionEvent,
+} from "../src/task-execution.ts";
+
+function event(kind, fields = {}) {
+  return {
+    eventId: `evt-${kind}-${fields.suffix || "1"}`,
+    taskId: "task-1",
+    kind,
+    occurredAt: "2026-12-06T10:00:00.000Z",
+    origin: "desktop",
+    ...fields,
+  };
+}
+
+test("partial completion preserves the task as open work and records progress", () => {
+  const partial = event("TASK_PARTIAL", { note: "Completed 12 of 20 questions." });
+  const snapshot = applyTaskExecutionEvent(EMPTY_TASK_EXECUTION, partial);
+  assert.equal(snapshot.status, "partial");
+  assert.equal(snapshot.partialNote, "Completed 12 of 20 questions.");
+  assert.equal(snapshot.completedAt, null);
+});
+
+test("completion is idempotent and a separate reopen is an explicit event", () => {
+  const completed = event("TASK_COMPLETED");
+  const once = applyTaskExecutionEvent(EMPTY_TASK_EXECUTION, completed);
+  const twice = applyTaskExecutionEvent(once, completed);
+  assert.equal(twice, once);
+  assert.equal(twice.status, "completed");
+  assert.equal(twice.completedAt, completed.occurredAt);
+
+  const reopened = event("TASK_REOPENED", { suffix: "reopen" });
+  const next = applyTaskExecutionEvent(twice, reopened);
+  assert.equal(next.status, "open");
+  assert.equal(next.completedAt, null);
+});
+
+test("deferral records the new schedule and is idempotent", () => {
+  const deferred = event("TASK_DEFERRED", {
+    fromDate: "2026-12-06",
+    toDate: "2026-12-07",
+  });
+  const once = applyTaskExecutionEvent(EMPTY_TASK_EXECUTION, deferred);
+  const twice = applyTaskExecutionEvent(once, deferred);
+  assert.equal(twice, once);
+  assert.equal(twice.status, "deferred");
+  assert.equal(twice.deferredTo, "2026-12-07");
+});
+
+test("invalid partial completion and invalid deferral are rejected", () => {
+  assert.throws(
+    () => applyTaskExecutionEvent(EMPTY_TASK_EXECUTION, event("TASK_PARTIAL")),
+    TaskExecutionInvariantError,
+  );
+  assert.throws(
+    () => applyTaskExecutionEvent(EMPTY_TASK_EXECUTION, event("TASK_DEFERRED")),
+    TaskExecutionInvariantError,
+  );
+});
