@@ -25,6 +25,7 @@ import {
   type SessionEvent,
   type SessionSnapshot,
 } from "./session-engine";
+import { selectNextScheduledTask } from "./task-order";
 
 type Exam = {
   id: string; name: string; date: string; nextTestName: string; nextTestDate: string; custom?: boolean;
@@ -1198,7 +1199,7 @@ function renderGlanceState(): void {
   const session = workspace.session;
   const sessionExam = workspace.exams.find(item => item.id === session.examId) || currentExam();
   // Preserve the active exam's source task order; do not introduce a desktop planner.
-  const nextTask = selectedTasks().find(task => !task.done) || null;
+  const nextTask = selectNextScheduledTask(selectedTasks(), todayKey());
   const tasks = todayTasks()
     .filter(task => !task.done)
     .slice(0, 5)
