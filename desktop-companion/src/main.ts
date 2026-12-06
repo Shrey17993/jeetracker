@@ -1430,8 +1430,8 @@ async function initTrayActions(): Promise<void> {
         else toast("Quit cancelled. Your workspace remains open.");
       }
     });
-    await listen<string>("system-focus-interruption", event => {
-      const reason = event.payload;
+    await listen<{ type: string; idleMs?: number }>("system-focus-interruption", event => {
+      const reason = event.payload.type;
       const session = workspace.session;
       if (!session.sessionId || session.status !== "running") return;
 
@@ -1441,6 +1441,10 @@ async function initTrayActions(): Promise<void> {
 
       if (reason === "idle" && workspace.preferences.pauseOnIdle) {
         shouldPause = true;
+        // GetLastInputInfo reports the full current idle window. Remove that
+        // window from already-checkpointed duration before pausing.
+        const inactiveMs = Math.max(0, Number(event.payload.idleMs) || 0);
+        elapsedMs = Math.max(0, currentElapsed() - inactiveMs);
         pauseReason = "idle-threshold";
       } else if ((reason === "locked" || reason === "sleep") && workspace.preferences.pauseOnLock) {
         shouldPause = true;
@@ -1469,7 +1473,7 @@ async function initTrayActions(): Promise<void> {
         `session-interrupted:${session.sessionId}:${pauseReason}`,
         "Focus session paused",
         reason === "idle"
-          ? "Your session was paused after the configured idle threshold."
+          ? "Your session was paused and the measured idle interval was excluded from focused time."
           : "Your session was paused because the computer locked or went to sleep.",
       );
     });
