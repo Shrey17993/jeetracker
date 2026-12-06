@@ -12,6 +12,8 @@
     "core:window:allow-set-position",
     "autostart:default",
     "opener:default",
-    "notification:default"
+    "notification:default",
+    "core:window:allow-hide",
+    "core:window:allow-start-dragging"
   ]
 }
