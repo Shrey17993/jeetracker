@@ -651,6 +651,7 @@ function startSession(task?: Task | null): void {
   appendEvent(event);
   segmentStartedAt = performance.now();
   recordDiagnostic("info", "session-started");
+  if (task) recordDiagnostic("info", "task-started");
   renderAll();
   if (workspace.preferences.floatingTimerEnabled) void openFloatingTimer();
   toast("Focus session started");
@@ -1190,6 +1191,7 @@ async function openTodayGlance(): Promise<void> {
   try {
     await invoke("show_glance_widget", { alwaysOnTop: workspace.preferences.glanceAlwaysOnTop });
     workspace.preferences.glanceWidgetEnabled = true;
+    recordDiagnostic("info", "today-glance-opened");
     saveWorkspace("Today Glance preference saved");
     const control = document.getElementById("glanceWidgetEnabled") as HTMLInputElement | null;
     if (control) control.checked = true;
@@ -1568,6 +1570,7 @@ function renderLauncherResults(query = ""): void {
 
 function openLauncher(): void {
   if (capturingShortcutAction) return;
+  recordDiagnostic("info", "quick-launcher-opened");
   renderLauncherResults("");
   const dialog = $("launcherDialog") as HTMLDialogElement;
   if (!dialog.open) dialog.showModal();
