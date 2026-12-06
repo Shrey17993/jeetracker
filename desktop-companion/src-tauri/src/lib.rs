@@ -12,6 +12,7 @@ use std::{
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, ShortcutState};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -482,6 +483,24 @@ fn set_focus_timer_always_on_top(app: AppHandle, enabled: bool) -> Result<(), St
         .map_err(|error| format!("Could not update floating timer z-order: {error}"))
 }
 
+fn set_global_shortcuts_enabled(app: &AppHandle, enabled: bool) -> Result<(), String> {
+    let manager = app.global_shortcut();
+    manager.unregister_all()
+        .map_err(|error| format!("Could not clear existing global shortcuts: {error}"))?;
+    if !enabled { return Ok(()); }
+
+    for shortcut in ["alt+shift+e", "alt+shift+f", "alt+shift+q", "alt+shift+space"] {
+        manager.register(shortcut)
+            .map_err(|error| format!("Could not register {shortcut}. It may conflict with another application: {error}"))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn configure_global_shortcuts(app: AppHandle, enabled: bool) -> Result<(), String> {
+    set_global_shortcuts_enabled(&app, enabled)
+}
+
 fn dispatch_tray_action(app: &AppHandle, action: &str) {
     let _ = app.emit("tray-action", action.to_string());
     show_window(app);
@@ -604,6 +623,20 @@ fn quit_confirmed(app: AppHandle) {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_global_shortcut::Builder::new()
+            .with_handler(|app, shortcut, event| {
+                if event.state() != ShortcutState::Pressed { return; }
+                if shortcut.matches(Modifiers::ALT | Modifiers::SHIFT, Code::KeyE) {
+                    dispatch_tray_action(app, "open");
+                } else if shortcut.matches(Modifiers::ALT | Modifiers::SHIFT, Code::KeyF) {
+                    dispatch_tray_action(app, "start");
+                } else if shortcut.matches(Modifiers::ALT | Modifiers::SHIFT, Code::KeyQ) {
+                    dispatch_tray_action(app, "quick-add");
+                } else if shortcut.matches(Modifiers::ALT | Modifiers::SHIFT, Code::Space) {
+                    dispatch_tray_action(app, "toggle-pause");
+                }
+            })
+            .build())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_window(app);
         }))
@@ -624,6 +657,7 @@ pub fn run() {
             open_tracker_url,
             set_minimise_to_tray,
             set_idle_monitor_settings,
+            configure_global_shortcuts,
             quit_confirmed,
             show_focus_timer,
             hide_focus_timer,
