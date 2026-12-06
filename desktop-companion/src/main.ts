@@ -2068,6 +2068,15 @@ async function initTrayActions(): Promise<void> {
           navigate("focus");
           startSession(task);
         }
+      } else if (type === "complete-task" && taskId) {
+        const task = workspace.tasks.find(item => item.id === taskId);
+        if (task) { completeTask(task); renderAll(); }
+      } else if (type === "partial-task" && taskId) {
+        const task = workspace.tasks.find(item => item.id === taskId);
+        if (task) { markTaskPartial(task); renderAll(); }
+      } else if (type === "defer-task" && taskId) {
+        const task = workspace.tasks.find(item => item.id === taskId);
+        if (task) { deferTask(task); renderAll(); }
       } else if (type === "open-task" && taskId) {
         const task = workspace.tasks.find(item => item.id === taskId);
         if (task) {
