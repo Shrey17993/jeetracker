@@ -561,10 +561,19 @@ function todayFocusSeconds(): number {
 function weekFocusSeconds(): number {
   const now = new Date(`${todayKey()}T00:00:00`);
   const start = new Date(now.getTime() - 6 * 86_400_000);
-  return workspace.logs.filter(log => {
+  const completed = workspace.logs.filter(log => {
     const date = new Date(`${log.date}T00:00:00`);
     return log.examId === workspace.selectedExamId && date >= start && date <= now;
   }).reduce((sum, log) => sum + log.seconds, 0);
+  const session = workspace.session;
+  const activeDate = localDateFromIso(session.startedAt);
+  const activeDay = activeDate ? new Date(`${activeDate}T00:00:00`) : null;
+  const active = session.examId === workspace.selectedExamId &&
+    session.status !== "idle" && session.status !== "stopped" &&
+    activeDay !== null && activeDay >= start && activeDay <= now
+    ? currentElapsed() / 1000
+    : 0;
+  return Math.floor(completed + active);
 }
 
 function renderDashboard(): void {
@@ -592,6 +601,7 @@ function renderDashboard(): void {
   $("navTaskCount").textContent = String(selectedTasks().filter(x => !x.done).length);
   $("weekTotal").textContent = shortDuration(weekFocusSeconds()) + " focused";
   renderWeekChart();
+  renderSubjectBreakdown();
 }
 function taskRowHtml(task: Task, compact: boolean): string {
   const meta = [task.subject, task.chapter, task.priority !== "normal" ? task.priority.toUpperCase() : ""].filter(Boolean).join(" · ");
@@ -603,6 +613,43 @@ function taskRowHtml(task: Task, compact: boolean): string {
       : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button><button class="task-mini-btn" data-edit-task="${escapeHtml(task.id)}">EDIT</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
   </div>`;
 }
+function renderSubjectBreakdown(): void {
+  const today = todayKey();
+  const totals = new Map<string, number>();
+  for (const log of workspace.logs) {
+    if (log.examId !== workspace.selectedExamId || log.date !== today) continue;
+    totals.set(log.subject, (totals.get(log.subject) || 0) + log.seconds);
+  }
+  const session = workspace.session;
+  if (session.examId === workspace.selectedExamId &&
+      localDateFromIso(session.startedAt) === today &&
+      session.status !== "idle" && session.status !== "stopped") {
+    const subject = session.subject || "Other";
+    totals.set(subject, (totals.get(subject) || 0) + Math.floor(currentElapsed() / 1000));
+  }
+
+  const rows = [...totals.entries()].filter(([, seconds]) => seconds > 0)
+    .sort((a, b) => b[1] - a[1]);
+  const totalSeconds = rows.reduce((sum, [, seconds]) => sum + seconds, 0);
+  const maxSeconds = Math.max(1, ...rows.map(([, seconds]) => seconds));
+  $("subjectTotal").textContent = shortDuration(totalSeconds) + " total";
+  $("subjectBreakdown").innerHTML = rows.length
+    ? rows.map(([subject, seconds]) => `
+      <div class="subject-breakdown-row">
+        <div class="subject-breakdown-head"><strong>${escapeHtml(subject)}</strong><span>${shortDuration(seconds)}</span></div>
+        <div class="subject-breakdown-track"><span style="width:${Math.round(seconds / maxSeconds * 100)}%"></span></div>
+      </div>`).join("")
+    : '<div class="empty-state compact-empty">Study time by subject will appear here.</div>';
+
+  const planned = todayTasks().reduce((sum, task) => sum + Math.max(0, task.minutes), 0);
+  const actualMinutes = Math.floor(todayFocusSeconds() / 60);
+  const pct = planned > 0 ? Math.min(100, actualMinutes / planned * 100) : 0;
+  $("plannedMinutes").textContent = shortDuration(planned * 60);
+  $("actualMinutes").textContent = shortDuration(actualMinutes * 60);
+  $("planActualLabel").textContent = planned ? `${Math.round(pct)}% of today's planned task time` : "No task durations planned today";
+  $("planActualBar").style.width = `${pct}%`;
+}
+
 function renderWeekChart(): void {
   const today = new Date(`${todayKey()}T00:00:00`);
   const days = Array.from({ length: 7 }, (_, index) => new Date(today.getTime() - (6 - index) * 86_400_000));
