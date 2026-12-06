@@ -11,6 +11,7 @@ import {
   EMPTY_SESSION,
   applySessionEvent,
   getDisplayedElapsedMs,
+  getSessionDailyAllocations,
   makeSessionEvent,
   type SessionEvent,
   type SessionSnapshot,
@@ -31,6 +32,7 @@ type Note = {
 type StudyLog = {
   id: string; sessionId?: string; examId: string; taskId: string | null; date: string; subject: string;
   label: string; seconds: number; startedAt: string; endedAt: string; eventIds: string[];
+  dailyAllocations?: Record<string, number>;
   adjustments?: Array<{ eventId: string; fromSeconds: number; toSeconds: number; reason: string; occurredAt: string }>;
 };
 type NotificationCategory = "tests" | "revisions" | "tasks" | "sessions" | "sync";
@@ -458,6 +460,9 @@ function stopSession(): void {
       subject: session.subject || "Other", label: session.label || "Focus session",
       seconds: logSeconds, startedAt: session.startedAt, endedAt: event.occurredAt,
       eventIds: workspace.sessionEvents.filter(x => x.sessionId === session.sessionId).map(x => x.eventId),
+      dailyAllocations: getSessionDailyAllocations(
+        workspace.sessionEvents.filter(x => x.sessionId === session.sessionId),
+      ),
       adjustments: [],
     });
     const task = workspace.tasks.find(x => x.id === session.taskId);
@@ -556,7 +561,10 @@ function renderSession(): void {
 
 function todayFocusSeconds(): number {
   const today = todayKey();
-  const completed = workspace.logs.filter(log => log.date === today && log.examId === workspace.selectedExamId).reduce((sum, log) => sum + log.seconds, 0);
+  const completed = workspace.logs.filter(log => log.examId === workspace.selectedExamId).reduce(
+    (sum, log) => sum + (log.dailyAllocations?.[today] ??
+      (log.date === today ? log.seconds : 0)), 0,
+  );
   const active = workspace.session.examId === workspace.selectedExamId &&
     localDateFromIso(workspace.session.startedAt) === today ? currentElapsed() / 1000 : 0;
   return Math.floor(completed + active);
@@ -564,10 +572,18 @@ function todayFocusSeconds(): number {
 function weekFocusSeconds(): number {
   const now = new Date(`${todayKey()}T00:00:00`);
   const start = new Date(now.getTime() - 6 * 86_400_000);
-  const completed = workspace.logs.filter(log => {
-    const date = new Date(`${log.date}T00:00:00`);
-    return log.examId === workspace.selectedExamId && date >= start && date <= now;
-  }).reduce((sum, log) => sum + log.seconds, 0);
+  const completed = workspace.logs.filter(log => log.examId === workspace.selectedExamId)
+    .reduce((sum, log) => {
+      const allocations = log.dailyAllocations;
+      if (allocations) {
+        return sum + Object.entries(allocations).reduce((daySum, [dateKey, seconds]) => {
+          const date = new Date(`${dateKey}T00:00:00`);
+          return date >= start && date <= now ? daySum + seconds : daySum;
+        }, 0);
+      }
+      const date = new Date(`${log.date}T00:00:00`);
+      return date >= start && date <= now ? sum + log.seconds : sum;
+    }, 0);
   const session = workspace.session;
   const activeDate = localDateFromIso(session.startedAt);
   const activeDay = activeDate ? new Date(`${activeDate}T00:00:00`) : null;
@@ -658,7 +674,9 @@ function renderWeekChart(): void {
   const days = Array.from({ length: 7 }, (_, index) => new Date(today.getTime() - (6 - index) * 86_400_000));
   const values = days.map(date => {
     const key = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
-    const completed = workspace.logs.filter(x => x.examId === workspace.selectedExamId && x.date === key).reduce((sum,x)=>sum+x.seconds,0);
+    const completed = workspace.logs.filter(x => x.examId === workspace.selectedExamId)
+      .reduce((sum, log) => sum + (log.dailyAllocations?.[key] ??
+        (log.date === key ? log.seconds : 0)), 0);
     const live = workspace.session.examId === workspace.selectedExamId && localDateFromIso(workspace.session.startedAt) === key ? currentElapsed()/1000 : 0;
     return { label: date.toLocaleDateString(undefined,{weekday:"short"}).slice(0,2), seconds: Math.floor(completed+live) };
   });
@@ -741,6 +759,9 @@ function adjustStudyLog(logId: string): void {
     const fromSeconds = log.seconds;
     workspace.sessionEvents.push(adjustment);
     log.seconds = Math.floor(updated.elapsedMs / 1000);
+    log.dailyAllocations = getSessionDailyAllocations([
+      ...workspace.sessionEvents.filter(item => item.sessionId === log.sessionId),
+    ]);
     log.eventIds = Array.from(new Set([...log.eventIds, adjustment.eventId]));
     log.adjustments = [
       ...(log.adjustments || []),
