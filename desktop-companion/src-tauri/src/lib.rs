@@ -160,6 +160,7 @@ fn save_workspace(app: AppHandle, payload: String) -> Result<(), String> {
 #[cfg(windows)]
 mod windows_focus_monitor {
     use super::*;
+    use serde_json::json;
     use std::ffi::c_void;
 
     const WM_TIMER: u32 = 0x0113;
