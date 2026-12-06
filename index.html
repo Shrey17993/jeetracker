@@ -8296,9 +8296,11 @@ function deferGoogleGuide(){
  const dialog=document.getElementById('googleGuideDialog');
  if(dialog?.open)dialog.close('later');
 }
-const legacyLocalCloudConfig=(()=>{try{return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{}')}catch(e){return {}}})();
-let cloudConfig={url:String(legacyLocalCloudConfig.url||'').trim().replace(/\/$/,''),key:String(legacyLocalCloudConfig.key||'').trim(),vapidPublicKey:''};
-let cloudConfigSource=(cloudConfig.url&&cloudConfig.key)?'legacy-local':'missing';
+// Cloud credentials are server-managed. Do not revive a stale per-browser
+// Supabase URL/key: an obsolete project can be deleted while this browser's
+// localStorage survives, sending Google sign-in to a dead hostname.
+let cloudConfig={url:'',key:'',vapidPublicKey:''};
+let cloudConfigSource='missing';
 let cloudConfigPromise=null;
 let cloudConfigLoadError='';
 async function loadSharedCloudConfig(){
