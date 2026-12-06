@@ -30,6 +30,7 @@ This is an in-progress feature branch and draft pull request, not a production r
 - Session-history correction events with a mandatory reason and audit history.
 - Automated tests for reducer invariants, interrupted recovery, idempotency, midnight allocation, paused-time exclusion and idle-time correction.
 - NSIS build workflow runs tests before producing a Windows installer.
+- Sanitised local diagnostic logs rotate at 1 MB; Settings offers a copyable report containing the last 100 technical event records only.
 
 ### Not yet complete — release blockers
 
@@ -39,7 +40,7 @@ This is an in-progress feature branch and draft pull request, not a production r
 - Offline queue retries, server idempotency, conflict resolution, multi-device concurrency and sync-recovery tests.
 - Native reminders when the companion is fully quit; currently reminders run only while it is active in the tray.
 - Full Windows QA for sleep/lock/idle edge cases, monitor changes, installer upgrades, uninstall data-retention prompts and non-admin permissions.
-- Diagnostic log rotation, crash-report consent flow and user-facing diagnostic report export.
+- Voluntary crash-report submission/consent flow, test coverage for diagnostics and user-facing diagnostic report QA. The report-copy action exists; automatic uploads do not.
 - Signed installer, signed staged auto-updates, rollback and release-channel selection.
 - Complete accessibility audit and the remaining acceptance checklist items (custom shortcut capture, quick launcher, desktop widgets, Study Room state integration, analytics consent, macOS/Linux).
 
