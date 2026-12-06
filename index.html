@@ -10356,15 +10356,25 @@ setInterval(()=>{
  }else if(desktopChapter){
   page('syllabus');
   window.setTimeout(()=>{
+   const chapterName = desktopChapter.slice(0,120);
+   const needle = chapterName.toLocaleLowerCase();
+   const proSearch = document.getElementById('proSyllabusSearch');
+   if(proSearch){
+    proSyllabusQuery = needle;
+    renderProMode('syllabus',true);
+    const row = [...document.querySelectorAll('#mergedClassicPages [data-pro-syllabus-item]')]
+     .find(node => String(node.dataset.search || '').includes(needle));
+    row?.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+   }
    const search = document.getElementById('chapterSearch');
    if(!search)return;
-   search.value = desktopChapter.slice(0,120);
+   search.value = chapterName;
    renderSyllabus();
-   const needle = desktopChapter.toLocaleLowerCase();
    const chapterNode = [...document.querySelectorAll('.syllabus-chapter-name')]
     .find(node => node.textContent.toLocaleLowerCase().includes(needle));
    chapterNode?.scrollIntoView({behavior:'smooth',block:'center'});
-  },100);
+  },120);
  }else if(desktopAllowedPages.has(desktopRequestedPage || '')){
   page(desktopRequestedPage);
  }
