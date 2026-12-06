@@ -9,6 +9,13 @@ import {
   onAction,
 } from "@tauri-apps/plugin-notification";
 import {
+  EMPTY_TASK_EXECUTION,
+  applyTaskExecutionEvent,
+  makeTaskExecutionEvent,
+  type TaskExecutionEvent,
+  type TaskExecutionSnapshot,
+} from "./task-execution";
+import {
   EMPTY_SESSION,
   applySessionEvent,
   getDisplayedElapsedMs,
@@ -25,7 +32,9 @@ type Task = {
   id: string; examId: string; title: string; subject: string; chapter: string;
   dueDate: string; minutes: number; priority: "urgent" | "high" | "normal" | "low";
   done: boolean; createdAt: string; updatedAt: string; syncState: "pending" | "synced";
-};
+  execution?: TaskExecutionSnapshot; origin?: "desktop" | "website";
+  kind?: string; notes?: string; recommendationReason?: string;
+  actualSeconds?: number;
 type Note = {
   id: string; examId: string; taskId: string | null; chapter: string;
   content: string; createdAt: string; updatedAt: string;
@@ -37,7 +46,7 @@ type StudyLog = {
   adjustments?: Array<{ eventId: string; fromSeconds: number; toSeconds: number; reason: string; occurredAt: string }>;
 };
 type PendingOperation = {
-  operationId: string; entityType: "task" | "note" | "session-event";
+  operationId: string; entityType: "task" | "note" | "session-event" | "task-event";
   action: "upsert" | "delete" | "append"; entityId: string;
   payload: unknown; createdAt: string; attempts: number; lastError: string | null;
 };
@@ -54,7 +63,7 @@ type Preferences = {
 type Workspace = {
   version: 1; selectedExamId: string; exams: Exam[]; tasks: Task[]; notes: Note[];
   session: SessionSnapshot; sessionEvents: SessionEvent[]; logs: StudyLog[];
-  pendingOperations: PendingOperation[];
+  taskEvents: TaskExecutionEvent[]; pendingOperations: PendingOperation[];
   preferences: Preferences; nextTestName: string; nextTestDate: string;
   notificationHistory: Record<string, string>; notificationTargets: Record<string, string>;
   lastSavedAt: string;
@@ -107,7 +116,7 @@ function defaultWorkspace(): Workspace {
   return {
     version: 1, selectedExamId: "jee-main", exams: EXAMS.map(x => ({ ...x })),
     tasks: [], notes: [], session: { ...EMPTY_SESSION, appliedEventIds: [] },
-    sessionEvents: [], logs: [], pendingOperations: [], preferences: { ...defaultPreferences },
+    sessionEvents: [], logs: [], taskEvents: [], pendingOperations: [], preferences: { ...defaultPreferences },
     nextTestName: "", nextTestDate: "", notificationHistory: {}, notificationTargets: {},
     lastSavedAt: new Date().toISOString(),
   };
@@ -146,6 +155,14 @@ function safeParseWorkspace(serialized?: string | null): Workspace {
         : [],
       logs: Array.isArray(saved.logs) ? saved.logs : [],
       sessionEvents: Array.isArray(saved.sessionEvents) ? saved.sessionEvents : [],
+      taskEvents: Array.isArray(saved.taskEvents) ? saved.taskEvents : [],
+      tasks: Array.isArray(saved.tasks) ? saved.tasks.map(task => ({
+        ...task,
+        origin: task.origin === "website" ? "website" : "desktop",
+        execution: task.execution && typeof task.execution === "object"
+          ? { ...EMPTY_TASK_EXECUTION, ...task.execution }
+          : { ...EMPTY_TASK_EXECUTION, appliedEventIds: [] },
+      })) : [],
       pendingOperations: Array.isArray(saved.pendingOperations) ? saved.pendingOperations : [],
       notificationHistory: saved.notificationHistory && typeof saved.notificationHistory === "object"
         ? saved.notificationHistory : {},
@@ -515,6 +532,76 @@ function currentElapsed(): number {
   const live = segmentStartedAt === null ? 0 : Math.max(0, performance.now() - segmentStartedAt);
   return getDisplayedElapsedMs(workspace.session, live);
 }
+function appendTaskExecutionEvent(event: TaskExecutionEvent): void {
+  const existing = workspace.tasks.find(task => task.id === event.taskId);
+  if (!existing) throw new Error("The task for this execution event no longer exists.");
+  if (workspace.taskEvents.some(item => item.eventId === event.eventId)) return;
+  existing.execution = applyTaskExecutionEvent(
+    existing.execution || { ...EMPTY_TASK_EXECUTION, appliedEventIds: [] },
+    event,
+  );
+  if (event.kind === "TASK_COMPLETED") {
+    existing.done = true;
+    existing.completedAt = event.occurredAt;
+  } else if (event.kind === "TASK_REOPENED") {
+    existing.done = false;
+    existing.completedAt = undefined;
+  } else if (event.kind === "TASK_DEFERRED" && event.toDate) {
+    existing.dueDate = event.toDate;
+  }
+  existing.updatedAt = event.occurredAt;
+  workspace.taskEvents.push(event);
+  queuePendingOperation("task-event", "append", event.taskId, event, event.eventId);
+  saveWorkspace("Task execution recorded locally · awaiting verified sync");
+}
+
+function completeTask(task: Task): void {
+  if (task.done || task.execution?.status === "completed") return;
+  appendTaskExecutionEvent(makeTaskExecutionEvent("TASK_COMPLETED", task.id, {
+    occurredAt: new Date().toISOString(),
+  }));
+  recordDiagnostic("info", "task-completed");
+  toast("Task marked complete");
+}
+
+function reopenTask(task: Task): void {
+  if (!task.done && task.execution?.status !== "completed") return;
+  appendTaskExecutionEvent(makeTaskExecutionEvent("TASK_REOPENED", task.id));
+  recordDiagnostic("info", "task-reopened");
+}
+
+function markTaskPartial(task: Task): void {
+  if (task.done) return;
+  const note = prompt("What did you complete? Add a brief progress note.");
+  if (note === null || !note.trim()) return;
+  appendTaskExecutionEvent(makeTaskExecutionEvent("TASK_PARTIAL", task.id, {
+    note: note.trim(),
+  }));
+  recordDiagnostic("info", "task-partial");
+  toast("Partial progress saved");
+}
+
+function deferTask(task: Task): void {
+  if (task.done) return;
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowKey = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
+  const toDate = prompt("Move this task to which date? (YYYY-MM-DD)", tomorrowKey);
+  if (toDate === null) return;
+  const trimmed = toDate.trim();
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(trimmed) ||
+      Number.isNaN(Date.parse(trimmed + "T00:00:00"))) {
+    toast("Enter a valid date in YYYY-MM-DD format.");
+    return;
+  }
+  appendTaskExecutionEvent(makeTaskExecutionEvent("TASK_DEFERRED", task.id, {
+    fromDate: task.dueDate || null,
+    toDate: trimmed,
+  }));
+  recordDiagnostic("info", "task-deferred");
+  toast(`Task moved to ${trimmed}`);
+}
+
 function appendEvent(event: SessionEvent): void {
   workspace.session = applySessionEvent(workspace.session, event);
   workspace.sessionEvents.push(event);
@@ -551,6 +638,11 @@ function startSession(task?: Task | null): void {
   const event = makeSessionEvent("START", sessionId, 1, {
     subject, taskId: task?.id || null, examId: currentExam().id, label,
   });
+  if (task) {
+    appendTaskExecutionEvent(makeTaskExecutionEvent("TASK_STARTED", task.id, {
+      sessionId,
+    }));
+  }
   appendEvent(event);
   segmentStartedAt = performance.now();
   recordDiagnostic("info", "session-started");
