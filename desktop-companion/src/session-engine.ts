@@ -26,6 +26,8 @@ export interface SessionEvent {
   kind: SessionEventKind;
   /** UTC ISO timestamp for audit/display only, not elapsed-time arithmetic. */
   occurredAt: string;
+  /** Origin is used for unified usage analytics; no unrelated computer activity is collected. */
+  origin?: "desktop" | "website";
   /** Local calendar date captured when the event is created. */
   localDate?: string;
   /** Minutes east of UTC at event creation (India Standard Time = +330). */
@@ -444,6 +446,7 @@ export function makeSessionEvent(
   sequence: number,
   fields: Omit<SessionEvent, "eventId" | "sessionId" | "sequence" | "kind" | "occurredAt"> & {
     occurredAt?: string;
+    origin?: "desktop" | "website";
   } = {},
 ): SessionEvent {
   const now = fields.occurredAt ?? new Date().toISOString();
@@ -452,6 +455,7 @@ export function makeSessionEvent(
     localDateKey(new Date(Date.parse(now) + utcOffsetMinutes * 60_000));
   return {
     ...fields,
+    origin: fields.origin ?? "desktop",
     localDate,
     utcOffsetMinutes,
     eventId: globalThis.crypto.randomUUID(),
