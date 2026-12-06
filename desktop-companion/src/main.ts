@@ -45,7 +45,9 @@ type NotificationCategory = "tests" | "revisions" | "tasks" | "sessions" | "sync
 type Preferences = {
   defaultFocusMinutes: number; minimiseToTray: boolean; notificationsEnabled: boolean;
   floatingTimerEnabled: boolean; alwaysOnTopEnabled: boolean; pauseOnIdle: boolean;
-  idleThresholdMinutes: number; pauseOnLock: boolean; globalShortcutsEnabled: boolean; quietHoursStart: string;
+  idleThresholdMinutes: number; pauseOnLock: boolean; globalShortcutsEnabled: boolean;
+  globalShortcuts: { open: string; start: string; quickAdd: string; togglePause: string };
+  quietHoursStart: string;
   quietHoursEnd: string; notificationCategories: Record<NotificationCategory, boolean>;
 };
 type Workspace = {
@@ -80,6 +82,12 @@ const defaultPreferences: Preferences = {
   idleThresholdMinutes: 10,
   pauseOnLock: true,
   globalShortcutsEnabled: true,
+  globalShortcuts: {
+    open: "alt+shift+e",
+    start: "alt+shift+f",
+    quickAdd: "alt+shift+q",
+    togglePause: "alt+shift+space",
+  },
   quietHoursStart: "22:00",
   quietHoursEnd: "07:00",
   notificationCategories: {
@@ -146,6 +154,10 @@ function safeParseWorkspace(serialized?: string | null): Workspace {
         notificationCategories: {
           ...defaultPreferences.notificationCategories,
           ...(saved.preferences?.notificationCategories || {}),
+        },
+        globalShortcuts: {
+          ...defaultPreferences.globalShortcuts,
+          ...(saved.preferences?.globalShortcuts || {}),
         },
       },
     };
@@ -979,6 +991,10 @@ function renderSettings(): void {
   $("idleThresholdMinutes").value = String(workspace.preferences.idleThresholdMinutes);
   $("pauseOnLock").checked = workspace.preferences.pauseOnLock;
   $("globalShortcutsEnabled").checked = workspace.preferences.globalShortcutsEnabled;
+  $("shortcutOpen").value = workspace.preferences.globalShortcuts.open;
+  $("shortcutStart").value = workspace.preferences.globalShortcuts.start;
+  $("shortcutQuickAdd").value = workspace.preferences.globalShortcuts.quickAdd;
+  $("shortcutTogglePause").value = workspace.preferences.globalShortcuts.togglePause;
   $("devicePairState").textContent = devicePaired ? "Paired" : "Not paired";
   $("cloudSyncState").textContent = "Not connected";
 }
@@ -1400,7 +1416,10 @@ function bindEvents(): void {
   $("globalShortcutsEnabled").addEventListener("change", async () => {
     const enabled = $("globalShortcutsEnabled").checked;
     try {
-      await invoke("configure_global_shortcuts", { enabled });
+      await invoke("configure_global_shortcuts", {
+        enabled,
+        shortcuts: Object.values(workspace.preferences.globalShortcuts),
+      });
       workspace.preferences.globalShortcutsEnabled = enabled;
       saveWorkspace("Global shortcut preference saved");
       toast(enabled ? "Global shortcuts enabled" : "Global shortcuts disabled");
