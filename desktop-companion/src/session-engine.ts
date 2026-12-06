@@ -88,7 +88,7 @@ function assertValidEvent(event: SessionEvent): void {
   if (!Number.isFinite(Date.parse(event.occurredAt))) {
     throw new SessionInvariantError("occurredAt must be a valid timestamp.");
   }
-  if (event.localDate !== undefined && !/^\\d{4}-\\d{2}-\\d{2}$/.test(event.localDate)) {
+  if (event.localDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(event.localDate)) {
     throw new SessionInvariantError("localDate must use YYYY-MM-DD.");
   }
   if (event.elapsedMs !== undefined &&
