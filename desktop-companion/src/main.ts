@@ -96,30 +96,36 @@ el<HTMLButtonElement>('openTracker').addEventListener('click', async () => {
   try { await invoke('open_study_url'); }
   catch (error) { el<HTMLElement>('syncStatus').textContent = 'Could not open Brave: ' + String(error); }
 });
-el<HTMLButtonElement>('testAlarm').addEventListener('click', async () => invoke('test_alarm'));
+async function saveAlarmResponse(ackAction: 'started' | 'snooze' | 'skip', minutes: number) {
+  const buttons = ['startStudy', 'snoozeAlarm', 'skipAlarm'].map(id => el<HTMLButtonElement>(id));
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    if (!isTestAlarm) await invoke('respond_to_alarm', { ackAction, minutes });
+    else await invoke('stop_alarm');
+    hideAlarm();
+  } catch (error) {
+    el<HTMLElement>('alarmDescription').textContent = 'Could not save this response. The alarm will keep running until the tracker confirms it: ' + String(error);
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+el<HTMLButtonElement>('testAlarm').addEventListener('click', async () => {
+  try { await invoke('test_alarm'); }
+  catch (error) { el<HTMLElement>('syncStatus').textContent = 'Could not play the test alarm: ' + String(error); }
+});
 el<HTMLButtonElement>('startStudy').addEventListener('click', async () => {
   try { await invoke('open_study_url'); }
   catch (error) {
     el<HTMLElement>('alarmDescription').textContent = 'Could not open Brave: ' + String(error);
     return;
   }
-  try {
-    if (!isTestAlarm) await invoke('respond_to_alarm', { ackAction: 'started', minutes: 0 });
-    else await invoke('stop_alarm');
-    hideAlarm();
-  } catch (error) {
-    el<HTMLElement>('alarmDescription').textContent = 'Brave opened, but the reminder response failed: ' + String(error);
-  }
+  await saveAlarmResponse('started', 0);
 });
 el<HTMLButtonElement>('snoozeAlarm').addEventListener('click', async () => {
-  if (!isTestAlarm) await invoke('respond_to_alarm', { ackAction: 'snooze', minutes: 5 });
-  else await invoke('stop_alarm');
-  hideAlarm();
+  await saveAlarmResponse('snooze', 5);
 });
 el<HTMLButtonElement>('skipAlarm').addEventListener('click', async () => {
-  if (!isTestAlarm) await invoke('respond_to_alarm', { ackAction: 'skip', minutes: 0 });
-  else await invoke('stop_alarm');
-  hideAlarm();
+  await saveAlarmResponse('skip', 0);
 });
 el<HTMLButtonElement>('disconnectButton').addEventListener('click', async () => {
   const button = el<HTMLButtonElement>('disconnectButton'); button.disabled = true;
