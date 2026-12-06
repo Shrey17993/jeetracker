@@ -1,44 +1,71 @@
-# JEE Tracker Companion (Windows)
+# Exam Tracker Desktop (Windows)
 
-A Windows system-tray companion for the JEE Tracker website.
+**Your preparation, always within reach.**
 
-## What it does
+The Windows desktop companion is being evolved from a reminder/alarm utility into an optional execution workspace for Exam Tracker. The website remains the preparation source of truth; the desktop app is intended to make the student's tasks and focus sessions accessible without keeping the browser open.
 
-- Pairs to the existing Google-linked tracker account with a single-use, ten-minute code.
-- Stores a revocable random device credential in Windows Credential Manager, not a Google password or Supabase session token.
-- Enables launch at Windows sign-in on first launch by default; the startup checkbox can turn this off later.
-- Starts checking the account immediately, then polls the server every 10 seconds while Windows and the companion are running. The browser does not need to be open.
-- Reads the saved account backup for today's unfinished tasks and PYQ targets, and checks the server's active-Flow heartbeat.
-- Plays a looping native Windows audio alarm when a 30-minute accountability reminder becomes due, including a reminder that elapsed while the PC was shut down or offline.
-- Escalates unmet daily PYQ targets: every 15 minutes from 6 p.m., every 10 minutes from 8 p.m., and every 5 minutes from 10 p.m. local time, provided Flow is off.
-- Opens an alarm window with Start Study, Snooze 5 min, and Skip This Reminder actions. Start Study and Open JEE Tracker launch the installed Brave browser directly, even if Windows' generic browser association points elsewhere.
-- Hides to the system tray when its window is closed; the poller continues running until the user quits the companion.
+## Current branch
 
-The companion does not edit tasks, mark tasks complete, create Flow sessions, or change Flow timer state. Start Study opens the website; the user starts Flow there.
+This branch is an in-progress product transformation, not a production-ready replacement for the existing installer.
 
-## Pairing
+Implemented in this branch:
+- Premium black, charcoal and orange desktop workspace.
+- Overview, task, focus, quick-note, study-history and settings views.
+- Local task and note capture with visible local-only state.
+- Timestamped focus-session event model with idempotent event IDs and sequence validation.
+- Monotonic elapsed-time checkpoints; wall-clock timestamps are audit metadata only.
+- Explicit recovery of an active session as interrupted after application restart.
+- Tray command centre actions for dashboard, tasks, focus controls, quick capture, Study Rooms and quit.
+- Opt-in Windows startup; startup is not silently enabled on first launch.
+- Default Windows URL handler for website links, so Brave is respected when configured as the default browser.
+- Pairing credential continues to use Windows Credential Manager.
 
-1. Sign in to the JEE Tracker website.
-2. Open Settings -> Reminders -> Windows desktop accountability alarm.
-3. Generate a pairing code.
-4. Enter it in this companion within ten minutes.
-5. The desktop appears in the website's connected desktop list and can be revoked there.
+Not yet complete and deliberately not represented as complete:
+- Verified shared task/session synchronisation with the production website.
+- Offline queue delivery and conflict resolution against the canonical cloud workspace.
+- Floating focus window and position persistence.
+- Native Windows notification scheduling and per-category preferences.
+- Windows lock/sleep/idle detection and native timer continuity.
+- SQLite-backed local event store (the current preview persists local workspace data in the WebView store).
+- Multi-exam profile hydration from the website.
+- Study-room state synchronisation.
+- Signed auto-updates, staged rollout and complete installation/recovery QA.
 
-## Build locally (Windows)
+The account pairing API and browser cloud backup schema must be verified against the actual production Supabase project before the desktop app is allowed to claim that it is synchronised. Do not deploy new schema or Edge Function changes into a database until the Vercel production SUPABASE_URL and the target Supabase project are confirmed to match.
 
-Install Node.js 22 and Rust stable with the MSVC target. Then run:
+## Local development (Windows)
+
+Requirements:
+- Node.js 22
+- Rust stable with the MSVC target
+- Windows build tools required by Tauri 2
+
+Commands:
 
     cd desktop-companion
     npm install
-    npx tauri icon icons/tracker.svg --output src-tauri/icons
+    npm test
     npm run tauri dev
 
-Build the installer with:
+Build the Windows installer:
 
+    npm run build
     npm run tauri build
 
-## CI installer
+The NSIS installer is generated under:
 
-The workflow .github/workflows/build-desktop-companion.yml builds a Windows NSIS installer when desktop files change, and can also be started manually from GitHub Actions. Download the jee-tracker-companion-windows artifact from the completed run.
+    src-tauri/target/release/bundle/nsis/
 
-The installer is currently unsigned; Windows SmartScreen may show an unknown-publisher warning. Only install a build obtained from this repository's Actions artifact.
+## Session engine contract
+
+See [src/session-engine.ts](src/session-engine.ts) and [tests/session-engine.test.mjs](tests/session-engine.test.mjs).
+
+The native runtime must measure each active segment with a monotonic clock and persist a checkpoint before attempting a network request. Event IDs remain stable across retries. A restart must recover a running session as interrupted rather than silently crediting unknown offline time.
+
+## Security and privacy
+
+- No Firebase Admin credentials, Supabase service-role keys, or other privileged secrets belong in the desktop bundle.
+- Device credentials are stored through Windows Credential Manager.
+- The companion must not take screenshots, capture keystrokes, inspect browser history, or secretly monitor applications.
+- Startup and background behaviour must be explicit and user-controllable.
+- Local-only changes must remain visibly distinguished from successfully synchronised changes.
