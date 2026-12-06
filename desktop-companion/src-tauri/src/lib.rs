@@ -523,6 +523,16 @@ fn show_window(app: &AppHandle) {
 }
 
 #[tauri::command]
+fn show_main_window(app: AppHandle) -> Result<(), String> {
+    let window = app.get_webview_window("main")
+        .ok_or("The main desktop window is not available.")?;
+    window.show().map_err(|error| format!("Could not show main workspace: {error}"))?;
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    Ok(())
+}
+
+#[tauri::command]
 fn show_focus_timer(app: AppHandle, always_on_top: bool) -> Result<(), String> {
     let window = app.get_webview_window("focus")
         .ok_or("The floating focus window is not available.")?;
@@ -822,6 +832,7 @@ pub fn run() {
             get_diagnostic_report,
             open_study_url,
             open_tracker_url,
+            show_main_window,
             set_minimise_to_tray,
             set_idle_monitor_settings,
             configure_global_shortcuts,
