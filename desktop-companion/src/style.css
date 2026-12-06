@@ -303,3 +303,44 @@ h1,h2,h3,p{margin-top:0}
 .launcher-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 9px 3px;border-top:1px solid var(--line-soft);color:#78818a;font-size:8.5px}
 .launcher-footer>span:last-child{display:flex;align-items:center;gap:5px;white-space:nowrap}
 @media(max-width:850px){.launcher-footer{flex-direction:column;align-items:flex-start}}
+
+/* Compact Today Glance desktop widget */
+.glance-body{min-width:0!important;min-height:0!important;height:100vh;overflow:hidden;background:#15181c!important}
+.glance-widget{height:100vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(244,168,59,.27);border-radius:13px;background:radial-gradient(320px 150px at 80% -40px,rgba(244,168,59,.085),transparent 74%),#171a1e;box-shadow:0 17px 45px rgba(0,0,0,.42)}
+.glance-header{height:38px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 12px;border-bottom:1px solid var(--line-soft);cursor:move}
+.glance-brand{display:flex;align-items:center;gap:8px;color:#d6d9dc;font:800 9px 'DM Mono',monospace;letter-spacing:1.1px;pointer-events:none}
+.glance-brand-mark{width:18px;height:18px;display:grid;place-items:center;border:1px solid rgba(244,168,59,.5);border-radius:5px;color:var(--orange);background:rgba(244,168,59,.08);font:800 10px Manrope,sans-serif}
+.glance-header-actions{display:flex;align-items:center;gap:8px}
+.glance-header-actions>span{font:8px 'DM Mono',monospace;letter-spacing:1px;color:#b9a17d}
+.glance-icon{width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#959da6;font-size:17px}
+.glance-icon:hover{background:rgba(255,255,255,.07);color:#fff}
+.glance-session{padding:13px 14px 12px;border-bottom:1px solid var(--line-soft);background:linear-gradient(145deg,rgba(244,168,59,.045),transparent)}
+.glance-session-top{display:flex;justify-content:space-between;align-items:center}
+.glance-session>strong{display:block;margin:7px 0 2px;font:500 30px/1.05 'DM Mono',monospace;letter-spacing:-1.7px;color:#f4f1e9;font-variant-numeric:tabular-nums}
+.glance-session-title{font-size:9.5px;color:#969ea7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glance-status{padding:3px 6px;border:1px solid #3b424a;border-radius:6px;color:#8b949e;font:8px 'DM Mono',monospace;letter-spacing:.8px}
+.glance-status.running{color:var(--green);border-color:rgba(139,198,166,.3)}
+.glance-status.paused,.glance-status.interrupted{color:#e9bd75;border-color:rgba(244,168,59,.3)}
+.glance-session-controls{display:flex;gap:6px;margin-top:10px}
+.glance-session-controls button{flex:1;min-height:27px;padding:5px 7px;border:1px solid #3a424a;border-radius:7px;background:#252b31;color:#d0d5da;font:800 8px 'DM Mono',monospace;letter-spacing:.7px}
+.glance-session-controls button.glance-primary{border-color:#f0ad4b;background:var(--orange);color:#261a09}
+.glance-session-controls button:hover{border-color:#6a737e}
+.glance-tasks{padding:12px 13px 10px;display:flex;flex:1;min-height:0;flex-direction:column}
+.glance-section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.glance-section-head>div{display:grid;gap:2px}
+.glance-section-head>div>strong{font:650 13px Manrope,sans-serif;color:#e7e6e0}
+.glance-section-head>span{font:8px 'DM Mono',monospace;color:#818b95}
+.glance-task-list{flex:1;min-height:0;overflow:auto}
+.glance-task-row{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line-soft)}
+.glance-task-row:last-child{border-bottom:0}
+.glance-task-copy{min-width:0;flex:1;display:grid;gap:2px;padding:0;border:0;background:transparent;text-align:left}
+.glance-task-title{color:#dfe1e2;font-size:9.8px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glance-task-copy small{color:#808a94;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glance-task-start{flex:none;padding:4px 6px;border:1px solid rgba(244,168,59,.24);border-radius:6px;background:rgba(244,168,59,.06);color:#e9b66c;font:8px 'DM Mono',monospace}
+.glance-task-start:hover{border-color:rgba(244,168,59,.6)}
+.glance-empty{padding:20px 7px;text-align:center;color:#7e8892;font-size:9px}
+.glance-add{width:100%;margin-top:7px;padding:7px;border:1px dashed #414850;border-radius:7px;background:transparent;color:#9ba4ad;text-align:left;font-size:9px}
+.glance-add:hover{border-color:rgba(244,168,59,.4);color:#eabb75}
+.glance-footer{height:35px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-top:1px solid var(--line-soft);color:#89929d;font:8px 'DM Mono',monospace}
+.glance-footer button{border:0;background:transparent;color:#deb16d;font:8px 'DM Mono',monospace;letter-spacing:.7px}
+.glance-footer button:hover{color:#ffcd82}
