@@ -118,8 +118,8 @@ fn get_diagnostic_report(app: AppHandle) -> Result<String, String> {
             .map_err(|error| format!("Could not read local diagnostics: {error}"))?;
         records.extend(contents.lines().map(str::to_string));
     }
-    records.truncate(records.len().saturating_sub(100));
-    let recent = records.into_iter().collect::<Vec<_>>();
+    let start = records.len().saturating_sub(100);
+    let recent = records.into_iter().skip(start).collect::<Vec<_>>();
     Ok(format!(
         "Exam Tracker Desktop {}\nPlatform: {} {}\n\nRecent local technical events (no tasks, notes, credentials or activity content):\n{}",
         env!("CARGO_PKG_VERSION"),
@@ -733,6 +733,7 @@ pub fn run() {
             set_focus_timer_always_on_top
         ])
         .setup(|app| {
+            let _ = append_native_diagnostic(app.handle(), "info", "app-started");
             let open = MenuItem::with_id(app, "open", "Open Exam Tracker Desktop", true, None::<&str>)?;
             let today = MenuItem::with_id(app, "today", "Open Today's Tasks", true, None::<&str>)?;
             let start = MenuItem::with_id(app, "start", "Start Focus Session", true, None::<&str>)?;
