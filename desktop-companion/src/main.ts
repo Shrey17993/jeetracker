@@ -3,6 +3,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
 import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from "@tauri-apps/plugin-notification";
+import {
   EMPTY_SESSION,
   applySessionEvent,
   getDisplayedElapsedMs,
@@ -22,16 +27,17 @@ type StudyLog = {
   id: string; examId: string; taskId: string | null; date: string; subject: string;
   label: string; seconds: number; startedAt: string; endedAt: string; eventIds: string[];
 };
+type NotificationCategory = "tests" | "revisions" | "tasks" | "sessions" | "sync";
 type Preferences = {
   defaultFocusMinutes: number; minimiseToTray: boolean; notificationsEnabled: boolean;
   floatingTimerEnabled: boolean; alwaysOnTopEnabled: boolean; quietHoursStart: string;
-  quietHoursEnd: string; notificationCategories: Record<string, boolean>;
+  quietHoursEnd: string; notificationCategories: Record<NotificationCategory, boolean>;
 };
 type Workspace = {
   version: 1; selectedExamId: string; exams: Exam[]; tasks: Task[]; notes: Note[];
   session: SessionSnapshot; sessionEvents: SessionEvent[]; logs: StudyLog[];
   preferences: Preferences; nextTestName: string; nextTestDate: string;
-  lastSavedAt: string;
+  notificationHistory: Record<string, string>; lastSavedAt: string;
 };
 
 const STORE_KEY = "exam-tracker-desktop-workspace-v1";
@@ -70,7 +76,8 @@ function defaultWorkspace(): Workspace {
     version: 1, selectedExamId: "jee-main", exams: EXAMS.map(x => ({ ...x })),
     tasks: [], notes: [], session: { ...EMPTY_SESSION, appliedEventIds: [] },
     sessionEvents: [], logs: [], preferences: { ...defaultPreferences },
-    nextTestName: "", nextTestDate: "", lastSavedAt: new Date().toISOString(),
+    nextTestName: "", nextTestDate: "", notificationHistory: {},
+    lastSavedAt: new Date().toISOString(),
   };
 }
 function safeParseWorkspace(serialized?: string | null): Workspace {
@@ -98,8 +105,16 @@ function safeParseWorkspace(serialized?: string | null): Workspace {
       notes: Array.isArray(saved.notes) ? saved.notes : [],
       logs: Array.isArray(saved.logs) ? saved.logs : [],
       sessionEvents: Array.isArray(saved.sessionEvents) ? saved.sessionEvents : [],
+      notificationHistory: saved.notificationHistory && typeof saved.notificationHistory === "object"
+        ? saved.notificationHistory : {},
       session,
-      preferences: { ...defaultPreferences, ...(saved.preferences || {}) },
+      preferences: {
+        ...defaultPreferences, ...(saved.preferences || {}),
+        notificationCategories: {
+          ...defaultPreferences.notificationCategories,
+          ...(saved.preferences?.notificationCategories || {}),
+        },
+      },
     };
   } catch {
     return defaultWorkspace();
@@ -188,6 +203,111 @@ function toast(message: string): void {
   node.classList.add("show");
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => node.classList.remove("show"), 2600);
+}
+
+function isQuietHoursNow(): boolean {
+  const start = workspace.preferences.quietHoursStart || "22:00";
+  const end = workspace.preferences.quietHoursEnd || "07:00";
+  const [startHour, startMinute] = start.split(":").map(Number);
+  const [endHour, endMinute] = end.split(":").map(Number);
+  const [currentHour, currentMinute] = new Date().toLocaleTimeString("en-GB", {
+    hour: "2-digit", minute: "2-digit", hour12: false,
+  }).split(":").map(Number);
+  const toMinutes = (hour: number, minute: number) => hour * 60 + minute;
+  const now = toMinutes(currentHour || 0, currentMinute || 0);
+  const from = toMinutes(startHour || 0, startMinute || 0);
+  const until = toMinutes(endHour || 0, endMinute || 0);
+  if (from === until) return false;
+  return from < until ? now >= from && now < until : now >= from || now < until;
+}
+
+async function notifyOnce(
+  category: NotificationCategory,
+  key: string,
+  title: string,
+  body: string,
+): Promise<boolean> {
+  if (!workspace.preferences.notificationsEnabled) return false;
+  if (!workspace.preferences.notificationCategories[category]) return false;
+  if (isQuietHoursNow()) return false;
+  if (workspace.notificationHistory[key]) return false;
+
+  try {
+    if (!(await isPermissionGranted())) return false;
+    sendNotification({ title: `Exam Tracker · ${title}`, body });
+    workspace.notificationHistory[key] = new Date().toISOString();
+    const historyEntries = Object.entries(workspace.notificationHistory)
+      .sort((a, b) => Date.parse(b[1]) - Date.parse(a[1]))
+      .slice(0, 250);
+    workspace.notificationHistory = Object.fromEntries(historyEntries);
+    saveWorkspace("Notification preference and delivery history saved");
+    return true;
+  } catch (error) {
+    console.warn("Native notification was not delivered", error);
+    return false;
+  }
+}
+
+async function requestNativeNotificationPermission(): Promise<boolean> {
+  try {
+    if (await isPermissionGranted()) return true;
+    return (await requestPermission()) === "granted";
+  } catch (error) {
+    console.error("Notification permission request failed", error);
+    return false;
+  }
+}
+
+async function runLocalReminderChecks(): Promise<void> {
+  const today = todayKey();
+  const exam = currentExam();
+  const dueTasks = selectedTasks().filter(task => !task.done && task.dueDate && task.dueDate <= today);
+  if (dueTasks.length) {
+    const overdue = dueTasks.filter(task => task.dueDate < today).length;
+    const dueToday = dueTasks.length - overdue;
+    const detail = [
+      overdue ? `${overdue} overdue` : "",
+      dueToday ? `${dueToday} due today` : "",
+    ].filter(Boolean).join(" · ");
+    const firstTask = dueTasks[0]?.title;
+    await notifyOnce(
+      "tasks",
+      `tasks:${exam.id}:${today}`,
+      "Tasks need attention",
+      `${dueTasks.length} pending task(s): ${detail}.${firstTask ? ` Next: ${firstTask}` : ""}`,
+    );
+  }
+
+  const revisions = dueTasks.filter(task =>
+    /revision|revise|recall/i.test(`${task.title} ${task.chapter}`),
+  );
+  if (revisions.length) {
+    await notifyOnce(
+      "revisions",
+      `revisions:${exam.id}:${today}`,
+      "Revision is due",
+      `${revisions.length} revision task(s) are due. Open Exam Tracker to review your plan.`,
+    );
+  }
+
+  const testDays = daysUntil(workspace.nextTestDate);
+  if (testDays !== null && testDays >= 0 && testDays <= 1 && workspace.nextTestName) {
+    await notifyOnce(
+      "tests",
+      `test:${exam.id}:${workspace.nextTestDate}:${workspace.nextTestName}`,
+      testDays === 0 ? "Test day" : "Test tomorrow",
+      `${workspace.nextTestName} is scheduled for ${workspace.nextTestDate}.`,
+    );
+  }
+
+  if (workspace.session.status === "interrupted" && workspace.session.sessionId) {
+    await notifyOnce(
+      "sessions",
+      `session-interrupted:${workspace.session.sessionId}`,
+      "Focus session interrupted",
+      `${workspace.session.label || "Your focus session"} was paused after the desktop restarted. Resume when ready.`,
+    );
+  }
 }
 
 function escapeHtml(value: unknown): string {
