@@ -157,6 +157,14 @@ function shortDuration(seconds: number): string {
   if (h) return `${h}h ${m}m`;
   return `${m}m`;
 }
+function localDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+function localDateFromIso(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : localDateKey(date);
+}
 function daysUntil(date: string): number | null {
   if (!date) return null;
   const target = new Date(`${date}T00:00:00`);
@@ -254,7 +262,7 @@ function stopSession(): void {
   if (logSeconds > 0 && session.startedAt) {
     workspace.logs.unshift({
       id: uid(), examId: session.examId || workspace.selectedExamId,
-      taskId: session.taskId, date: session.startedAt.slice(0, 10),
+      taskId: session.taskId, date: localDateFromIso(session.startedAt),
       subject: session.subject || "Other", label: session.label || "Focus session",
       seconds: logSeconds, startedAt: session.startedAt, endedAt: event.occurredAt,
       eventIds: workspace.sessionEvents.filter(x => x.sessionId === session.sessionId).map(x => x.eventId),
@@ -286,7 +294,16 @@ function renderExamSelectors(): void {
   $("examPicker").value = workspace.selectedExamId;
   $("settingsExam").value = workspace.selectedExamId;
   $("taskExam").value = workspace.selectedExamId;
-  $("focusExamLabel").textContent = currentExam().name.toUpperCase();
+  const sessionExam = workspace.exams.find(x => x.id === workspace.session.examId) || currentExam();
+  $("focusExamLabel").textContent = sessionExam.name.toUpperCase();
+}
+function updateFocusTaskOptions(): void {
+  const selector = $("focusTaskSelect") as HTMLSelectElement;
+  const currentValue = selector.value;
+  const taskOptions = selectedTasks().filter(x => !x.done);
+  selector.innerHTML = '<option value="">No linked task</option>' +
+    taskOptions.map(task => `<option value="${escapeHtml(task.id)}">${escapeHtml(task.title)}</option>`).join("");
+  if (taskOptions.some(task => task.id === currentValue)) selector.value = currentValue;
 }
 
 function renderConnection(): void {
@@ -343,7 +360,7 @@ function todayFocusSeconds(): number {
   const today = todayKey();
   const completed = workspace.logs.filter(log => log.date === today && log.examId === workspace.selectedExamId).reduce((sum, log) => sum + log.seconds, 0);
   const active = workspace.session.examId === workspace.selectedExamId &&
-    workspace.session.startedAt?.slice(0, 10) === today ? currentElapsed() / 1000 : 0;
+    localDateFromIso(workspace.session.startedAt) === today ? currentElapsed() / 1000 : 0;
   return Math.floor(completed + active);
 }
 function weekFocusSeconds(): number {
@@ -395,7 +412,7 @@ function renderWeekChart(): void {
   const values = days.map(date => {
     const key = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
     const completed = workspace.logs.filter(x => x.examId === workspace.selectedExamId && x.date === key).reduce((sum,x)=>sum+x.seconds,0);
-    const live = workspace.session.examId === workspace.selectedExamId && workspace.session.startedAt?.slice(0,10) === key ? currentElapsed()/1000 : 0;
+    const live = workspace.session.examId === workspace.selectedExamId && localDateFromIso(workspace.session.startedAt) === key ? currentElapsed()/1000 : 0;
     return { label: date.toLocaleDateString(undefined,{weekday:"short"}).slice(0,2), seconds: Math.floor(completed+live) };
   });
   const max = Math.max(3600, ...values.map(x=>x.seconds));
@@ -466,6 +483,7 @@ function renderAll(): void {
   renderSession();
   renderDashboard();
   renderTasks();
+  updateFocusTaskOptions();
   renderSettings();
   renderNotes();
   renderHistory();
@@ -653,10 +671,11 @@ function bindEvents(): void {
     workspace.preferences.defaultFocusMinutes = Math.max(5, Math.min(240, Number($("defaultFocusMinutes").value) || 50));
     saveWorkspace();
   });
-  $("minimiseToTray").addEventListener("change", () => {
+  $("minimiseToTray").addEventListener("change", async () => {
     workspace.preferences.minimiseToTray = $("minimiseToTray").checked;
     saveWorkspace();
-    toast("Window preference saved");
+    try { await invoke("set_minimise_to_tray", { enabled: workspace.preferences.minimiseToTray }); }
+    catch (error) { toast(`Could not update close behaviour: ${String(error)}`); }
   });
   $("notificationsEnabled").addEventListener("change", () => {
     workspace.preferences.notificationsEnabled = $("notificationsEnabled").checked;
@@ -714,6 +733,8 @@ function bindEvents(): void {
 async function initStartupPreference(): Promise<void> {
   const enabled = await isEnabled().catch(() => false);
   $("startupToggle").checked = enabled;
+  try { await invoke("set_minimise_to_tray", { enabled: workspace.preferences.minimiseToTray }); }
+  catch (error) { console.warn("Could not apply minimise-to-tray preference", error); }
   // Never enable startup automatically. The student must explicitly opt in.
   if (localStorage.getItem(STARTUP_PREFERENCE_KEY) === null) {
     localStorage.setItem(STARTUP_PREFERENCE_KEY, enabled ? "enabled" : "disabled");
@@ -729,6 +750,7 @@ async function initTrayActions(): Promise<void> {
         if (action === "quick-add") openTaskDialog();
       } else if (action === "focus") navigate("focus");
       else if (action === "study-rooms") void openWebsite();
+      else if (action === "settings") navigate("settings");
       else if (action === "pause") pauseSession();
       else if (action === "resume") resumeSession();
       else if (action === "stop") stopSession();
@@ -743,9 +765,7 @@ async function init(): Promise<void> {
   renderExamSelectors();
   renderAll();
   await Promise.all([refreshDeviceStatus(), initStartupPreference(), initTrayActions()]);
-  const taskOptions = selectedTasks().filter(x => !x.done);
-  $("focusTaskSelect").innerHTML = '<option value="">No linked task</option>' +
-    taskOptions.map(task => `<option value="${escapeHtml(task.id)}">${escapeHtml(task.title)}</option>`).join("");
+  updateFocusTaskOptions();
   window.setInterval(renderTimerTick, 1000);
   window.setInterval(checkpointSession, 15_000);
   renderConnection();
