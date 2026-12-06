@@ -182,6 +182,7 @@ function queueNativeWorkspaceSave(): void {
       nativePersistenceError = String(error);
       $("saveStatus").textContent = "Local snapshot failed — check storage permissions";
       console.error("Could not persist the native workspace snapshot", error);
+      recordDiagnostic("error", "workspace-snapshot-failed");
     });
 }
 
@@ -512,6 +513,7 @@ function markRecoveredSessionInterrupted(): void {
     );
     appendEvent(event);
     segmentStartedAt = null;
+    recordDiagnostic("warn", "session-recovered");
     toast("An interrupted session was recovered. Review it and resume when ready.");
   } catch (error) {
     console.error("Session recovery failed", error);
@@ -534,6 +536,7 @@ function startSession(task?: Task | null): void {
   });
   appendEvent(event);
   segmentStartedAt = performance.now();
+  recordDiagnostic("info", "session-started");
   renderAll();
   if (workspace.preferences.floatingTimerEnabled) void openFloatingTimer();
   toast("Focus session started");
