@@ -1224,6 +1224,7 @@ function renderGlanceState(): void {
       title: nextTask.title,
       subject: nextTask.subject,
       chapter: nextTask.chapter,
+      dueDate: nextTask.dueDate,
       minutes: nextTask.minutes,
       priority: nextTask.priority,
       reason: nextTask.recommendationReason || (
