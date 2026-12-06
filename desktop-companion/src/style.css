@@ -255,3 +255,6 @@ h1,h2,h3,p{margin-top:0}
 .plan-actual-values{font:8.5px 'DM Mono',monospace;color:#8d969f}
 .plan-actual-values b{color:#e0e2e3;font-weight:500}
 @media(max-width:1050px){.insights-grid{grid-template-columns:1fr}}
+
+.history-actions{display:flex;align-items:center;gap:8px}
+.history-actions .task-mini-btn{padding:5px 7px;font-size:8px}
