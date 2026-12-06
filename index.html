@@ -10340,7 +10340,7 @@ setInterval(()=>{
    String(task.id) === String(desktopTaskId) && !task.dailyPyq
   );
   if(targetTask){
-   state.selectedDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(targetTask.date || ''))
+   state.selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(targetTask.date || ''))
     ? targetTask.date : todayKey();
    page('today');
    renderToday();
