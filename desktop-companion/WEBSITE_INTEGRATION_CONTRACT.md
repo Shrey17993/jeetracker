@@ -119,6 +119,7 @@ No PC screen sharing, screenshots, keystrokes, app-usage tracking or hidden moni
 | Desktop starts website task | Local session/task events implemented; website write not connected |
 | Desktop completion updates website | Local idempotent event implemented; website write not connected |
 | Resuming deferred work clears stale deferral state | Reducer regression tests added; latest Windows CI pending |
+| Future-dated work does not displace tasks already due | Source-order-preserving selector and unit tests added; latest Windows CI pending |
 | Website adaptive replan refreshes desktop | Blocked on authoritative snapshot/bridge and plan revision |
 | Session continues after browser closes | Desktop session runs independently; native Windows QA still required |
 | Pause/resume preserves elapsed time | Reducer and unit tests; Windows manual QA still required |
