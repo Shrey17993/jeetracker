@@ -106,3 +106,20 @@ export function adaptWebsiteTask(
     sourceRevision: snapshotRevision,
   };
 }
+
+/**
+ * Cloud backup updated_at is the authoritative snapshot revision used by the
+ * website's optimistic-lock flow. Never replace a newer cached snapshot with
+ * an older or unparsable revision.
+ */
+export function isNewerWebsiteSnapshot(
+  currentRevision: string | null,
+  incomingRevision: string,
+): boolean {
+  const incoming = Date.parse(incomingRevision);
+  if (!Number.isFinite(incoming)) return false;
+  if (currentRevision === null) return true;
+  const current = Date.parse(currentRevision);
+  if (!Number.isFinite(current)) return false;
+  return incoming > current;
+}
