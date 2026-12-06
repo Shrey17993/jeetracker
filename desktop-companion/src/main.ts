@@ -174,6 +174,8 @@ let devicePaired = false;
 let currentTaskFilter = "today";
 let currentSubjectFilter = "all";
 let editingTaskId: string | null = null;
+type ShortcutAction = keyof Preferences["globalShortcuts"];
+let capturingShortcutAction: ShortcutAction | null = null;
 let toastTimer: number | undefined;
 
 const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
@@ -1151,7 +1153,137 @@ function renderTimerTick(): void {
   $("focusTimer").textContent = formatDuration(currentElapsed());
 }
 
+function shortcutInputId(action: ShortcutAction): string {
+  return ({
+    open: "shortcutOpen",
+    start: "shortcutStart",
+    quickAdd: "shortcutQuickAdd",
+    togglePause: "shortcutTogglePause",
+  })[action];
+}
+
+function formatShortcutFromKeyboard(event: KeyboardEvent): string | null {
+  const modifiers: string[] = [];
+  if (event.ctrlKey) modifiers.push("ctrl");
+  if (event.altKey) modifiers.push("alt");
+  if (event.shiftKey) modifiers.push("shift");
+
+  let key = "";
+  if (/^Key[A-Z]$/.test(event.code)) key = event.code.slice(3).toLowerCase();
+  else if (/^Digit[0-9]$/.test(event.code)) key = event.code.slice(5);
+  else if (/^F([1-9]|1[0-2])$/.test(event.key)) key = event.key.toLowerCase();
+  else if (event.code === "Space") key = "space";
+  else if (event.code === "Enter") key = "enter";
+  else if (event.code === "Escape") key = "escape";
+  else if (event.code === "ArrowUp") key = "up";
+  else if (event.code === "ArrowDown") key = "down";
+  else if (event.code === "ArrowLeft") key = "left";
+  else if (event.code === "ArrowRight") key = "right";
+
+  if (!key || !modifiers.length) return null;
+  return [...modifiers, key].join("+");
+}
+
+async function applyGlobalShortcutSettings(): Promise<void> {
+  await invoke("configure_global_shortcuts", {
+    enabled: workspace.preferences.globalShortcutsEnabled,
+    shortcuts: [
+      workspace.preferences.globalShortcuts.open,
+      workspace.preferences.globalShortcuts.start,
+      workspace.preferences.globalShortcuts.quickAdd,
+      workspace.preferences.globalShortcuts.togglePause,
+    ],
+  });
+}
+
+async function finishShortcutCapture(shortcut: string | null): Promise<void> {
+  const action = capturingShortcutAction;
+  if (!action) return;
+  capturingShortcutAction = null;
+
+  const oldValue = workspace.preferences.globalShortcuts[action];
+  if (!shortcut) {
+    renderSettings();
+    await applyGlobalShortcutSettings().catch(error =>
+      toast(`Could not restore global shortcuts: ${String(error)}`),
+    );
+    return;
+  }
+
+  const duplicates = Object.entries(workspace.preferences.globalShortcuts)
+    .filter(([otherAction, value]) => otherAction !== action && value === shortcut);
+  if (duplicates.length) {
+    renderSettings();
+    await applyGlobalShortcutSettings().catch(() => undefined);
+    toast("That shortcut is already assigned to another action.");
+    return;
+  }
+  if (["alt+f4", "ctrl+alt+delete", "ctrl+shift+escape"].includes(shortcut)) {
+    renderSettings();
+    await applyGlobalShortcutSettings().catch(() => undefined);
+    toast("That key combination is reserved by Windows.");
+    return;
+  }
+
+  workspace.preferences.globalShortcuts[action] = shortcut;
+  try {
+    await applyGlobalShortcutSettings();
+    saveWorkspace("Keyboard shortcut saved");
+    renderSettings();
+    toast(`Shortcut updated: ${shortcut.toUpperCase()}`);
+  } catch (error) {
+    workspace.preferences.globalShortcuts[action] = oldValue;
+    renderSettings();
+    await applyGlobalShortcutSettings().catch(() => undefined);
+    toast(`Windows could not register that shortcut: ${String(error)}`);
+  }
+}
+
+async function beginShortcutCapture(action: ShortcutAction): Promise<void> {
+  if (capturingShortcutAction) return;
+  capturingShortcutAction = action;
+  const button = document.querySelector<HTMLButtonElement>(`[data-capture-shortcut="${action}"]`);
+  if (button) button.textContent = "Press keys… (Esc to cancel)";
+  try {
+    // Temporarily release the currently registered combinations so the
+    // capture key itself is not consumed by the global shortcut handler.
+    await invoke("configure_global_shortcuts", {
+      enabled: false,
+      shortcuts: Object.values(workspace.preferences.globalShortcuts),
+    });
+  } catch (error) {
+    capturingShortcutAction = null;
+    renderSettings();
+    toast(`Could not start shortcut capture: ${String(error)}`);
+  }
+}
+
+function handleShortcutCapture(event: KeyboardEvent): void {
+  if (!capturingShortcutAction) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void finishShortcutCapture(null);
+    return;
+  }
+  const shortcut = formatShortcutFromKeyboard(event);
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (!shortcut) {
+    toast("Use a letter, number, F-key, Space, Enter or arrow key with Ctrl, Alt or Shift.");
+    return;
+  }
+  void finishShortcutCapture(shortcut);
+}
+
 function bindEvents(): void {
+  window.addEventListener("keydown", handleShortcutCapture, true);
+  document.querySelectorAll<HTMLButtonElement>("[data-capture-shortcut]").forEach(button => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.captureShortcut as ShortcutAction | undefined;
+      if (action) void beginShortcutCapture(action);
+    });
+  });
   document.querySelectorAll<HTMLButtonElement>("[data-page]").forEach(button => {
     button.addEventListener("click", () => navigate(button.dataset.page || "overview"));
   });
@@ -1416,10 +1548,7 @@ function bindEvents(): void {
   $("globalShortcutsEnabled").addEventListener("change", async () => {
     const enabled = $("globalShortcutsEnabled").checked;
     try {
-      await invoke("configure_global_shortcuts", {
-        enabled,
-        shortcuts: Object.values(workspace.preferences.globalShortcuts),
-      });
+      await applyGlobalShortcutSettings();
       workspace.preferences.globalShortcutsEnabled = enabled;
       saveWorkspace("Global shortcut preference saved");
       toast(enabled ? "Global shortcuts enabled" : "Global shortcuts disabled");
