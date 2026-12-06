@@ -6,6 +6,7 @@ import {
   isPermissionGranted,
   requestPermission,
   sendNotification,
+  onAction,
 } from "@tauri-apps/plugin-notification";
 import {
   EMPTY_SESSION,
@@ -51,7 +52,8 @@ type Workspace = {
   session: SessionSnapshot; sessionEvents: SessionEvent[]; logs: StudyLog[];
   pendingOperations: PendingOperation[];
   preferences: Preferences; nextTestName: string; nextTestDate: string;
-  notificationHistory: Record<string, string>; lastSavedAt: string;
+  notificationHistory: Record<string, string>; notificationTargets: Record<string, string>;
+  lastSavedAt: string;
 };
 
 const STORE_KEY = "exam-tracker-desktop-workspace-v1";
@@ -90,7 +92,7 @@ function defaultWorkspace(): Workspace {
     version: 1, selectedExamId: "jee-main", exams: EXAMS.map(x => ({ ...x })),
     tasks: [], notes: [], session: { ...EMPTY_SESSION, appliedEventIds: [] },
     sessionEvents: [], logs: [], pendingOperations: [], preferences: { ...defaultPreferences },
-    nextTestName: "", nextTestDate: "", notificationHistory: {},
+    nextTestName: "", nextTestDate: "", notificationHistory: {}, notificationTargets: {},
     lastSavedAt: new Date().toISOString(),
   };
 }
@@ -131,6 +133,8 @@ function safeParseWorkspace(serialized?: string | null): Workspace {
       pendingOperations: Array.isArray(saved.pendingOperations) ? saved.pendingOperations : [],
       notificationHistory: saved.notificationHistory && typeof saved.notificationHistory === "object"
         ? saved.notificationHistory : {},
+      notificationTargets: saved.notificationTargets && typeof saved.notificationTargets === "object"
+        ? saved.notificationTargets : {},
       session,
       preferences: {
         ...defaultPreferences, ...(saved.preferences || {}),
@@ -263,11 +267,48 @@ function isQuietHoursNow(): boolean {
   return from < until ? now >= from && now < until : now >= from || now < until;
 }
 
+function notificationNumericId(key: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < key.length; index++) {
+    hash ^= key.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) & 0x7fffffff || 1;
+}
+
+function taskDeepLink(task: Task): string {
+  const url = new URL(WEBSITE_URL);
+  url.searchParams.set("et-page", "today");
+  url.searchParams.set("et-task", task.id);
+  url.searchParams.set("et-exam", task.examId);
+  return url.toString();
+}
+
+async function initNotificationActionListener(): Promise<void> {
+  try {
+    await onAction(event => {
+      if (event.actionId !== "tap") return;
+      const id = String(event.notification?.id ?? "");
+      const target = workspace.notificationTargets[id];
+      if (!target) {
+        void openWebsite();
+        return;
+      }
+      void invoke("open_tracker_url", { url: target }).catch(error => {
+        toast(`Could not open the reminder destination: ${String(error)}`);
+      });
+    });
+  } catch (error) {
+    console.warn("Native notification click listener is unavailable", error);
+  }
+}
+
 async function notifyOnce(
   category: NotificationCategory,
   key: string,
   title: string,
   body: string,
+  targetUrl?: string,
 ): Promise<boolean> {
   if (!workspace.preferences.notificationsEnabled) return false;
   if (!workspace.preferences.notificationCategories[category]) return false;
@@ -276,8 +317,12 @@ async function notifyOnce(
 
   try {
     if (!(await isPermissionGranted())) return false;
-    sendNotification({ title: `Exam Tracker · ${title}`, body });
+    const notificationId = notificationNumericId(key);
+    workspace.notificationTargets[String(notificationId)] = targetUrl || WEBSITE_URL;
+    sendNotification({ id: notificationId, title: `Exam Tracker · ${title}`, body });
     workspace.notificationHistory[key] = new Date().toISOString();
+    const targetEntries = Object.entries(workspace.notificationTargets).slice(-250);
+    workspace.notificationTargets = Object.fromEntries(targetEntries);
     const historyEntries = Object.entries(workspace.notificationHistory)
       .sort((a, b) => Date.parse(b[1]) - Date.parse(a[1]))
       .slice(0, 250);
@@ -317,6 +362,7 @@ async function runLocalReminderChecks(): Promise<void> {
       `tasks:${exam.id}:${today}`,
       "Tasks need attention",
       `${dueTasks.length} pending task(s): ${detail}.${firstTask ? ` Next: ${firstTask}` : ""}`,
+      dueTasks[0] ? taskDeepLink(dueTasks[0]) : WEBSITE_URL,
     );
   }
 
@@ -329,6 +375,7 @@ async function runLocalReminderChecks(): Promise<void> {
       `revisions:${exam.id}:${today}`,
       "Revision is due",
       `${revisions.length} revision task(s) are due. Open Exam Tracker to review your plan.`,
+      revisions[0] ? taskDeepLink(revisions[0]) : WEBSITE_URL,
     );
   }
 
@@ -341,6 +388,7 @@ async function runLocalReminderChecks(): Promise<void> {
       `test:${exam.id}:${nextTestDate}:${nextTestName}`,
       testDays === 0 ? "Test day" : "Test tomorrow",
       `${nextTestName} is scheduled for ${nextTestDate}.`,
+      new URL("?et-page=roadmap", WEBSITE_URL).toString(),
     );
   }
 
@@ -1352,6 +1400,7 @@ async function init(): Promise<void> {
   renderExamSelectors();
   renderAll();
   await Promise.all([refreshDeviceStatus(), initStartupPreference(), initTrayActions()]);
+  await initNotificationActionListener();
   updateFocusTaskOptions();
   await runLocalReminderChecks();
   window.setInterval(renderTimerTick, 1000);
