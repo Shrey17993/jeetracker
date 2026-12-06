@@ -5,6 +5,7 @@ import {
   SessionInvariantError,
   applySessionEvent,
   getDisplayedElapsedMs,
+  getSessionDailyAllocations,
 } from "../src/session-engine.ts";
 
 const at = (seconds) => new Date(Date.UTC(2026, 11, 6, 10, 0, seconds)).toISOString();
@@ -120,4 +121,53 @@ test("duplicate start delivery is idempotent but a distinct concurrent start is 
     }),
     SessionInvariantError,
   );
+});
+
+test("session time is split across local dates while paused time is excluded", () => {
+  const start = {
+    ...event("START", 1, { subject: "Physics" }),
+    occurredAt: "2026-12-06T23:57:00.000Z",
+    localDate: "2026-12-06",
+  };
+  const pause = {
+    ...event("PAUSE", 2, { elapsedMs: 120_000 }),
+    occurredAt: "2026-12-06T23:59:00.000Z",
+    localDate: "2026-12-06",
+  };
+  const resume = {
+    ...event("RESUME", 3),
+    occurredAt: "2026-12-06T23:59:30.000Z",
+    localDate: "2026-12-06",
+  };
+  const stop = {
+    ...event("STOP", 4, { elapsedMs: 240_000 }),
+    occurredAt: "2026-12-07T00:01:30.000Z",
+    localDate: "2026-12-07",
+  };
+
+  const allocations = getSessionDailyAllocations([start, pause, resume, stop]);
+  assert.equal(allocations["2026-12-06"], 150);
+  assert.equal(allocations["2026-12-07"], 90);
+  assert.equal(Object.values(allocations).reduce((sum, seconds) => sum + seconds, 0), 240);
+});
+
+test("date allocation falls back to the recorded ending date after a wall-clock discontinuity", () => {
+  const start = {
+    ...event("START", 1, { subject: "Chemistry" }),
+    occurredAt: "2026-12-06T10:00:00.000Z",
+    localDate: "2026-12-06",
+  };
+  const checkpoint = {
+    ...event("CHECKPOINT", 2, { elapsedMs: 5 * 60_000 }),
+    occurredAt: "2026-12-06T09:50:00.000Z",
+    localDate: "2026-12-06",
+  };
+  const stop = {
+    ...event("STOP", 3, { elapsedMs: 8 * 60_000 }),
+    occurredAt: "2026-12-07T00:05:00.000Z",
+    localDate: "2026-12-07",
+  };
+  const allocations = getSessionDailyAllocations([start, checkpoint, stop]);
+  assert.equal(allocations["2026-12-06"], 300);
+  assert.equal(allocations["2026-12-07"], 180);
 });
