@@ -6,8 +6,9 @@ use std::{
     io::Write,
     path::PathBuf,
     sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
-        Arc,
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+        mpsc::{self, Sender},
+        Arc, OnceLock,
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -153,6 +154,223 @@ fn save_workspace(app: AppHandle, payload: String) -> Result<(), String> {
         let _ = fs::remove_file(old_path);
     }
     Ok(())
+}
+
+
+#[cfg(windows)]
+mod windows_focus_monitor {
+    use super::*;
+    use std::ffi::c_void;
+
+    const WM_TIMER: u32 = 0x0113;
+    const WM_POWERBROADCAST: u32 = 0x0218;
+    const WM_WTSSESSION_CHANGE: u32 = 0x02B1;
+    const PBT_APMSUSPEND: usize = 0x0004;
+    const PBT_APMRESUMEAUTOMATIC: usize = 0x0012;
+    const WTS_SESSION_LOCK: usize = 0x7;
+    const WTS_SESSION_UNLOCK: usize = 0x8;
+    const NOTIFY_FOR_THIS_SESSION: u32 = 0;
+    const EX_TOOLWINDOW: u32 = 0x00000080;
+
+    #[derive(Clone, Copy)]
+    pub enum Signal {
+        IdleThresholdReached,
+        SessionLocked,
+        SessionUnlocked,
+        SystemSuspending,
+        SystemResumed,
+    }
+
+    static SIGNAL_TX: OnceLock<Sender<Signal>> = OnceLock::new();
+    static IDLE_ENABLED: AtomicBool = AtomicBool::new(true);
+    static IDLE_THRESHOLD_SECONDS: AtomicU32 = AtomicU32::new(600);
+    static IDLE_LATCHED: AtomicBool = AtomicBool::new(false);
+
+    #[repr(C)]
+    struct Point { x: i32, y: i32 }
+
+    #[repr(C)]
+    struct Message {
+        hwnd: isize,
+        message: u32,
+        w_param: usize,
+        l_param: isize,
+        time: u32,
+        point: Point,
+        private: u32,
+    }
+
+    type WindowProcedure = unsafe extern "system" fn(isize, u32, usize, isize) -> isize;
+
+    #[repr(C)]
+    struct WindowClass {
+        style: u32,
+        window_proc: Option<WindowProcedure>,
+        class_extra: i32,
+        window_extra: i32,
+        instance: isize,
+        icon: isize,
+        cursor: isize,
+        background: isize,
+        menu_name: *const u16,
+        class_name: *const u16,
+    }
+
+    #[repr(C)]
+    struct LastInputInfo {
+        size: u32,
+        tick: u32,
+    }
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn RegisterClassW(class: *const WindowClass) -> u16;
+        fn CreateWindowExW(
+            extended_style: u32, class_name: *const u16, window_name: *const u16,
+            style: u32, x: i32, y: i32, width: i32, height: i32,
+            parent: isize, menu: isize, instance: isize, parameter: *const c_void,
+        ) -> isize;
+        fn DefWindowProcW(hwnd: isize, message: u32, w_param: usize, l_param: isize) -> isize;
+        fn GetMessageW(message: *mut Message, hwnd: isize, min: u32, max: u32) -> i32;
+        fn TranslateMessage(message: *const Message) -> i32;
+        fn DispatchMessageW(message: *const Message) -> isize;
+        fn SetTimer(
+            hwnd: isize, event_id: usize, interval_ms: u32,
+            callback: Option<unsafe extern "system" fn(isize, u32, usize, u32)>,
+        ) -> usize;
+        fn GetLastInputInfo(info: *mut LastInputInfo) -> i32;
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetModuleHandleW(module_name: *const u16) -> isize;
+        fn GetTickCount() -> u32;
+    }
+
+    #[link(name = "wtsapi32")]
+    unsafe extern "system" {
+        fn WTSRegisterSessionNotification(hwnd: isize, flags: u32) -> i32;
+        fn WTSUnRegisterSessionNotification(hwnd: isize) -> i32;
+    }
+
+    fn send(signal: Signal) {
+        if let Some(sender) = SIGNAL_TX.get() {
+            let _ = sender.send(signal);
+        }
+    }
+
+    unsafe extern "system" fn monitor_window_proc(
+        hwnd: isize,
+        message: u32,
+        w_param: usize,
+        l_param: isize,
+    ) -> isize {
+        match message {
+            WM_WTSSESSION_CHANGE if w_param == WTS_SESSION_LOCK => send(Signal::SessionLocked),
+            WM_WTSSESSION_CHANGE if w_param == WTS_SESSION_UNLOCK => send(Signal::SessionUnlocked),
+            WM_POWERBROADCAST if w_param == PBT_APMSUSPEND => send(Signal::SystemSuspending),
+            WM_POWERBROADCAST if w_param == PBT_APMRESUMEAUTOMATIC => send(Signal::SystemResumed),
+            WM_TIMER => {
+                let threshold = IDLE_THRESHOLD_SECONDS.load(Ordering::Relaxed);
+                if IDLE_ENABLED.load(Ordering::Relaxed) && threshold > 0 {
+                    let mut info = LastInputInfo { size: std::mem::size_of::<LastInputInfo>() as u32, tick: 0 };
+                    let read_ok = unsafe { GetLastInputInfo(&mut info) } != 0;
+                    if read_ok {
+                        let idle_seconds = unsafe { GetTickCount() }.wrapping_sub(info.tick) / 1_000;
+                        if idle_seconds >= threshold && !IDLE_LATCHED.swap(true, Ordering::Relaxed) {
+                            send(Signal::IdleThresholdReached);
+                        } else if idle_seconds < threshold {
+                            IDLE_LATCHED.store(false, Ordering::Relaxed);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        unsafe { DefWindowProcW(hwnd, message, w_param, l_param) }
+    }
+
+    pub fn configure_idle(enabled: bool, threshold_minutes: u32) {
+        IDLE_ENABLED.store(enabled, Ordering::Relaxed);
+        IDLE_THRESHOLD_SECONDS.store(
+            if enabled { threshold_minutes.clamp(1, 120) * 60 } else { 0 },
+            Ordering::Relaxed,
+        );
+        if !enabled { IDLE_LATCHED.store(false, Ordering::Relaxed); }
+    }
+
+    pub fn run(app: AppHandle) {
+        let (sender, receiver) = mpsc::channel::<Signal>();
+        let _ = SIGNAL_TX.set(sender);
+
+        std::thread::Builder::new()
+            .name("exam-tracker-windows-session-events".into())
+            .spawn(move || {
+                while let Ok(signal) = receiver.recv() {
+                    let name = match signal {
+                        Signal::IdleThresholdReached => "idle",
+                        Signal::SessionLocked => "locked",
+                        Signal::SessionUnlocked => "unlocked",
+                        Signal::SystemSuspending => "sleep",
+                        Signal::SystemResumed => "wake",
+                    };
+                    let _ = app.emit("system-focus-interruption", name);
+                }
+            })
+            .expect("focus signal bridge thread should start");
+
+        std::thread::Builder::new()
+            .name("exam-tracker-windows-message-monitor".into())
+            .spawn(move || unsafe {
+                let instance = GetModuleHandleW(std::ptr::null());
+                let class_name: Vec<u16> = "ExamTrackerDesktopFocusMonitor\0".encode_utf16().collect();
+                let window_name: Vec<u16> = "Exam Tracker Focus Monitor\0".encode_utf16().collect();
+                let class = WindowClass {
+                    style: 0,
+                    window_proc: Some(monitor_window_proc),
+                    class_extra: 0,
+                    window_extra: 0,
+                    instance,
+                    icon: 0,
+                    cursor: 0,
+                    background: 0,
+                    menu_name: std::ptr::null(),
+                    class_name: class_name.as_ptr(),
+                };
+                if RegisterClassW(&class) == 0 { return; }
+
+                // Hidden top-level tool window: receives WTS and power-broadcast
+                // messages without appearing in the taskbar or capturing input.
+                let hwnd = CreateWindowExW(
+                    EX_TOOLWINDOW,
+                    class_name.as_ptr(),
+                    window_name.as_ptr(),
+                    0, 0, 0, 0, 0,
+                    0, 0, instance, std::ptr::null(),
+                );
+                if hwnd == 0 { return; }
+
+                let _ = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
+                let _ = SetTimer(hwnd, 1, 1_000, None);
+                let mut message = Message {
+                    hwnd: 0, message: 0, w_param: 0, l_param: 0,
+                    time: 0, point: Point { x: 0, y: 0 }, private: 0,
+                };
+                while GetMessageW(&mut message, 0, 0, 0) > 0 {
+                    let _ = TranslateMessage(&message);
+                    let _ = DispatchMessageW(&message);
+                }
+                let _ = WTSUnRegisterSessionNotification(hwnd);
+            })
+            .expect("Windows focus monitor thread should start");
+    }
+}
+
+#[cfg(not(windows))]
+mod windows_focus_monitor {
+    use super::*;
+    pub fn configure_idle(_enabled: bool, _threshold_minutes: u32) {}
+    pub fn run(_app: AppHandle) {}
 }
 
 fn token_entry() -> Result<Entry, String> {
@@ -372,6 +590,11 @@ fn set_minimise_to_tray(enabled: bool, state: State<'_, CompanionState>) {
 }
 
 #[tauri::command]
+fn set_idle_monitor_settings(enabled: bool, idle_threshold_minutes: u32) {
+    windows_focus_monitor::configure_idle(enabled, idle_threshold_minutes);
+}
+
+#[tauri::command]
 fn quit_confirmed(app: AppHandle) {
     app.exit(0);
 }
@@ -394,6 +617,7 @@ pub fn run() {
             open_study_url,
             open_tracker_url,
             set_minimise_to_tray,
+            set_idle_monitor_settings,
             quit_confirmed,
             show_focus_timer,
             hide_focus_timer,
@@ -445,6 +669,7 @@ pub fn run() {
                 })
                 .build(app)?;
 
+            windows_focus_monitor::run(handle.clone());
             if std::env::args().any(|arg| arg == "--minimized") {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.hide();
