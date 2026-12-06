@@ -1,17 +1,19 @@
-use chrono::Local;
 use keyring::Entry;
-use rodio::{buffer::SamplesBuffer, OutputStream, Sink, Source};
-use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde::Deserialize;
+use serde_json::json;
 use std::{
+    collections::HashMap,
+    fs::{self, File, OpenOptions},
+    io::{Read, Write},
+    path::PathBuf,
     sync::{
-        atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, Sender, SyncSender},
-        Mutex,
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+        mpsc::{self, Sender},
+        Arc, Mutex, OnceLock,
     },
-    thread,
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -21,83 +23,437 @@ use tauri::{
 const CONFIG_URL: &str = "https://jeetracker-fawn.vercel.app/api/cloud-config";
 const KEYRING_SERVICE: &str = "JEE Tracker Companion";
 const KEYRING_ACCOUNT: &str = "desktop-device-token";
+const STUDY_URL: &str = "https://jeetracker-fawn.vercel.app/";
 
 #[derive(Clone, Deserialize)]
-struct CloudConfig { configured: bool, url: String, key: String }
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-struct Task {
-    id: String,
-    title: String,
-    subject: String,
-    minutes: u32,
-    kind: String,
-    priority: String,
-}
-
-#[derive(Clone, Deserialize)]
-struct Schedule {
-    enabled: bool,
-    pending_count: u32,
-    suppressed: bool,
-    next_at: Option<String>,
-    last_sent_at: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct DesktopStateResponse {
-    ok: bool,
-    schedule: Option<Schedule>,
-    tasks: Vec<Task>,
-    active_flow: bool,
-    device_name: Option<String>,
-    #[serde(default)] missed_alarm: bool,
-}
-
-#[derive(Serialize, Clone)]
-struct AlarmEvent {
-    tasks: Vec<Task>,
-    pending_count: u32,
-    test: bool,
-    missed_alarm: bool,
-}
-
-#[derive(Serialize, Clone)]
-struct SyncEvent {
-    connected: bool,
-    pending_count: u32,
-    next_at: Option<String>,
-    active_flow: bool,
-    synced_at: String,
-}
-
-enum AudioCommand {
-    Start(SyncSender<Result<(), String>>),
-    Stop,
+struct CloudConfig {
+    configured: bool,
+    url: String,
+    key: String,
 }
 
 struct CompanionState {
     http: reqwest::Client,
     config: tokio::sync::Mutex<Option<CloudConfig>>,
-    last_seen_sent_at: Mutex<Option<String>>,
-    audio_tx: Sender<AudioCommand>,
-    quitting: AtomicBool,
+    minimise_to_tray: Arc<AtomicBool>,
 }
 
 impl CompanionState {
-    fn new(audio_tx: Sender<AudioCommand>) -> Self {
+    fn new() -> Self {
         Self {
             http: reqwest::Client::builder()
-                .user_agent("JEE-Tracker-Companion/0.3.1")
+                .user_agent("Exam-Tracker-Desktop/0.4.0")
                 .timeout(Duration::from_secs(12))
                 .build()
                 .expect("HTTP client should initialize"),
             config: tokio::sync::Mutex::new(None),
-            last_seen_sent_at: Mutex::new(None),
-            audio_tx,
-            quitting: AtomicBool::new(false),
+            minimise_to_tray: Arc::new(AtomicBool::new(true)),
         }
     }
+}
+
+
+static WORKSPACE_SAVE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+fn workspace_directory(app: &AppHandle) -> Result<PathBuf, String> {
+    let directory = app.path().app_data_dir()
+        .map_err(|error| format!("Could not resolve the application data directory: {error}"))?;
+    fs::create_dir_all(&directory)
+        .map_err(|error| format!("Could not create the application data directory: {error}"))?;
+    Ok(directory)
+}
+
+
+fn diagnostic_log_path(app: &AppHandle) -> Result<PathBuf, String> {
+    let directory = workspace_directory(app)?.join("logs");
+    fs::create_dir_all(&directory)
+        .map_err(|error| format!("Could not create local diagnostic directory: {error}"))?;
+    Ok(directory.join("desktop.jsonl"))
+}
+
+fn append_native_diagnostic(app: &AppHandle, level: &str, code: &str) -> Result<(), String> {
+    if !matches!(level, "info" | "warn" | "error") {
+        return Err("Diagnostic level must be info, warn or error.".into());
+    }
+    if code.is_empty() || code.len() > 80 ||
+        !code.chars().all(|character| character.is_ascii_alphanumeric() || character == '-' || character == '_') {
+        return Err("Diagnostic event codes must be short, non-sensitive identifiers.".into());
+    }
+
+    let path = diagnostic_log_path(app)?;
+    if let Ok(metadata) = fs::metadata(&path) {
+        if metadata.len() > 1_048_576 {
+            let previous = path.with_extension("jsonl.1");
+            let _ = fs::remove_file(&previous);
+            fs::rename(&path, &previous)
+                .map_err(|error| format!("Could not rotate local diagnostics: {error}"))?;
+        }
+    }
+
+    let record = json!({
+        "at": chrono::Utc::now().to_rfc3339(),
+        "level": level,
+        "code": code,
+        "version": env!("CARGO_PKG_VERSION"),
+        "platform": std::env::consts::OS,
+        "architecture": std::env::consts::ARCH
+    });
+    let mut file = OpenOptions::new().create(true).append(true).open(&path)
+        .map_err(|error| format!("Could not open local diagnostic log: {error}"))?;
+    writeln!(file, "{}", record)
+        .map_err(|error| format!("Could not append local diagnostic event: {error}"))
+}
+
+#[tauri::command]
+fn record_diagnostic_event(app: AppHandle, level: String, code: String) -> Result<(), String> {
+    append_native_diagnostic(&app, &level, &code)
+}
+
+#[tauri::command]
+fn get_diagnostic_report(app: AppHandle) -> Result<String, String> {
+    let path = diagnostic_log_path(&app)?;
+    let mut records = Vec::new();
+    if let Ok(mut file) = File::open(path) {
+        let mut contents = String::new();
+        file.read_to_string(&mut contents)
+            .map_err(|error| format!("Could not read local diagnostics: {error}"))?;
+        records.extend(contents.lines().map(str::to_string));
+    }
+    let start = records.len().saturating_sub(100);
+    let recent = records.into_iter().skip(start).collect::<Vec<_>>();
+    Ok(format!(
+        "Exam Tracker Desktop {}\nPlatform: {} {}\n\nRecent local technical events (no tasks, notes, credentials or activity content):\n{}",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        recent.join("\n"),
+    ))
+}
+
+#[tauri::command]
+fn load_workspace(app: AppHandle) -> Result<Option<String>, String> {
+    let directory = workspace_directory(&app)?;
+    let mut candidates = fs::read_dir(&directory)
+        .map_err(|error| format!("Could not inspect local workspace snapshots: {error}"))?
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let path = entry.path();
+            let name = path.file_name()?.to_string_lossy();
+            if name.starts_with("workspace-") && name.ends_with(".json") {
+                let modified = entry.metadata().ok()?.modified().ok()?;
+                Some((modified, path))
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    candidates.sort_by(|a, b| b.0.cmp(&a.0));
+
+    for (_, path) in candidates {
+        let payload = match fs::read_to_string(&path) {
+            Ok(payload) => payload,
+            Err(_) => continue,
+        };
+        let valid_snapshot = match serde_json::from_str::<serde_json::Value>(&payload) {
+            Ok(value) => {
+                value.is_object()
+                    && value.get("version").and_then(|v| v.as_u64()) == Some(1)
+                    && value.get("tasks").and_then(serde_json::Value::as_array).is_some()
+                    && value.get("notes").and_then(serde_json::Value::as_array).is_some()
+                    && value.get("logs").and_then(serde_json::Value::as_array).is_some()
+                    && value.get("session").map(serde_json::Value::is_object).unwrap_or(false)
+                    && value.get("sessionEvents").map(serde_json::Value::is_array).unwrap_or(true)
+                    && value.get("pendingOperations").map(serde_json::Value::is_array).unwrap_or(true)
+            }
+            Err(_) => false,
+        };
+        if !valid_snapshot {
+            continue;
+        }
+        return Ok(Some(payload));
+    }
+    Ok(None)
+}
+
+#[tauri::command]
+fn save_workspace(app: AppHandle, payload: String) -> Result<(), String> {
+    const MAX_WORKSPACE_BYTES: usize = 8 * 1024 * 1024;
+    if payload.len() > MAX_WORKSPACE_BYTES {
+        return Err("The local workspace snapshot exceeds the 8 MB safety limit.".into());
+    }
+
+    let parsed = serde_json::from_str::<serde_json::Value>(&payload)
+        .map_err(|error| format!("The local workspace snapshot is invalid JSON: {error}"))?;
+    if !parsed.is_object() || parsed.get("version").and_then(|v| v.as_u64()) != Some(1) {
+        return Err("The local workspace snapshot has an unsupported format.".into());
+    }
+
+    let directory = workspace_directory(&app)?;
+    let timestamp = SystemTime::now().duration_since(UNIX_EPOCH)
+        .unwrap_or_default().as_nanos();
+    let sequence = WORKSPACE_SAVE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let stem = format!("workspace-{timestamp}-{}-{sequence}", std::process::id());
+    let temporary = directory.join(format!(".{stem}.tmp"));
+    let destination = directory.join(format!("{stem}.json"));
+
+    let write_result = (|| -> Result<(), String> {
+        let mut file = File::create(&temporary)
+            .map_err(|error| format!("Could not create a local workspace snapshot: {error}"))?;
+        file.write_all(payload.as_bytes())
+            .map_err(|error| format!("Could not write the local workspace snapshot: {error}"))?;
+        file.sync_all()
+            .map_err(|error| format!("Could not flush the local workspace snapshot: {error}"))?;
+        fs::rename(&temporary, &destination)
+            .map_err(|error| format!("Could not commit the local workspace snapshot: {error}"))?;
+        Ok(())
+    })();
+
+    if write_result.is_err() {
+        let _ = fs::remove_file(&temporary);
+        return write_result;
+    }
+
+    // Keep a small rolling history so an interrupted/corrupt newest snapshot
+    // can fall back to an earlier valid copy without unbounded disk growth.
+    let mut snapshots = fs::read_dir(&directory)
+        .map_err(|error| format!("Snapshot saved, but retention cleanup failed: {error}"))?
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let path = entry.path();
+            let name = path.file_name()?.to_string_lossy();
+            if name.starts_with("workspace-") && name.ends_with(".json") {
+                let modified = entry.metadata().ok()?.modified().ok()?;
+                Some((modified, path))
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    snapshots.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, old_path) in snapshots.into_iter().skip(5) {
+        let _ = fs::remove_file(old_path);
+    }
+    Ok(())
+}
+
+
+#[cfg(windows)]
+mod windows_focus_monitor {
+    use super::*;
+    use serde_json::json;
+    use std::ffi::c_void;
+
+    const WM_TIMER: u32 = 0x0113;
+    const WM_POWERBROADCAST: u32 = 0x0218;
+    const WM_WTSSESSION_CHANGE: u32 = 0x02B1;
+    const PBT_APMSUSPEND: usize = 0x0004;
+    const PBT_APMRESUMEAUTOMATIC: usize = 0x0012;
+    const WTS_SESSION_LOCK: usize = 0x7;
+    const WTS_SESSION_UNLOCK: usize = 0x8;
+    const NOTIFY_FOR_THIS_SESSION: u32 = 0;
+    const EX_TOOLWINDOW: u32 = 0x00000080;
+
+    #[derive(Clone, Copy)]
+    pub enum Signal {
+        IdleThresholdReached(u32),
+        SessionLocked,
+        SessionUnlocked,
+        SystemSuspending,
+        SystemResumed,
+    }
+
+    static SIGNAL_TX: OnceLock<Sender<Signal>> = OnceLock::new();
+    static IDLE_ENABLED: AtomicBool = AtomicBool::new(false);
+    static IDLE_THRESHOLD_SECONDS: AtomicU32 = AtomicU32::new(0);
+    static IDLE_LATCHED: AtomicBool = AtomicBool::new(false);
+
+    #[repr(C)]
+    struct Point { x: i32, y: i32 }
+
+    #[repr(C)]
+    struct Message {
+        hwnd: isize,
+        message: u32,
+        w_param: usize,
+        l_param: isize,
+        time: u32,
+        point: Point,
+        private: u32,
+    }
+
+    type WindowProcedure = unsafe extern "system" fn(isize, u32, usize, isize) -> isize;
+
+    #[repr(C)]
+    struct WindowClass {
+        style: u32,
+        window_proc: Option<WindowProcedure>,
+        class_extra: i32,
+        window_extra: i32,
+        instance: isize,
+        icon: isize,
+        cursor: isize,
+        background: isize,
+        menu_name: *const u16,
+        class_name: *const u16,
+    }
+
+    #[repr(C)]
+    struct LastInputInfo {
+        size: u32,
+        tick: u32,
+    }
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn RegisterClassW(class: *const WindowClass) -> u16;
+        fn CreateWindowExW(
+            extended_style: u32, class_name: *const u16, window_name: *const u16,
+            style: u32, x: i32, y: i32, width: i32, height: i32,
+            parent: isize, menu: isize, instance: isize, parameter: *const c_void,
+        ) -> isize;
+        fn DefWindowProcW(hwnd: isize, message: u32, w_param: usize, l_param: isize) -> isize;
+        fn GetMessageW(message: *mut Message, hwnd: isize, min: u32, max: u32) -> i32;
+        fn TranslateMessage(message: *const Message) -> i32;
+        fn DispatchMessageW(message: *const Message) -> isize;
+        fn SetTimer(
+            hwnd: isize, event_id: usize, interval_ms: u32,
+            callback: Option<unsafe extern "system" fn(isize, u32, usize, u32)>,
+        ) -> usize;
+        fn GetLastInputInfo(info: *mut LastInputInfo) -> i32;
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetModuleHandleW(module_name: *const u16) -> isize;
+        fn GetTickCount() -> u32;
+    }
+
+    #[link(name = "wtsapi32")]
+    unsafe extern "system" {
+        fn WTSRegisterSessionNotification(hwnd: isize, flags: u32) -> i32;
+        fn WTSUnRegisterSessionNotification(hwnd: isize) -> i32;
+    }
+
+    fn send(signal: Signal) {
+        if let Some(sender) = SIGNAL_TX.get() {
+            let _ = sender.send(signal);
+        }
+    }
+
+    unsafe extern "system" fn monitor_window_proc(
+        hwnd: isize,
+        message: u32,
+        w_param: usize,
+        l_param: isize,
+    ) -> isize {
+        match message {
+            WM_WTSSESSION_CHANGE if w_param == WTS_SESSION_LOCK => send(Signal::SessionLocked),
+            WM_WTSSESSION_CHANGE if w_param == WTS_SESSION_UNLOCK => send(Signal::SessionUnlocked),
+            WM_POWERBROADCAST if w_param == PBT_APMSUSPEND => send(Signal::SystemSuspending),
+            WM_POWERBROADCAST if w_param == PBT_APMRESUMEAUTOMATIC => send(Signal::SystemResumed),
+            WM_TIMER => {
+                let threshold = IDLE_THRESHOLD_SECONDS.load(Ordering::Relaxed);
+                if IDLE_ENABLED.load(Ordering::Relaxed) && threshold > 0 {
+                    let mut info = LastInputInfo { size: std::mem::size_of::<LastInputInfo>() as u32, tick: 0 };
+                    let read_ok = unsafe { GetLastInputInfo(&mut info) } != 0;
+                    if read_ok {
+                        let idle_seconds = unsafe { GetTickCount() }.wrapping_sub(info.tick) / 1_000;
+                        if idle_seconds >= threshold && !IDLE_LATCHED.swap(true, Ordering::Relaxed) {
+                            send(Signal::IdleThresholdReached(idle_seconds));
+                        } else if idle_seconds < threshold {
+                            IDLE_LATCHED.store(false, Ordering::Relaxed);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        unsafe { DefWindowProcW(hwnd, message, w_param, l_param) }
+    }
+
+    pub fn configure_idle(enabled: bool, threshold_minutes: u32) {
+        IDLE_ENABLED.store(enabled, Ordering::Relaxed);
+        IDLE_THRESHOLD_SECONDS.store(
+            if enabled { threshold_minutes.clamp(1, 120) * 60 } else { 0 },
+            Ordering::Relaxed,
+        );
+        if !enabled { IDLE_LATCHED.store(false, Ordering::Relaxed); }
+    }
+
+    pub fn run(app: AppHandle) {
+        let (sender, receiver) = mpsc::channel::<Signal>();
+        let _ = SIGNAL_TX.set(sender);
+
+        std::thread::Builder::new()
+            .name("exam-tracker-windows-session-events".into())
+            .spawn(move || {
+                while let Ok(signal) = receiver.recv() {
+                    let payload = match signal {
+                        Signal::IdleThresholdReached(idle_seconds) => {
+                            json!({ "type": "idle", "idleMs": idle_seconds as u64 * 1_000 })
+                        }
+                        Signal::SessionLocked => json!({ "type": "locked" }),
+                        Signal::SessionUnlocked => json!({ "type": "unlocked" }),
+                        Signal::SystemSuspending => json!({ "type": "sleep" }),
+                        Signal::SystemResumed => json!({ "type": "wake" }),
+                    };
+                    let _ = app.emit("system-focus-interruption", payload);
+                }
+            })
+            .expect("focus signal bridge thread should start");
+
+        std::thread::Builder::new()
+            .name("exam-tracker-windows-message-monitor".into())
+            .spawn(move || unsafe {
+                let instance = GetModuleHandleW(std::ptr::null());
+                let class_name: Vec<u16> = "ExamTrackerDesktopFocusMonitor\0".encode_utf16().collect();
+                let window_name: Vec<u16> = "Exam Tracker Focus Monitor\0".encode_utf16().collect();
+                let class = WindowClass {
+                    style: 0,
+                    window_proc: Some(monitor_window_proc),
+                    class_extra: 0,
+                    window_extra: 0,
+                    instance,
+                    icon: 0,
+                    cursor: 0,
+                    background: 0,
+                    menu_name: std::ptr::null(),
+                    class_name: class_name.as_ptr(),
+                };
+                if RegisterClassW(&class) == 0 { return; }
+
+                // Hidden top-level tool window: receives WTS and power-broadcast
+                // messages without appearing in the taskbar or capturing input.
+                let hwnd = CreateWindowExW(
+                    EX_TOOLWINDOW,
+                    class_name.as_ptr(),
+                    window_name.as_ptr(),
+                    0, 0, 0, 0, 0,
+                    0, 0, instance, std::ptr::null(),
+                );
+                if hwnd == 0 { return; }
+
+                let _ = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
+                let _ = SetTimer(hwnd, 1, 1_000, None);
+                let mut message = Message {
+                    hwnd: 0, message: 0, w_param: 0, l_param: 0,
+                    time: 0, point: Point { x: 0, y: 0 }, private: 0,
+                };
+                while GetMessageW(&mut message, 0, 0, 0) > 0 {
+                    let _ = TranslateMessage(&message);
+                    let _ = DispatchMessageW(&message);
+                }
+                let _ = WTSUnRegisterSessionNotification(hwnd);
+            })
+            .expect("Windows focus monitor thread should start");
+    }
+}
+
+#[cfg(not(windows))]
+mod windows_focus_monitor {
+    use super::*;
+    pub fn configure_idle(_enabled: bool, _threshold_minutes: u32) {}
+    pub fn run(_app: AppHandle) {}
 }
 
 fn token_entry() -> Result<Entry, String> {
@@ -110,8 +466,9 @@ fn read_device_token() -> Option<String> {
 }
 
 fn save_device_token(token: &str) -> Result<(), String> {
-    token_entry()?.set_password(token)
-        .map_err(|error| format!("Could not store the device credential in Windows Credential Manager: {error}"))
+    token_entry()?
+        .set_password(token)
+        .map_err(|error| format!("Could not store the device credential securely: {error}"))
 }
 
 fn delete_device_token() -> Result<(), String> {
@@ -122,9 +479,14 @@ fn delete_device_token() -> Result<(), String> {
     }
 }
 
-async fn cloud_config(state: &CompanionState, force_refresh: bool) -> Result<CloudConfig, String> {
+async fn cloud_config(
+    state: &CompanionState,
+    force_refresh: bool,
+) -> Result<CloudConfig, String> {
     if !force_refresh {
-        if let Some(config) = state.config.lock().await.clone() { return Ok(config); }
+        if let Some(config) = state.config.lock().await.clone() {
+            return Ok(config);
+        }
     }
     let response = state.http.get(CONFIG_URL).send().await
         .map_err(|error| format!("Could not reach the tracker configuration endpoint: {error}"))?;
@@ -137,356 +499,398 @@ async fn cloud_config(state: &CompanionState, force_refresh: bool) -> Result<Clo
     Ok(config)
 }
 
-async fn post_action(state: &CompanionState, bearer: &str, body: Value) -> Result<Value, String> {
+async fn post_action(
+    state: &CompanionState,
+    bearer: &str,
+    body: serde_json::Value,
+) -> Result<serde_json::Value, String> {
     let config = cloud_config(state, false).await?;
-    let endpoint = format!("{}/functions/v1/jee-tracker-push", config.url.trim_end_matches('/'));
+    let endpoint = format!(
+        "{}/functions/v1/jee-tracker-push",
+        config.url.trim_end_matches('/')
+    );
     let response = state.http.post(endpoint)
         .header("apikey", &config.key)
         .bearer_auth(bearer)
         .json(&body)
         .send().await
-        .map_err(|error| format!("Could not reach the tracker reminder service: {error}"))?;
+        .map_err(|error| format!("Could not reach the tracker device service: {error}"))?;
     let status = response.status();
-    let payload: Value = response.json().await
-        .map_err(|error| format!("Reminder service returned an unreadable response: {error}"))?;
+    let payload: serde_json::Value = response.json().await
+        .map_err(|error| format!("Device service returned an unreadable response: {error}"))?;
     if !status.is_success() {
-        return Err(payload.get("error").and_then(Value::as_str)
-            .unwrap_or("The reminder service rejected the request.").to_string());
+        return Err(payload.get("error").and_then(serde_json::Value::as_str)
+            .unwrap_or("The device service rejected the request.").to_string());
     }
     Ok(payload)
 }
 
-fn show_window(app: &AppHandle, alarm: bool) {
+fn show_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();
-        let _ = window.set_always_on_top(alarm);
         let _ = window.set_focus();
     }
 }
 
-fn repeating_alarm_source() -> SamplesBuffer<f32> {
-    const SAMPLE_RATE: u32 = 44_100;
-    const TONE_MS: u32 = 240;
-    const PAUSE_MS: u32 = 230;
-    const FREQUENCY: f32 = 880.0;
-
-    let tone_samples = (SAMPLE_RATE * TONE_MS / 1_000) as usize;
-    let pause_samples = (SAMPLE_RATE * PAUSE_MS / 1_000) as usize;
-    let mut samples = Vec::with_capacity(tone_samples + pause_samples);
-
-    for index in 0..tone_samples {
-        let time = index as f32 / SAMPLE_RATE as f32;
-        samples.push((std::f32::consts::TAU * FREQUENCY * time).sin() * 0.24);
-    }
-    samples.resize(tone_samples + pause_samples, 0.0);
-
-    SamplesBuffer::new(1, SAMPLE_RATE, samples)
+#[tauri::command]
+fn show_main_window(app: AppHandle) -> Result<(), String> {
+    let window = app.get_webview_window("main")
+        .ok_or("The main desktop window is not available.")?;
+    window.show().map_err(|error| format!("Could not show main workspace: {error}"))?;
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    Ok(())
 }
 
-// CPAL's OutputStream is intentionally !Send on Windows. Keep the stream and
-// Sink entirely on one dedicated OS thread; the rest of the app sends only
-// Start/Stop messages through a thread-safe channel.
-fn audio_worker(receiver: Receiver<AudioCommand>) {
-    let mut stream: Option<OutputStream> = None;
-    let mut sink: Option<Sink> = None;
+#[tauri::command]
+fn show_focus_timer(app: AppHandle, always_on_top: bool) -> Result<(), String> {
+    let window = app.get_webview_window("focus")
+        .ok_or("The floating focus window is not available.")?;
+    window.set_always_on_top(always_on_top)
+        .map_err(|error| format!("Could not set floating timer behaviour: {error}"))?;
+    window.show()
+        .map_err(|error| format!("Could not show the floating focus window: {error}"))?;
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    Ok(())
+}
 
-    while let Ok(command) = receiver.recv() {
-        match command {
-            AudioCommand::Start(reply) => {
-                let result = if sink.as_ref().map(|current| !current.empty()).unwrap_or(false) {
-                    Ok(())
-                } else {
-                    sink = None;
-                    stream = None;
+#[tauri::command]
+fn hide_focus_timer(app: AppHandle) -> Result<(), String> {
+    let window = app.get_webview_window("focus")
+        .ok_or("The floating focus window is not available.")?;
+    window.hide()
+        .map_err(|error| format!("Could not hide the floating focus window: {error}"))
+}
 
-                    match OutputStream::try_default() {
-                        Err(error) => Err(format!("Windows audio output could not start: {error}")),
-                        Ok((new_stream, handle)) => match Sink::try_new(&handle) {
-                            Err(error) => Err(format!("Windows audio player could not start: {error}")),
-                            Ok(new_sink) => {
-                                new_sink.set_volume(0.9);
-                                new_sink.append(repeating_alarm_source().repeat_infinite());
-                                stream = Some(new_stream);
-                                sink = Some(new_sink);
-                                Ok(())
-                            }
-                        },
-                    }
-                };
-                let _ = reply.send(result);
-            }
-            AudioCommand::Stop => {
-                if let Some(current) = sink.take() {
-                    current.stop();
-                }
-                stream = None;
-            }
+#[tauri::command]
+fn set_focus_timer_always_on_top(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let window = app.get_webview_window("focus")
+        .ok_or("The floating focus window is not available.")?;
+    window.set_always_on_top(enabled)
+        .map_err(|error| format!("Could not update floating timer z-order: {error}"))
+}
+
+#[tauri::command]
+fn show_glance_widget(app: AppHandle, always_on_top: bool) -> Result<(), String> {
+    let window = app.get_webview_window("glance")
+        .ok_or("The Today Glance widget is not available.")?;
+    window.set_always_on_top(always_on_top)
+        .map_err(|error| format!("Could not set Today Glance z-order: {error}"))?;
+    window.show()
+        .map_err(|error| format!("Could not show Today Glance: {error}"))?;
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    Ok(())
+}
+
+#[tauri::command]
+fn hide_glance_widget(app: AppHandle) -> Result<(), String> {
+    let window = app.get_webview_window("glance")
+        .ok_or("The Today Glance widget is not available.")?;
+    window.hide()
+        .map_err(|error| format!("Could not hide Today Glance: {error}"))
+}
+
+#[tauri::command]
+fn set_glance_widget_always_on_top(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let window = app.get_webview_window("glance")
+        .ok_or("The Today Glance widget is not available.")?;
+    window.set_always_on_top(enabled)
+        .map_err(|error| format!("Could not update Today Glance z-order: {error}"))
+}
+
+static SHORTCUT_ACTIONS: OnceLock<Mutex<HashMap<Shortcut, &'static str>>> = OnceLock::new();
+
+fn set_global_shortcuts_enabled(
+    app: &AppHandle,
+    enabled: bool,
+    shortcut_definitions: &[String],
+) -> Result<(), String> {
+    const ACTIONS: [&str; 4] = ["open", "start", "quick-add", "toggle-pause"];
+    if shortcut_definitions.len() != ACTIONS.len() {
+        return Err("Exactly four desktop shortcuts must be supplied.".into());
+    }
+
+    let manager = app.global_shortcut();
+    manager.unregister_all()
+        .map_err(|error| format!("Could not clear existing global shortcuts: {error}"))?;
+
+    let mut parsed: Vec<(Shortcut, &'static str)> = Vec::with_capacity(ACTIONS.len());
+    for (definition, action) in shortcut_definitions.iter().zip(ACTIONS) {
+        let normalised = definition.trim().to_ascii_lowercase();
+        if normalised.is_empty() || normalised.len() > 40 {
+            return Err("A shortcut definition is empty or too long.".into());
+        }
+        if normalised.split('+').count() < 2 {
+            return Err("Every global shortcut must include a modifier and a key.".into());
+        }
+        if ["alt+f4", "ctrl+alt+delete", "ctrl+shift+escape"].contains(&normalised.as_str()) {
+            return Err("This key combination is reserved by Windows.".into());
+        }
+
+        let shortcut: Shortcut = normalised.parse()
+            .map_err(|error| format!("Invalid shortcut '{normalised}': {error}"))?;
+        let uses_modifier = shortcut.mods.contains(Modifiers::ALT)
+            || shortcut.mods.contains(Modifiers::SHIFT)
+            || shortcut.mods.contains(Modifiers::CONTROL);
+        if !uses_modifier {
+            return Err("Global shortcuts must use Ctrl, Alt or Shift.".into());
+        }
+        if shortcut.mods.contains(Modifiers::SUPER) {
+            return Err("Windows-key shortcuts are not supported.".into());
+        }
+        if parsed.iter().any(|(existing, _)| *existing == shortcut) {
+            return Err("Each desktop action must have a different shortcut.".into());
+        }
+        parsed.push((shortcut, action));
+    }
+
+    if !enabled {
+        if let Some(actions) = SHORTCUT_ACTIONS.get() {
+            actions.lock()
+                .map_err(|_| "The global shortcut map is unavailable.".to_string())?
+                .clear();
+        }
+        return Ok(());
+    }
+
+    for (shortcut, action) in &parsed {
+        if let Err(error) = manager.register(*shortcut) {
+            let _ = manager.unregister_all();
+            return Err(format!("Could not register the shortcut for {action}. It may conflict with Windows or another application: {error}"));
         }
     }
 
-    if let Some(current) = sink.take() {
-        current.stop();
+    let actions = SHORTCUT_ACTIONS.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut action_map = actions.lock()
+        .map_err(|_| "The global shortcut map is unavailable.".to_string())?;
+    action_map.clear();
+    for (shortcut, action) in parsed {
+        action_map.insert(shortcut, action);
     }
-    stream = None;
+    Ok(())
 }
 
-fn start_alarm_audio(state: &CompanionState) -> Result<(), String> {
-    let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-    state.audio_tx.send(AudioCommand::Start(reply_tx))
-        .map_err(|error| format!("The audio worker is unavailable: {error}"))?;
-    reply_rx.recv_timeout(Duration::from_secs(8))
-        .map_err(|error| format!("The Windows audio worker did not respond: {error}"))?
+#[tauri::command]
+fn configure_global_shortcuts(
+    app: AppHandle,
+    enabled: bool,
+    shortcuts: Vec<String>,
+) -> Result<(), String> {
+    set_global_shortcuts_enabled(&app, enabled, &shortcuts)
 }
 
-fn stop_alarm_audio(state: &CompanionState) {
-    let _ = state.audio_tx.send(AudioCommand::Stop);
-}
-
-fn emit_test_alarm(app: &AppHandle) {
-    show_window(app, true);
-    let _ = app.emit("alarm-fired", AlarmEvent { tasks: Vec::new(), pending_count: 0, test: true, missed_alarm: false });
+fn dispatch_tray_action(app: &AppHandle, action: &str) {
+    let _ = app.emit("tray-action", action.to_string());
+    show_window(app);
 }
 
 #[cfg(windows)]
-fn find_brave_executable() -> Option<std::path::PathBuf> {
-    use std::path::PathBuf;
-    use winreg::{
-        enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE},
-        RegKey,
-    };
+fn open_with_default_browser(url: &str) -> Result<(), String> {
+    // The Windows shell start verb uses the user's registered default URL handler.
+    std::process::Command::new("explorer.exe")
+        .arg(url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("Could not open the Windows default browser: {error}"))
+}
 
-    // Prefer the registered Brave application path so custom install locations
-    // work, then check the standard per-user and machine-wide install folders.
-    let app_path_keys = [
-        (HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\App Paths\brave.exe"),
-        (HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\App Paths\brave.exe"),
-        (HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\brave.exe"),
-    ];
-    for (hive, key_path) in app_path_keys {
-        if let Ok(key) = RegKey::predef(hive).open_subkey(key_path) {
-            if let Ok(raw_path) = key.get_value::<String, _>("") {
-                let path = PathBuf::from(raw_path.trim().trim_matches('"'));
-                if path.is_file() {
-                    return Some(path);
-                }
-            }
-        }
-    }
+#[cfg(target_os = "macos")]
+fn open_with_default_browser(url: &str) -> Result<(), String> {
+    std::process::Command::new("open")
+        .arg(url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("Could not open the default browser: {error}"))
+}
 
-    let mut candidates = Vec::new();
-    for variable in ["PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"] {
-        if let Some(root) = std::env::var_os(variable) {
-            candidates.push(
-                PathBuf::from(root)
-                    .join("BraveSoftware")
-                    .join("Brave-Browser")
-                    .join("Application")
-                    .join("brave.exe"),
-            );
-        }
+#[cfg(all(unix, not(target_os = "macos")))]
+fn open_with_default_browser(url: &str) -> Result<(), String> {
+    std::process::Command::new("xdg-open")
+        .arg(url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("Could not open the default browser: {error}"))
+}
+
+fn validate_tracker_url(raw: &str) -> Result<String, String> {
+    let parsed = url::Url::parse(raw)
+        .map_err(|_| "The Exam Tracker link is not a valid URL.".to_string())?;
+    if parsed.scheme() != "https"
+        || parsed.host_str() != Some("jeetracker-fawn.vercel.app")
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.port().is_some()
+    {
+        return Err("Only secure links to the official Exam Tracker website can be opened.".into());
     }
-    candidates.into_iter().find(|path| path.is_file())
+    Ok(parsed.to_string())
 }
 
 #[tauri::command]
 fn open_study_url() -> Result<(), String> {
-    const STUDY_URL: &str = "https://jeetracker-fawn.vercel.app/";
-
-    #[cfg(windows)]
-    {
-        let browser = find_brave_executable().ok_or_else(|| {
-            "Brave Browser was not found. Install Brave, then click Start Study again.".to_string()
-        })?;
-        std::process::Command::new(&browser)
-            .arg(STUDY_URL)
-            .spawn()
-            .map_err(|error| format!("Could not start Brave at {}: {error}", browser.display()))?;
-        Ok(())
-    }
-
-    #[cfg(not(windows))]
-    {
-        Err("Direct Brave launching is currently supported by the Windows companion build only.".into())
-    }
+    open_with_default_browser(STUDY_URL)
 }
 
 #[tauri::command]
-async fn claim_device(code: String, device_name: String, state: State<'_, CompanionState>) -> Result<(), String> {
+fn open_tracker_url(url: String) -> Result<(), String> {
+    let safe_url = validate_tracker_url(&url)?;
+    open_with_default_browser(&safe_url)
+}
+
+#[tauri::command]
+async fn claim_device(
+    code: String,
+    device_name: String,
+    state: State<'_, CompanionState>,
+) -> Result<(), String> {
     let config = cloud_config(&state, true).await?;
-    let endpoint = format!("{}/functions/v1/jee-tracker-push", config.url.trim_end_matches('/'));
+    let endpoint = format!(
+        "{}/functions/v1/jee-tracker-push",
+        config.url.trim_end_matches('/')
+    );
     let response = state.http.post(endpoint)
         .header("apikey", &config.key)
         .bearer_auth(&config.key)
-        .json(&json!({"action":"desktop_pair_claim","code":code.trim().to_uppercase(),"device_name":device_name}))
+        .json(&json!({
+            "action": "desktop_pair_claim",
+            "code": code.trim().to_uppercase(),
+            "device_name": device_name
+        }))
         .send().await
         .map_err(|error| format!("Could not contact the pairing service: {error}"))?;
     let status = response.status();
-    let payload: Value = response.json().await
+    let payload: serde_json::Value = response.json().await
         .map_err(|error| format!("Pairing service returned an unreadable response: {error}"))?;
     if !status.is_success() {
-        return Err(payload.get("error").and_then(Value::as_str).unwrap_or("Pairing failed.").to_string());
+        return Err(payload.get("error").and_then(serde_json::Value::as_str)
+            .unwrap_or("Pairing failed.").to_string());
     }
-    let token = payload.get("device_token").and_then(Value::as_str)
+    let token = payload.get("device_token").and_then(serde_json::Value::as_str)
         .ok_or("Pairing succeeded but the device credential was missing.")?;
-    save_device_token(token)?;
-    if let Ok(mut seen) = state.last_seen_sent_at.lock() { *seen = None; }
-    Ok(())
+    save_device_token(token)
 }
 
 #[tauri::command]
-fn connection_status() -> bool { read_device_token().is_some() }
-
-#[tauri::command]
-async fn sync_now(state: State<'_, CompanionState>) -> Result<(), String> {
-    let token = read_device_token().ok_or("This desktop is not connected yet.")?;
-    let local_now = Local::now();
-    let date_key = local_now.format("%Y-%m-%d").to_string();
-    let local_time = local_now.format("%H:%M").to_string();
-    let _ = post_action(&state, &token, json!({"action":"desktop_state","date_key":date_key,"local_time":local_time})).await?;
-    Ok(())
-}
-
-#[tauri::command]
-fn test_alarm(app: AppHandle, state: State<'_, CompanionState>) -> Result<(), String> {
-    start_alarm_audio(&state)?;
-    emit_test_alarm(&app);
-    Ok(())
-}
-
-#[tauri::command]
-fn stop_alarm(state: State<'_, CompanionState>) { stop_alarm_audio(&state); }
-
-#[tauri::command]
-async fn respond_to_alarm(ack_action: String, minutes: u32, state: State<'_, CompanionState>) -> Result<(), String> {
-    let token = read_device_token().ok_or("This desktop is not connected.")?;
-    let response = post_action(&state, &token, json!({
-        "action":"desktop_ack", "ack_action":ack_action, "minutes":minutes
-    })).await?;
-    stop_alarm_audio(&state);
-    if response.get("ok").and_then(Value::as_bool) != Some(true) {
-        return Err("The reminder response was not saved.".into());
-    }
-    Ok(())
+fn connection_status() -> bool {
+    read_device_token().is_some()
 }
 
 #[tauri::command]
 async fn disconnect_device(state: State<'_, CompanionState>) -> Result<(), String> {
     if let Some(token) = read_device_token() {
-        let _ = post_action(&state, &token, json!({"action":"desktop_revoke_self"})).await;
+        // Do not describe a device as revoked until the server confirms it.
+        // An offline/rejected request leaves the local credential in place so
+        // the user can retry instead of leaving an active remote credential behind.
+        let response = post_action(&state, &token, json!({ "action": "desktop_revoke_self" })).await?;
+        let confirmed = response.get("revoked").and_then(serde_json::Value::as_bool) == Some(true)
+            || response.get("success").and_then(serde_json::Value::as_bool) == Some(true)
+            || response.get("ok").and_then(serde_json::Value::as_bool) == Some(true);
+        if !confirmed {
+            return Err("The server did not confirm device revocation. This computer remains paired.".into());
+        }
     }
-    delete_device_token()?;
-    stop_alarm_audio(&state);
-    if let Ok(mut seen) = state.last_seen_sent_at.lock() { *seen = None; }
-    Ok(())
+    delete_device_token()
 }
 
-fn start_poller(app: AppHandle) {
-    tauri::async_runtime::spawn(async move {
-        let mut first_poll = true;
-        loop {
-            if first_poll { first_poll = false; } else { tokio::time::sleep(Duration::from_secs(10)).await; }
-            let state = app.state::<CompanionState>();
-            if state.quitting.load(Ordering::Relaxed) { break; }
-            let Some(token) = read_device_token() else {
-                let _ = app.emit("companion-sync", SyncEvent {
-                    connected:false, pending_count:0, next_at:None, active_flow:false,
-                    synced_at:Local::now().to_rfc3339()
-                });
-                continue;
-            };
-            let local_now = Local::now();
-            let date_key = local_now.format("%Y-%m-%d").to_string();
-            let local_time = local_now.format("%H:%M").to_string();
-            let response = post_action(&state, &token, json!({"action":"desktop_state","date_key":date_key,"local_time":local_time})).await;
-            match response {
-                Ok(value) => {
-                    let Ok(snapshot) = serde_json::from_value::<DesktopStateResponse>(value) else { continue; };
-                    if !snapshot.ok { continue; }
-                    let schedule = snapshot.schedule;
-                    let pending_count = schedule.as_ref().map(|s| s.pending_count).unwrap_or(0);
-                    let next_at = schedule.as_ref().and_then(|s| s.next_at.clone());
-                    let active_flow = snapshot.active_flow || schedule.as_ref().map(|s| s.suppressed).unwrap_or(false);
-                    let new_server_alarm = if let Some(sent_at) = schedule.as_ref().and_then(|s| s.last_sent_at.clone()) {
-                        if let Ok(mut last_seen) = state.last_seen_sent_at.lock() {
-                            match last_seen.as_ref() {
-                                None => { *last_seen = Some(sent_at.clone()); false }
-                                Some(previous) if previous != &sent_at => { *last_seen = Some(sent_at.clone()); true }
-                                _ => false,
-                            }
-                        } else { false }
-                    } else { false };
-                    let enabled = schedule.as_ref().map(|s| s.enabled && !s.suppressed).unwrap_or(false);
-                    // The API checks the last successful device heartbeat against
-                    // the server's last_sent_at. This catches alarms that fired
-                    // while Windows was shut down or the companion was offline.
-                    let should_ring = enabled && !active_flow && (new_server_alarm || snapshot.missed_alarm);
-                    if should_ring {
-                        let _ = start_alarm_audio(&state);
-                        show_window(&app, true);
-                        let _ = app.emit("alarm-fired", AlarmEvent {
-                            tasks:snapshot.tasks.clone(),
-                            pending_count,
-                            test:false,
-                            missed_alarm:snapshot.missed_alarm,
-                        });
-                    }
-                    let _ = app.emit("companion-sync", SyncEvent {
-                        connected:true,
-                        pending_count,
-                        next_at,
-                        active_flow,
-                        synced_at:Local::now().to_rfc3339()
-                    });
-                }
-                Err(_) => {
-                    let _ = app.emit("companion-sync", SyncEvent {
-                        connected:true, pending_count:0, next_at:None, active_flow:false,
-                        synced_at:Local::now().to_rfc3339()
-                    });
-                }
-            }
-        }
-    });
+#[tauri::command]
+fn set_minimise_to_tray(enabled: bool, state: State<'_, CompanionState>) {
+    state.minimise_to_tray.store(enabled, Ordering::Relaxed);
+}
+
+#[tauri::command]
+fn set_idle_monitor_settings(enabled: bool, idle_threshold_minutes: u32) {
+    windows_focus_monitor::configure_idle(enabled, idle_threshold_minutes);
+}
+
+#[tauri::command]
+fn quit_confirmed(app: AppHandle) {
+    app.exit(0);
 }
 
 pub fn run() {
-    let (audio_tx, audio_rx) = mpsc::channel();
-    thread::Builder::new()
-        .name("jee-tracker-audio".into())
-        .spawn(move || audio_worker(audio_rx))
-        .expect("audio worker thread should start");
-
     tauri::Builder::default()
+        .plugin(tauri_plugin_global_shortcut::Builder::new()
+            .with_handler(|app, shortcut, event| {
+                if event.state() != ShortcutState::Pressed { return; }
+                let action = SHORTCUT_ACTIONS.get()
+                    .and_then(|actions| actions.lock().ok())
+                    .and_then(|actions| actions.get(shortcut).copied());
+                if let Some(action) = action {
+                    dispatch_tray_action(app, action);
+                }
+            })
+            .build())
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_window(app);
+        }))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            Some(vec!["--minimized".into()])
+            Some(vec!["--minimized".into()]),
         ))
         .plugin(tauri_plugin_opener::init())
-        .manage(CompanionState::new(audio_tx))
+        .plugin(tauri_plugin_notification::init())
+        .manage(CompanionState::new())
         .invoke_handler(tauri::generate_handler![
-            claim_device, connection_status, sync_now, test_alarm, stop_alarm,
-            respond_to_alarm, disconnect_device, open_study_url
+            claim_device,
+            connection_status,
+            disconnect_device,
+            load_workspace,
+            save_workspace,
+            record_diagnostic_event,
+            get_diagnostic_report,
+            open_study_url,
+            open_tracker_url,
+            show_main_window,
+            set_minimise_to_tray,
+            set_idle_monitor_settings,
+            configure_global_shortcuts,
+            quit_confirmed,
+            show_focus_timer,
+            hide_focus_timer,
+            set_focus_timer_always_on_top,
+            show_glance_widget,
+            hide_glance_widget,
+            set_glance_widget_always_on_top
         ])
         .setup(|app| {
-            let show = MenuItem::with_id(app, "show", "Open JEE Tracker Companion", true, None::<&str>)?;
-            let test = MenuItem::with_id(app, "test", "Test alarm sound", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit companion", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &test, &quit])?;
-            let handle = app.handle().clone();
+            let _ = append_native_diagnostic(app.handle(), "info", "app-started");
+            let open = MenuItem::with_id(app, "open", "Open Exam Tracker Desktop", true, None::<&str>)?;
+            let today = MenuItem::with_id(app, "today", "Open Today's Tasks", true, None::<&str>)?;
+            let start = MenuItem::with_id(app, "start", "Start Focus Session", true, None::<&str>)?;
+            let pause = MenuItem::with_id(app, "pause", "Pause Focus Session", true, None::<&str>)?;
+            let resume = MenuItem::with_id(app, "resume", "Resume Focus Session", true, None::<&str>)?;
+            let stop = MenuItem::with_id(app, "stop", "Stop Focus Session", true, None::<&str>)?;
+            let quick_add = MenuItem::with_id(app, "quick-add", "Quick Add Task", true, None::<&str>)?;
+            let rooms = MenuItem::with_id(app, "study-rooms", "Open Study Rooms", true, None::<&str>)?;
+            let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
+            let floating = MenuItem::with_id(app, "floating", "Show Floating Focus Timer", true, None::<&str>)?;
+            let glance = MenuItem::with_id(app, "glance", "Show Today Glance Widget", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit Exam Tracker Desktop", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[
+                &open, &today, &start, &pause, &resume, &stop, &quick_add, &rooms, &settings, &floating, &glance, &quit,
+            ])?;
 
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().expect("default app icon").clone())
-                .tooltip("JEE Tracker Companion — accountability alarm")
+                .tooltip("Exam Tracker Desktop")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
-                    "show" => show_window(app, false),
-                    "test" => {
-                        let state = app.state::<CompanionState>();
-                        if start_alarm_audio(&state).is_ok() { emit_test_alarm(app); }
-                    }
-                    "quit" => app.exit(0),
+                    "open" => dispatch_tray_action(app, "open"),
+                    "today" => dispatch_tray_action(app, "today"),
+                    "start" => dispatch_tray_action(app, "start"),
+                    "pause" => dispatch_tray_action(app, "pause"),
+                    "resume" => dispatch_tray_action(app, "resume"),
+                    "stop" => dispatch_tray_action(app, "stop"),
+                    "quick-add" => dispatch_tray_action(app, "quick-add"),
+                    "study-rooms" => dispatch_tray_action(app, "study-rooms"),
+                    "settings" => dispatch_tray_action(app, "settings"),
+                    "floating" => { let _ = app.emit("tray-action", "floating".to_string()); let _ = show_focus_timer(app.clone(), false); }
+                    "glance" => { let _ = app.emit("tray-action", "glance".to_string()); let _ = show_glance_widget(app.clone(), false); }
+                    "quit" => { let _ = app.emit("desktop-quit-request", ()); },
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
@@ -495,24 +899,39 @@ pub fn run() {
                         button_state: MouseButtonState::Up,
                         ..
                     } = event {
-                        show_window(tray.app_handle(), false);
+                        show_window(tray.app_handle());
                     }
                 })
                 .build(app)?;
 
+            windows_focus_monitor::run(app.handle().clone());
             if std::env::args().any(|arg| arg == "--minimized") {
-                if let Some(window) = app.get_webview_window("main") { let _ = window.hide(); }
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.hide();
+                }
             }
-            start_poller(handle);
             Ok(())
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                let _ = window.hide();
-                let _ = window.set_always_on_top(false);
+                if window.label() == "focus" || window.label() == "glance" {
+                    // Closing a widget only hides that widget; it must not quit
+                    // the desktop app or interrupt the shared focus session.
+                    let _ = window.hide();
+                    return;
+                }
+
+                let state = window.app_handle().state::<CompanionState>();
+                if state.minimise_to_tray.load(Ordering::Relaxed) {
+                    let _ = window.hide();
+                } else {
+                    // Treat closing the main dashboard as an explicit quit, but
+                    // let the frontend checkpoint and flush its durable snapshot first.
+                    let _ = window.app_handle().emit("desktop-quit-request", ());
+                }
             }
         })
         .run(tauri::generate_context!())
-        .expect("error while running JEE Tracker Companion");
+        .expect("error while running Exam Tracker Desktop");
 }

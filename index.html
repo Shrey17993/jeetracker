@@ -10326,6 +10326,72 @@ setInterval(()=>{
  }
 },1000);
 
+ // Validated deep links from Exam Tracker Desktop. No credentials or auth
+ // tokens are accepted in URL parameters.
+ const desktopLink = new URL(window.location.href);
+ const desktopParams = desktopLink.searchParams;
+ const desktopAllowedPages = new Set([
+  'today','roadmap','calendar','flow','syllabus','challenge','library','settings'
+ ]);
+ const desktopRequestedPage = desktopParams.get('et-page');
+ const desktopTaskId = desktopParams.get('et-task');
+ const desktopChapter = desktopParams.get('et-chapter');
+
+ if(desktopTaskId){
+  const targetTask = (state.tasks || []).find(task =>
+   String(task.id) === String(desktopTaskId) && !task.dailyPyq
+  );
+  if(targetTask){
+   state.selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(targetTask.date || ''))
+    ? targetTask.date : todayKey();
+   page('today');
+   renderToday();
+   window.setTimeout(()=>{
+    const currentTask = (state.tasks || []).find(task =>
+     String(task.id) === String(desktopTaskId)
+    );
+    if(currentTask) openTaskEditor(currentTask.id);
+   },120);
+  }else if(desktopAllowedPages.has(desktopRequestedPage || '')){
+   page(desktopRequestedPage);
+  }
+ }else if(desktopChapter){
+  page('syllabus');
+  window.setTimeout(()=>{
+   const chapterName = desktopChapter.slice(0,120);
+   const needle = chapterName.toLocaleLowerCase();
+   const proSearch = document.getElementById('proSyllabusSearch');
+   if(proSearch){
+    proSyllabusQuery = needle;
+    renderProMode('syllabus',true);
+    const chapterNode = [...document.querySelectorAll('#mergedClassicPages *')]
+     .filter(node => node.children.length === 0)
+     .find(node => node.textContent.trim().toLocaleLowerCase().includes(needle));
+    chapterNode?.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+   }
+   const search = document.getElementById('chapterSearch');
+   if(!search)return;
+   search.value = chapterName;
+   renderSyllabus();
+   const chapterNode = [...document.querySelectorAll('.syllabus-chapter-name')]
+    .find(node => node.textContent.toLocaleLowerCase().includes(needle));
+   chapterNode?.scrollIntoView({behavior:'smooth',block:'center'});
+  },120);
+ }else if(desktopAllowedPages.has(desktopRequestedPage || '')){
+  page(desktopRequestedPage);
+ }
+
+ // Remove only our one-shot navigation parameters so refreshing this page
+ // does not reopen a task editor unexpectedly.
+ if(desktopParams.has('et-page') || desktopParams.has('et-task') || desktopParams.has('et-exam') || desktopParams.has('et-chapter')){
+  ['et-page','et-task','et-exam','et-chapter'].forEach(key=>desktopParams.delete(key));
+  const remaining = desktopParams.toString();
+  window.history.replaceState(window.history.state,'',
+   window.location.pathname + (remaining ? '?' + remaining : '') + window.location.hash
+  );
+ }
+
 })();
 </script>
 

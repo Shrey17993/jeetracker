@@ -1,1 +1,19 @@
-{"identifier":"default","description":"Default permissions for the JEE Tracker Companion window","windows":["main"],"permissions":["core:default","autostart:default","opener:default"]}
+{
+  "identifier": "default",
+  "description": "Default permissions for Exam Tracker Desktop main and floating focus windows",
+  "windows": [
+    "main",
+    "focus",
+    "glance"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-size",
+    "core:window:allow-set-position",
+    "autostart:default",
+    "opener:default",
+    "notification:default",
+    "core:window:allow-hide",
+    "core:window:allow-start-dragging"
+  ]
+}

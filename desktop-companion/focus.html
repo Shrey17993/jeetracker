@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#15181c" />
+  <title>Exam Tracker · Focus</title>
+</head>
+<body class="focus-float-body">
+  <main class="focus-float">
+    <header class="focus-float-header" data-tauri-drag-region>
+      <div class="float-brand"><span class="float-brand-mark">E</span><span>EXAM TRACKER <small>FOCUS</small></span></div>
+      <div class="float-header-actions">
+        <span class="float-status" id="floatStatus">IDLE</span>
+        <button class="float-icon" id="hideFloat" title="Hide floating timer" aria-label="Hide floating timer">×</button>
+      </div>
+    </header>
+    <section class="float-content">
+      <div class="float-task" id="floatTask">Ready when you are</div>
+      <div class="float-meta" id="floatMeta">Choose a task in Exam Tracker Desktop</div>
+      <div class="float-clock" id="floatClock">00:00:00</div>
+      <div class="float-controls">
+        <button class="float-button primary" id="floatStart">START</button>
+        <button class="float-button" id="floatPause" hidden>PAUSE</button>
+        <button class="float-button" id="floatResume" hidden>RESUME</button>
+        <button class="float-button danger" id="floatStop" hidden>STOP</button>
+        <button class="float-button hide" id="floatHideBottom">HIDE</button>
+      </div>
+      <div class="float-footer"><span class="float-live-dot"></span><span id="floatFooterText">Session state syncs with the desktop workspace</span></div>
+    </section>
+  </main>
+  <script type="module" src="/src/focus.ts"></script>
+</body>
+</html>

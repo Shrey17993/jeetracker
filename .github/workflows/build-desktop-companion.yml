@@ -1,4 +1,4 @@
-name: Build JEE Tracker Companion (Windows)
+name: Build Exam Tracker Desktop (Windows)
 on:
   workflow_dispatch:
   pull_request:
@@ -29,6 +29,9 @@ jobs:
       - name: Install JavaScript dependencies
         working-directory: desktop-companion
         run: npm install
+      - name: Verify session engine invariants
+        working-directory: desktop-companion
+        run: npm test
       - name: Generate application icons
         working-directory: desktop-companion
         run: npx tauri icon icons/tracker.svg --output src-tauri/icons
@@ -38,7 +41,7 @@ jobs:
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: jee-tracker-companion-windows
+          name: exam-tracker-desktop-windows
           path: desktop-companion/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 30
