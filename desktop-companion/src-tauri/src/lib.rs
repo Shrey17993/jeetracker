@@ -174,7 +174,7 @@ mod windows_focus_monitor {
 
     #[derive(Clone, Copy)]
     pub enum Signal {
-        IdleThresholdReached,
+        IdleThresholdReached(u32),
         SessionLocked,
         SessionUnlocked,
         SystemSuspending,
@@ -278,7 +278,7 @@ mod windows_focus_monitor {
                     if read_ok {
                         let idle_seconds = unsafe { GetTickCount() }.wrapping_sub(info.tick) / 1_000;
                         if idle_seconds >= threshold && !IDLE_LATCHED.swap(true, Ordering::Relaxed) {
-                            send(Signal::IdleThresholdReached);
+                            send(Signal::IdleThresholdReached(idle_seconds));
                         } else if idle_seconds < threshold {
                             IDLE_LATCHED.store(false, Ordering::Relaxed);
                         }
@@ -307,14 +307,16 @@ mod windows_focus_monitor {
             .name("exam-tracker-windows-session-events".into())
             .spawn(move || {
                 while let Ok(signal) = receiver.recv() {
-                    let name = match signal {
-                        Signal::IdleThresholdReached => "idle",
-                        Signal::SessionLocked => "locked",
-                        Signal::SessionUnlocked => "unlocked",
-                        Signal::SystemSuspending => "sleep",
-                        Signal::SystemResumed => "wake",
+                    let payload = match signal {
+                        Signal::IdleThresholdReached(idle_seconds) => {
+                            json!({ "type": "idle", "idleMs": idle_seconds as u64 * 1_000 })
+                        }
+                        Signal::SessionLocked => json!({ "type": "locked" }),
+                        Signal::SessionUnlocked => json!({ "type": "unlocked" }),
+                        Signal::SystemSuspending => json!({ "type": "sleep" }),
+                        Signal::SystemResumed => json!({ "type": "wake" }),
                     };
-                    let _ = app.emit("system-focus-interruption", name);
+                    let _ = app.emit("system-focus-interruption", payload);
                 }
             })
             .expect("focus signal bridge thread should start");
