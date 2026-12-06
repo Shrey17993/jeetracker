@@ -1,144 +1,753 @@
-import './style.css';
-import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
-import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart';
+import "./style.css";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
+import {
+  EMPTY_SESSION,
+  applySessionEvent,
+  getDisplayedElapsedMs,
+  makeSessionEvent,
+  type SessionEvent,
+  type SessionSnapshot,
+} from "./session-engine";
 
-type Task = { id: string; title: string; subject: string; minutes: number; kind: string; priority: string };
-type AlarmEvent = { tasks: Task[]; pending_count: number; test?: boolean; missed_alarm?: boolean };
-type SyncEvent = { connected: boolean; pending_count: number; next_at?: string | null; active_flow: boolean; synced_at: string };
-const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const pairButton = el<HTMLButtonElement>('pairButton');
-const pairInput = el<HTMLInputElement>('pairCode');
-const pairMessage = el<HTMLDivElement>('pairMessage');
-const connectionPill = el<HTMLDivElement>('connectionPill');
-const pairingCard = el<HTMLElement>('pairingCard');
-const connectedCard = el<HTMLElement>('connectedCard');
-const alarmCard = el<HTMLElement>('alarmCard');
-let isTestAlarm = false;
+type Exam = { id: string; name: string; date: string };
+type Task = {
+  id: string; examId: string; title: string; subject: string; chapter: string;
+  dueDate: string; minutes: number; priority: "urgent" | "high" | "normal" | "low";
+  done: boolean; createdAt: string; updatedAt: string; syncState: "pending" | "synced";
+};
+type Note = { id: string; examId: string; taskId: string | null; content: string; createdAt: string; updatedAt: string };
+type StudyLog = {
+  id: string; examId: string; taskId: string | null; date: string; subject: string;
+  label: string; seconds: number; startedAt: string; endedAt: string; eventIds: string[];
+};
+type Preferences = {
+  defaultFocusMinutes: number; minimiseToTray: boolean; notificationsEnabled: boolean;
+  floatingTimerEnabled: boolean; alwaysOnTopEnabled: boolean; quietHoursStart: string;
+  quietHoursEnd: string; notificationCategories: Record<string, boolean>;
+};
+type Workspace = {
+  version: 1; selectedExamId: string; exams: Exam[]; tasks: Task[]; notes: Note[];
+  session: SessionSnapshot; sessionEvents: SessionEvent[]; logs: StudyLog[];
+  preferences: Preferences; nextTestName: string; nextTestDate: string;
+  lastSavedAt: string;
+};
 
-function setConnected(connected: boolean) {
-  pairingCard.hidden = connected;
-  connectedCard.hidden = !connected;
-  connectionPill.classList.toggle('connected', connected);
-  connectionPill.querySelector('span')!.textContent = connected ? 'CONNECTED' : 'NOT CONNECTED';
+const STORE_KEY = "exam-tracker-desktop-workspace-v1";
+const STARTUP_PREFERENCE_KEY = "jee-tracker-companion-startup-preference-v1";
+const WEBSITE_URL = "https://jeetracker-fawn.vercel.app/";
+const EXAMS: Exam[] = [
+  { id: "jee-main", name: "JEE Main", date: "" },
+  { id: "jee-advanced", name: "JEE Advanced", date: "" },
+  { id: "neet-ug", name: "NEET UG", date: "" },
+  { id: "bitsat", name: "BITSAT", date: "" },
+  { id: "mht-cet", name: "MHT-CET", date: "" },
+  { id: "cuet", name: "CUET", date: "" },
+];
+
+const defaultPreferences: Preferences = {
+  defaultFocusMinutes: 50,
+  minimiseToTray: true,
+  notificationsEnabled: false,
+  floatingTimerEnabled: false,
+  alwaysOnTopEnabled: false,
+  quietHoursStart: "22:00",
+  quietHoursEnd: "07:00",
+  notificationCategories: {
+    tests: true, revisions: true, tasks: true, sessions: true, sync: true,
+  },
+};
+
+function todayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-function renderTask(task?: Task) {
-  const title = task?.title || 'No unfinished task is scheduled for today.';
-  const meta = task ? [task.subject, task.minutes ? task.minutes + ' min' : '', task.priority].filter(Boolean).join(' · ') : 'Your task list is synced from the tracker backup.';
-  el<HTMLElement>('nextTaskTitle').textContent = title;
-  el<HTMLElement>('nextTaskMeta').textContent = meta || 'Open JEE Tracker to choose a task.';
-  el<HTMLElement>('alarmTaskTitle').textContent = title;
-  el<HTMLElement>('alarmTaskMeta').textContent = meta;
+function uid(): string { return globalThis.crypto.randomUUID(); }
+function defaultWorkspace(): Workspace {
+  return {
+    version: 1, selectedExamId: "jee-main", exams: EXAMS.map(x => ({ ...x })),
+    tasks: [], notes: [], session: { ...EMPTY_SESSION, appliedEventIds: [] },
+    sessionEvents: [], logs: [], preferences: { ...defaultPreferences },
+    nextTestName: "", nextTestDate: "", lastSavedAt: new Date().toISOString(),
+  };
 }
-function showAlarm(payload: AlarmEvent) {
-  isTestAlarm = !!payload.test;
-  renderTask(payload.tasks?.[0]);
-  el<HTMLElement>('alarmTitle').textContent = isTestAlarm ? 'This is your desktop alarm test.' : 'Your next study block is waiting.';
-  el<HTMLElement>('alarmDescription').textContent = isTestAlarm ? 'The Windows companion can play sound while your browser is closed.' : payload.missed_alarm ? 'A reminder became due while this PC was offline. Your unfinished tasks are still waiting.' : (payload.pending_count || 0) + ' unfinished task(s). Choose what happens next.';
-  el<HTMLElement>('alarmTime').textContent = isTestAlarm ? 'TEST ALARM' : 'TIME TO GET BACK TO STUDY';
-  alarmCard.hidden = false;
-}
-function hideAlarm() { alarmCard.hidden = true; }
-async function refreshConnection() {
-  const connected = await invoke<boolean>('connection_status');
-  setConnected(connected);
-  // The native poller owns desktop_state requests so startup cannot consume
-  // a missed-alarm signal before the audio/event handler receives it.
-  return connected;
-}
-pairButton.addEventListener('click', async () => {
-  const code = pairInput.value.trim().toUpperCase().replace(/[^A-Z2-9]/g, '');
-  if (code.length !== 10) { pairMessage.textContent = 'Enter the complete 10-character code from the website.'; return; }
-  pairButton.disabled = true;
-  pairMessage.textContent = 'Connecting this Windows PC securely…';
+function safeParseWorkspace(): Workspace {
   try {
-    await invoke('claim_device', { code, deviceName: 'Windows PC' });
-    pairInput.value = '';
-    pairMessage.textContent = 'This PC is connected. The companion will remain active in the system tray.';
-    await refreshConnection();
-  } catch (error) { pairMessage.textContent = String(error); }
-  finally { pairButton.disabled = false; }
-});
-el<HTMLButtonElement>('openTracker').addEventListener('click', async () => {
-  try { await invoke('open_study_url'); }
-  catch (error) { el<HTMLElement>('syncStatus').textContent = 'Could not open Brave: ' + String(error); }
-});
-el<HTMLButtonElement>('testAlarm').addEventListener('click', async () => invoke('test_alarm'));
-el<HTMLButtonElement>('startStudy').addEventListener('click', async () => {
-  try { await invoke('open_study_url'); }
-  catch (error) {
-    el<HTMLElement>('alarmDescription').textContent = 'Could not open Brave: ' + String(error);
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return defaultWorkspace();
+    const saved = JSON.parse(raw) as Partial<Workspace>;
+    if (saved.version !== 1) return defaultWorkspace();
+    const base = defaultWorkspace();
+    const exams = Array.isArray(saved.exams) ? saved.exams : base.exams;
+    const examMap = new Map<string, Exam>();
+    for (const exam of exams) {
+      if (exam && typeof exam.id === "string" && typeof exam.name === "string") {
+        examMap.set(exam.id, { id: exam.id, name: exam.name, date: String(exam.date || "") });
+      }
+    }
+    for (const exam of EXAMS) if (!examMap.has(exam.id)) examMap.set(exam.id, { ...exam });
+    const session = saved.session && typeof saved.session === "object"
+      ? { ...EMPTY_SESSION, ...saved.session } as SessionSnapshot
+      : { ...EMPTY_SESSION, appliedEventIds: [] };
+    return {
+      ...base, ...saved,
+      exams: [...examMap.values()],
+      tasks: Array.isArray(saved.tasks) ? saved.tasks : [],
+      notes: Array.isArray(saved.notes) ? saved.notes : [],
+      logs: Array.isArray(saved.logs) ? saved.logs : [],
+      sessionEvents: Array.isArray(saved.sessionEvents) ? saved.sessionEvents : [],
+      session,
+      preferences: { ...defaultPreferences, ...(saved.preferences || {}) },
+    };
+  } catch {
+    return defaultWorkspace();
+  }
+}
+
+let workspace = safeParseWorkspace();
+let segmentStartedAt: number | null = null;
+let devicePaired = false;
+let currentTaskFilter = "today";
+let currentSubjectFilter = "all";
+let toastTimer: number | undefined;
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const pageNames: Record<string, string> = {
+  overview: "Overview", tasks: "Tasks", focus: "Focus", notes: "Quick notes",
+  history: "Study history", settings: "Settings",
+};
+
+function saveWorkspace(message = "Changes saved on this computer"): void {
+  workspace.lastSavedAt = new Date().toISOString();
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(workspace));
+    $("saveStatus").textContent = message;
+  } catch (error) {
+    $("saveStatus").textContent = "Local storage unavailable — changes may not persist";
+    console.error("Could not persist desktop workspace", error);
+    toast("Could not save locally. Check available disk space and application permissions.");
+  }
+}
+
+function toast(message: string): void {
+  const node = $("toast");
+  node.textContent = message;
+  node.classList.add("show");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => node.classList.remove("show"), 2600);
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char] || char);
+}
+function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return [hours, minutes, seconds].map(x => String(x).padStart(2, "0")).join(":");
+}
+function shortDuration(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  if (h) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+function daysUntil(date: string): number | null {
+  if (!date) return null;
+  const target = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(target.getTime())) return null;
+  const today = new Date(`${todayKey()}T00:00:00`);
+  return Math.ceil((target.getTime() - today.getTime()) / 86_400_000);
+}
+function currentExam(): Exam {
+  return workspace.exams.find(x => x.id === workspace.selectedExamId) || workspace.exams[0];
+}
+function selectedTasks(): Task[] {
+  return workspace.tasks.filter(task => task.examId === workspace.selectedExamId);
+}
+function todayTasks(): Task[] {
+  return selectedTasks().filter(task => task.dueDate === todayKey());
+}
+function currentElapsed(): number {
+  const live = segmentStartedAt === null ? 0 : Math.max(0, performance.now() - segmentStartedAt);
+  return getDisplayedElapsedMs(workspace.session, live);
+}
+function appendEvent(event: SessionEvent): void {
+  workspace.session = applySessionEvent(workspace.session, event);
+  workspace.sessionEvents.push(event);
+  saveWorkspace("Session saved locally");
+}
+function markRecoveredSessionInterrupted(): void {
+  if (workspace.session.status !== "running" || !workspace.session.sessionId) return;
+  try {
+    const event = makeSessionEvent(
+      "INTERRUPT", workspace.session.sessionId, workspace.session.sequence + 1,
+      { elapsedMs: workspace.session.elapsedMs, reason: "application-restarted" },
+    );
+    appendEvent(event);
+    segmentStartedAt = null;
+    toast("An interrupted session was recovered. Review it and resume when ready.");
+  } catch (error) {
+    console.error("Session recovery failed", error);
+    workspace.session = { ...workspace.session, status: "interrupted", pausedAt: new Date().toISOString(), interruptionReason: "recovery-required" };
+    segmentStartedAt = null;
+    saveWorkspace("Recovered session state");
+  }
+}
+
+function startSession(task?: Task | null): void {
+  if (workspace.session.status === "running" || workspace.session.status === "paused" || workspace.session.status === "interrupted") {
+    toast("Finish or resume the current session before starting another.");
     return;
   }
-  try {
-    if (!isTestAlarm) await invoke('respond_to_alarm', { ackAction: 'started', minutes: 0 });
-    else await invoke('stop_alarm');
-    hideAlarm();
-  } catch (error) {
-    el<HTMLElement>('alarmDescription').textContent = 'Brave opened, but the reminder response failed: ' + String(error);
-  }
-});
-el<HTMLButtonElement>('snoozeAlarm').addEventListener('click', async () => {
-  if (!isTestAlarm) await invoke('respond_to_alarm', { ackAction: 'snooze', minutes: 5 });
-  else await invoke('stop_alarm');
-  hideAlarm();
-});
-el<HTMLButtonElement>('skipAlarm').addEventListener('click', async () => {
-  if (!isTestAlarm) await invoke('respond_to_alarm', { ackAction: 'skip', minutes: 0 });
-  else await invoke('stop_alarm');
-  hideAlarm();
-});
-el<HTMLButtonElement>('disconnectButton').addEventListener('click', async () => {
-  const button = el<HTMLButtonElement>('disconnectButton'); button.disabled = true;
-  try { await invoke('disconnect_device'); hideAlarm(); await refreshConnection(); }
-  catch (error) { el<HTMLElement>('syncStatus').textContent = String(error); }
-  finally { button.disabled = false; }
-});
-const startupToggle = el<HTMLInputElement>('startupToggle');
-const STARTUP_PREFERENCE_KEY = 'jee-tracker-companion-startup-preference-v1';
-startupToggle.addEventListener('change', async () => {
-  try {
-    if (startupToggle.checked) await enable(); else await disable();
-    localStorage.setItem(STARTUP_PREFERENCE_KEY, startupToggle.checked ? 'enabled' : 'disabled');
-  }
-  catch (error) {
-    startupToggle.checked = !(await isEnabled().catch(() => false));
-    el<HTMLElement>('syncStatus').textContent = 'Could not change Windows startup setting: ' + String(error);
-  }
-});
-listen<AlarmEvent>('alarm-fired', event => showAlarm(event.payload));
-listen<SyncEvent>('companion-sync', event => {
-  const sync = event.payload;
-  // A Flow session started after an alarm became due must silence the
-  // companion immediately on the next server poll. Keep explicit test alarms intact.
-  if (sync.active_flow && !isTestAlarm) {
-    void invoke('stop_alarm').catch(error => {
-      el<HTMLElement>('syncStatus').textContent = 'Could not silence the alarm during Flow: ' + String(error);
+  const subject = task?.subject || ($<HTMLSelectElement>("focusSubjectSelect")?.value || "Physics");
+  const label = task?.title || ($<HTMLInputElement>("focusLabel")?.value.trim() || "Focus session");
+  const sessionId = uid();
+  const event = makeSessionEvent("START", sessionId, 1, {
+    subject, taskId: task?.id || null, examId: currentExam().id, label,
+  });
+  appendEvent(event);
+  segmentStartedAt = performance.now();
+  renderAll();
+  toast("Focus session started");
+}
+
+function pauseSession(): void {
+  if (workspace.session.status !== "running" || !workspace.session.sessionId) return;
+  const event = makeSessionEvent("PAUSE", workspace.session.sessionId, workspace.session.sequence + 1, {
+    elapsedMs: currentElapsed(),
+  });
+  appendEvent(event);
+  segmentStartedAt = null;
+  renderAll();
+  toast("Session paused");
+}
+function resumeSession(): void {
+  if ((workspace.session.status !== "paused" && workspace.session.status !== "interrupted") || !workspace.session.sessionId) return;
+  const event = makeSessionEvent("RESUME", workspace.session.sessionId, workspace.session.sequence + 1);
+  appendEvent(event);
+  segmentStartedAt = performance.now();
+  renderAll();
+  toast("Session resumed");
+}
+function checkpointSession(): void {
+  if (workspace.session.status !== "running" || !workspace.session.sessionId || segmentStartedAt === null) return;
+  const elapsedMs = currentElapsed();
+  const event = makeSessionEvent("CHECKPOINT", workspace.session.sessionId, workspace.session.sequence + 1, { elapsedMs });
+  appendEvent(event);
+  segmentStartedAt = performance.now();
+  renderSession();
+}
+function stopSession(): void {
+  const session = workspace.session;
+  if (!session.sessionId || !["running", "paused", "interrupted"].includes(session.status)) return;
+  const elapsedMs = session.status === "running" ? currentElapsed() : session.elapsedMs;
+  const event = makeSessionEvent("STOP", session.sessionId, session.sequence + 1,
+    session.status === "running" ? { elapsedMs } : {});
+  const logSeconds = Math.floor(elapsedMs / 1000);
+  appendEvent(event);
+  if (logSeconds > 0 && session.startedAt) {
+    workspace.logs.unshift({
+      id: uid(), examId: session.examId || workspace.selectedExamId,
+      taskId: session.taskId, date: session.startedAt.slice(0, 10),
+      subject: session.subject || "Other", label: session.label || "Focus session",
+      seconds: logSeconds, startedAt: session.startedAt, endedAt: event.occurredAt,
+      eventIds: workspace.sessionEvents.filter(x => x.sessionId === session.sessionId).map(x => x.eventId),
     });
-    hideAlarm();
+    const task = workspace.tasks.find(x => x.id === session.taskId);
+    if (task) task.updatedAt = new Date().toISOString();
+    saveWorkspace("Session history saved locally");
   }
-  if (sync.connected) {
-    setConnected(true);
-    el<HTMLElement>('pendingCount').textContent = String(sync.pending_count);
-    el<HTMLElement>('nextReminder').textContent = sync.active_flow ? 'Paused during Flow' : sync.next_at ? new Date(sync.next_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Not scheduled';
-    el<HTMLElement>('lastSync').textContent = new Date(sync.synced_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    el<HTMLElement>('syncStatus').textContent = sync.active_flow ? 'Flow is active — background reminders are suppressed.' : 'Connected. Watching your account for unfinished tasks and overdue reminders.';
-  } else {
-    el<HTMLElement>('syncStatus').textContent = 'Offline or not connected. The companion will retry automatically.';
+  segmentStartedAt = null;
+  renderAll();
+  toast(logSeconds > 0 ? `Session saved · ${shortDuration(logSeconds)}` : "Empty session discarded");
+}
+
+function navigate(page: string): void {
+  if (!pageNames[page]) return;
+  document.querySelectorAll<HTMLElement>(".page").forEach(node => node.classList.toggle("active", node.id === `page-${page}`));
+  document.querySelectorAll<HTMLButtonElement>(".nav-item[data-page]").forEach(node => node.classList.toggle("active", node.dataset.page === page));
+  $("pageTitle").textContent = pageNames[page];
+  if (page === "tasks") renderTasks();
+  if (page === "notes") renderNotes();
+  if (page === "history") renderHistory();
+  if (page === "settings") renderSettings();
+}
+function renderExamSelectors(): void {
+  const options = workspace.exams.map(exam => `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)}</option>`).join("");
+  $("examPicker").innerHTML = options;
+  $("settingsExam").innerHTML = options;
+  $("taskExam").innerHTML = options;
+  $("examPicker").value = workspace.selectedExamId;
+  $("settingsExam").value = workspace.selectedExamId;
+  $("taskExam").value = workspace.selectedExamId;
+  $("focusExamLabel").textContent = currentExam().name.toUpperCase();
+}
+
+function renderConnection(): void {
+  const online = navigator.onLine;
+  const pill = $("connectionStatus");
+  pill.classList.toggle("online", online);
+  pill.classList.toggle("offline", !online);
+  pill.querySelector("span")!.textContent = online ? "ONLINE · LOCAL WORKSPACE" : "OFFLINE · LOCAL WORKSPACE";
+  $("sidebarSyncTitle").textContent = devicePaired ? "Device paired" : "Local workspace";
+  $("sidebarSyncDetail").textContent = devicePaired ? "Cloud data bridge pending" : "Changes saved on this computer";
+  $("devicePairState").textContent = devicePaired ? "Paired" : "Not paired";
+  $("cloudSyncState").textContent = "Not connected";
+  $("localRecordCount").textContent = `${workspace.tasks.length + workspace.notes.length + workspace.logs.length} records`;
+  $("sidebarSync").classList.toggle("is-paired", devicePaired);
+}
+
+function renderSession(): void {
+  const session = workspace.session;
+  const elapsed = currentElapsed();
+  const running = session.status === "running";
+  const paused = session.status === "paused" || session.status === "interrupted";
+  const active = running || paused;
+  const task = workspace.tasks.find(x => x.id === session.taskId);
+  const title = active ? (task?.title || session.label || "Focus session") : "Ready when you are.";
+  const meta = active
+    ? [session.subject, currentExam().name, paused ? "Paused" : "In progress"].filter(Boolean).join(" · ")
+    : "Choose a task or start an unlinked session";
+
+  $("overviewTimer").textContent = formatDuration(elapsed);
+  $("focusTimer").textContent = formatDuration(elapsed);
+  $("overviewSessionTitle").textContent = title;
+  $("overviewSessionMeta").textContent = meta;
+  $("focusTaskTitle").textContent = active ? title : "No active task";
+  $("focusTaskMeta").textContent = active ? meta : "Select a task to begin, or start an unlinked session.";
+  $("overviewSessionStatus").textContent = session.status.toUpperCase();
+  $("overviewSessionStatus").className = `status-chip ${session.status}`;
+  $("focusStatusLabel").textContent = session.status.toUpperCase();
+  $("overviewStart").hidden = active;
+  $("focusStart").hidden = active;
+  $("overviewPause").hidden = !running;
+  $("focusPause").hidden = !running;
+  $("overviewResume").hidden = !paused;
+  $("focusResume").hidden = !paused;
+  $("overviewStop").hidden = !active;
+  $("focusStop").hidden = !active;
+  $("overviewStart").textContent = "Start studying";
+  const progress = Math.min(100, (elapsed / (workspace.preferences.defaultFocusMinutes * 60_000)) * 100);
+  $("focusRing").style.setProperty("--ring", String(progress));
+  $("focusTodayTotal").textContent = shortDuration(todayFocusSeconds());
+  $("focusWeekTotal").textContent = shortDuration(weekFocusSeconds());
+}
+
+function todayFocusSeconds(): number {
+  const today = todayKey();
+  const completed = workspace.logs.filter(log => log.date === today && log.examId === workspace.selectedExamId).reduce((sum, log) => sum + log.seconds, 0);
+  const active = workspace.session.examId === workspace.selectedExamId &&
+    workspace.session.startedAt?.slice(0, 10) === today ? currentElapsed() / 1000 : 0;
+  return Math.floor(completed + active);
+}
+function weekFocusSeconds(): number {
+  const now = new Date(`${todayKey()}T00:00:00`);
+  const start = new Date(now.getTime() - 6 * 86_400_000);
+  return workspace.logs.filter(log => {
+    const date = new Date(`${log.date}T00:00:00`);
+    return log.examId === workspace.selectedExamId && date >= start && date <= now;
+  }).reduce((sum, log) => sum + log.seconds, 0);
+}
+
+function renderDashboard(): void {
+  const exam = currentExam();
+  const now = new Date();
+  $("todayLabel").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
+  $("greeting").textContent = "Your study desk.";
+  $("todayFocus").textContent = shortDuration(todayFocusSeconds());
+  $("todayFocusSub").textContent = "Recorded focus time today";
+  const today = todayTasks();
+  const complete = today.filter(x => x.done).length;
+  $("tasksCompleted").textContent = `${complete} / ${today.length}`;
+  $("tasksCompletedSub").textContent = today.length ? "Today's task completion" : "No tasks scheduled for today";
+  const days = daysUntil(exam.date);
+  $("examCountdown").textContent = days === null ? "—" : days < 0 ? "Passed" : String(days);
+  $("examCountdownSub").textContent = exam.date ? exam.date : "Set an exam date in settings";
+  const testDays = daysUntil(workspace.nextTestDate);
+  $("nextTestCountdown").textContent = testDays === null ? "—" : testDays < 0 ? "Passed" : String(testDays);
+  $("nextTestLabel").textContent = workspace.nextTestName || "Add your next test in settings";
+  const list = $("overviewTaskList");
+  const pending = today.filter(x => !x.done).slice(0, 4);
+  list.innerHTML = pending.length ? pending.map(task => taskRowHtml(task, true)).join("") : '<div class="empty-state">Nothing pending for today. Add a task when you need one.</div>';
+  $("navTaskCount").textContent = String(selectedTasks().filter(x => !x.done).length);
+  $("weekTotal").textContent = shortDuration(weekFocusSeconds()) + " focused";
+  renderWeekChart();
+}
+function taskRowHtml(task: Task, compact: boolean): string {
+  const meta = [task.subject, task.chapter, task.priority !== "normal" ? task.priority.toUpperCase() : ""].filter(Boolean).join(" · ");
+  return `<div class="task-row ${task.done ? "completed" : ""}" data-task-row="${escapeHtml(task.id)}">
+    <button class="task-check ${task.done ? "done" : ""}" data-complete-task="${escapeHtml(task.id)}" aria-label="${task.done ? "Mark incomplete" : "Complete task"}">${task.done ? "✓" : ""}</button>
+    <div class="task-copy"><strong title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</strong><small>${escapeHtml(meta || "Task")} · ${task.minutes ? task.minutes + " min" : "No estimate"}</small></div>
+    ${compact
+      ? `<button class="task-start" data-start-task="${escapeHtml(task.id)}">START</button>`
+      : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
+  </div>`;
+}
+function renderWeekChart(): void {
+  const today = new Date(`${todayKey()}T00:00:00`);
+  const days = Array.from({ length: 7 }, (_, index) => new Date(today.getTime() - (6 - index) * 86_400_000));
+  const values = days.map(date => {
+    const key = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+    const completed = workspace.logs.filter(x => x.examId === workspace.selectedExamId && x.date === key).reduce((sum,x)=>sum+x.seconds,0);
+    const live = workspace.session.examId === workspace.selectedExamId && workspace.session.startedAt?.slice(0,10) === key ? currentElapsed()/1000 : 0;
+    return { label: date.toLocaleDateString(undefined,{weekday:"short"}).slice(0,2), seconds: Math.floor(completed+live) };
+  });
+  const max = Math.max(3600, ...values.map(x=>x.seconds));
+  $("weekChart").innerHTML = values.map(x => `<div class="week-day"><span>${shortDuration(x.seconds)}</span><div class="week-bar-track"><div class="week-bar" style="height:${Math.max(2, x.seconds/max*100)}%"></div></div><small>${x.label}</small></div>`).join("");
+}
+
+function renderTasks(): void {
+  const tasks = selectedTasks().filter(task => currentSubjectFilter === "all" || task.subject === currentSubjectFilter);
+  const today = todayKey();
+  const filtered = tasks.filter(task => {
+    if (currentTaskFilter === "today") return task.dueDate === today;
+    if (currentTaskFilter === "upcoming") return task.dueDate > today && !task.done;
+    if (currentTaskFilter === "overdue") return !!task.dueDate && task.dueDate < today && !task.done;
+    return true;
+  }).sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||priorityOrder(a.priority)-priorityOrder(b.priority));
+  $("taskSummary").textContent = `${filtered.length} task${filtered.length===1?"":"s"}`;
+  const target = $("taskPageList");
+  if (!filtered.length) {
+    target.innerHTML = '<div class="panel empty-state">No tasks in this view. Use Quick Capture to add the next action.</div>';
+    return;
   }
-});
-window.addEventListener('DOMContentLoaded', async () => {
-  await refreshConnection().catch(() => setConnected(false));
-  const savedStartupPreference = localStorage.getItem(STARTUP_PREFERENCE_KEY);
-  if (savedStartupPreference === null) {
-    // First launch after installation: enable sign-in startup by default so
-    // reminders resume even when the browser has not been opened.
-    try {
-      await enable();
-      localStorage.setItem(STARTUP_PREFERENCE_KEY, 'enabled');
-    } catch (error) {
-      el<HTMLElement>('syncStatus').textContent = 'Could not enable Windows startup. Turn on Launch when Windows starts below: ' + String(error);
+  const groups = new Map<string, Task[]>();
+  for (const task of filtered) {
+    const name = task.dueDate || "No due date";
+    groups.set(name, [...(groups.get(name) || []), task]);
+  }
+  target.innerHTML = [...groups.entries()].map(([date, group]) => `
+    <section class="task-group"><div class="task-group-head"><strong>${date === today ? "Today" : date === "No due date" ? date : date}</strong><small>${group.filter(x=>x.done).length} / ${group.length} COMPLETE</small></div>
+    ${group.map(task=>taskRowHtml(task,false)).join("")}</section>`).join("");
+}
+function priorityOrder(value: Task["priority"]): number { return ({ urgent:0, high:1, normal:2, low:3 })[value]; }
+
+function renderNotes(): void {
+  const grid = $("notesGrid");
+  if (!workspace.notes.length) {
+    grid.innerHTML = '<div class="panel empty-state">No notes yet. Capture a quick thought above and return to your work.</div>';
+    return;
+  }
+  grid.innerHTML = workspace.notes.slice().sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).map(note => `
+    <article class="note-card" data-note="${escapeHtml(note.id)}"><span class="eyebrow">${escapeHtml(workspace.exams.find(e=>e.id===note.examId)?.name || "Exam note")}</span><p>${escapeHtml(note.content)}</p><div class="note-card-footer"><span>${new Date(note.updatedAt).toLocaleString()}</span><span><button data-edit-note="${escapeHtml(note.id)}">EDIT</button> <button data-delete-note="${escapeHtml(note.id)}">DELETE</button></span></div></article>`).join("");
+}
+function renderHistory(): void {
+  const logs = workspace.logs.filter(x=>x.examId===workspace.selectedExamId);
+  const total = logs.reduce((sum,x)=>sum+x.seconds,0);
+  $("historyTotal").textContent = shortDuration(total);
+  $("historyCount").textContent = String(logs.length);
+  $("historyAverage").textContent = shortDuration(logs.length ? total / logs.length : 0);
+  $("historyLongest").textContent = shortDuration(logs.reduce((max,x)=>Math.max(max,x.seconds),0));
+  $("historyList").innerHTML = logs.length ? logs.slice(0,60).map(log=>`
+    <div class="history-row"><div><strong>${escapeHtml(log.label)}</strong><small>${escapeHtml(log.subject)} · ${escapeHtml(log.date)} · ${log.taskId ? "Task-linked" : "Unlinked"}</small></div><time>${shortDuration(log.seconds)}</time></div>`).join("") : '<div class="empty-state">Completed sessions will appear here.</div>';
+}
+function renderSettings(): void {
+  const exam = currentExam();
+  $("examDate").value = exam.date || "";
+  $("nextTestName").value = workspace.nextTestName;
+  $("nextTestDate").value = workspace.nextTestDate;
+  $("defaultFocusMinutes").value = String(workspace.preferences.defaultFocusMinutes);
+  $("minimiseToTray").checked = workspace.preferences.minimiseToTray;
+  $("notificationsEnabled").checked = workspace.preferences.notificationsEnabled;
+  $("floatingTimerEnabled").checked = workspace.preferences.floatingTimerEnabled;
+  $("alwaysOnTopEnabled").checked = workspace.preferences.alwaysOnTopEnabled;
+  $("devicePairState").textContent = devicePaired ? "Paired" : "Not paired";
+  $("cloudSyncState").textContent = "Not connected";
+}
+function renderAll(): void {
+  renderExamSelectors();
+  renderConnection();
+  renderSession();
+  renderDashboard();
+  renderTasks();
+  renderSettings();
+  renderNotes();
+  renderHistory();
+}
+
+function addTaskFromForm(): void {
+  const title = $("taskTitle").value.trim();
+  if (!title) { toast("Add a task title first."); return; }
+  const task: Task = {
+    id: uid(), examId: $("taskExam").value || workspace.selectedExamId,
+    title, subject: $("taskSubject").value, chapter: $("taskChapter").value.trim(),
+    dueDate: $("taskDueDate").value || todayKey(),
+    minutes: Math.max(0, Math.min(1440, Number($("taskMinutes").value) || 0)),
+    priority: $("taskPriority").value as Task["priority"], done: false,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), syncState: "pending",
+  };
+  workspace.tasks.push(task);
+  saveWorkspace("Task saved locally · awaiting cloud sync");
+  $("taskDialog").close();
+  $("taskForm").reset();
+  $("taskExam").value = workspace.selectedExamId;
+  $("taskDueDate").value = todayKey();
+  $("taskMinutes").value = "45";
+  renderAll();
+  toast("Task saved on this computer");
+}
+function addNote(content: string): void {
+  const clean = content.trim();
+  if (!clean) { toast("Write a note before saving."); return; }
+  const now = new Date().toISOString();
+  workspace.notes.unshift({ id: uid(), examId: workspace.selectedExamId, taskId: null, content: clean, createdAt: now, updatedAt: now });
+  saveWorkspace("Note saved locally · awaiting cloud sync");
+  $("quickNoteInput").value = "";
+  renderNotes();
+  toast("Note saved");
+}
+
+async function openWebsite(): Promise<void> {
+  try { await invoke("open_study_url"); }
+  catch (error) { toast(`Could not open the default browser: ${String(error)}`); }
+}
+
+async function refreshDeviceStatus(): Promise<void> {
+  try { devicePaired = await invoke<boolean>("connection_status"); }
+  catch { devicePaired = false; }
+  renderConnection();
+  renderSettings();
+}
+
+async function pairDevice(): Promise<void> {
+  const input = $("pairCode") as HTMLInputElement;
+  const button = $("pairButton") as HTMLButtonElement;
+  const code = input.value.trim().toUpperCase().replace(/[^A-Z2-9]/g, "");
+  if (code.length !== 10) { $("pairMessage").textContent = "Enter the complete 10-character code."; return; }
+  button.disabled = true;
+  $("pairMessage").textContent = "Connecting this computer securely…";
+  try {
+    await invoke("claim_device", { code, deviceName: "Exam Tracker Desktop" });
+    input.value = "";
+    $("pairMessage").textContent = "Device paired. Cloud workspace sync still needs the shared data bridge.";
+    await refreshDeviceStatus();
+    $("pairDialog").close();
+    toast("This computer is paired with your account");
+  } catch (error) {
+    $("pairMessage").textContent = String(error);
+  } finally { button.disabled = false; }
+}
+
+function openTaskDialog(): void {
+  $("taskExam").value = workspace.selectedExamId;
+  $("taskDueDate").value = todayKey();
+  ($("taskDialog") as HTMLDialogElement).showModal();
+  $("taskTitle").focus();
+}
+function renderTimerTick(): void {
+  renderSession();
+  $("overviewTimer").textContent = formatDuration(currentElapsed());
+  $("focusTimer").textContent = formatDuration(currentElapsed());
+}
+
+function bindEvents(): void {
+  document.querySelectorAll<HTMLButtonElement>("[data-page]").forEach(button => {
+    button.addEventListener("click", () => navigate(button.dataset.page || "overview"));
+  });
+  $("examPicker").addEventListener("change", () => {
+    workspace.selectedExamId = $("examPicker").value;
+    saveWorkspace();
+    renderAll();
+  });
+  $("openSettingsTop").addEventListener("click", () => navigate("settings"));
+  $("quickAddTop").addEventListener("click", openTaskDialog);
+  $("overviewAddTask").addEventListener("click", openTaskDialog);
+  $("addTaskButton").addEventListener("click", openTaskDialog);
+  $("taskForm").addEventListener("submit", event => { event.preventDefault(); addTaskFromForm(); });
+  $("taskFilters").addEventListener("click", event => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-filter]");
+    if (!button) return;
+    currentTaskFilter = button.dataset.filter || "today";
+    document.querySelectorAll(".filter-tab").forEach(node => node.classList.toggle("active", node === button));
+    renderTasks();
+  });
+  $("taskSubjectFilter").addEventListener("change", () => {
+    currentSubjectFilter = $("taskSubjectFilter").value;
+    renderTasks();
+  });
+  document.addEventListener("click", event => {
+    const target = event.target as HTMLElement;
+    const complete = target.closest<HTMLElement>("[data-complete-task]");
+    if (complete) {
+      const task = workspace.tasks.find(x => x.id === complete.dataset.completeTask);
+      if (task) { task.done = !task.done; task.updatedAt = new Date().toISOString(); saveWorkspace("Task updated locally"); renderAll(); }
+      return;
     }
+    const start = target.closest<HTMLElement>("[data-start-task]");
+    if (start) {
+      const task = workspace.tasks.find(x => x.id === start.dataset.startTask);
+      if (task) { navigate("focus"); startSession(task); }
+      return;
+    }
+    const remove = target.closest<HTMLElement>("[data-delete-task]");
+    if (remove) {
+      const task = workspace.tasks.find(x => x.id === remove.dataset.deleteTask);
+      if (task && confirm(`Delete "${task.title}" from this computer?`)) {
+        workspace.tasks = workspace.tasks.filter(x => x.id !== task.id);
+        saveWorkspace("Task deleted locally"); renderAll(); toast("Task deleted");
+      }
+      return;
+    }
+    const edit = target.closest<HTMLElement>("[data-edit-note]");
+    if (edit) {
+      const note = workspace.notes.find(x => x.id === edit.dataset.editNote);
+      if (!note) return;
+      const updated = prompt("Edit note", note.content);
+      if (updated !== null && updated.trim()) {
+        note.content = updated.trim(); note.updatedAt = new Date().toISOString();
+        saveWorkspace("Note updated locally"); renderNotes();
+      }
+      return;
+    }
+    const deleteNote = target.closest<HTMLElement>("[data-delete-note]");
+    if (deleteNote) {
+      const note = workspace.notes.find(x => x.id === deleteNote.dataset.deleteNote);
+      if (note && confirm("Delete this note from this computer?")) {
+        workspace.notes = workspace.notes.filter(x => x.id !== note.id);
+        saveWorkspace("Note deleted locally"); renderNotes();
+      }
+    }
+  });
+
+  $("overviewStart").addEventListener("click", () => { navigate("focus"); startSession(); });
+  $("focusStart").addEventListener("click", () => {
+    const task = workspace.tasks.find(x => x.id === $("focusTaskSelect").value) || null;
+    startSession(task);
+  });
+  $("overviewPause").addEventListener("click", pauseSession);
+  $("focusPause").addEventListener("click", pauseSession);
+  $("overviewResume").addEventListener("click", resumeSession);
+  $("focusResume").addEventListener("click", resumeSession);
+  $("overviewStop").addEventListener("click", stopSession);
+  $("focusStop").addEventListener("click", stopSession);
+  $("focusTaskSelect").addEventListener("change", () => {
+    const task = workspace.tasks.find(x => x.id === $("focusTaskSelect").value);
+    if (task) {
+      $("focusSubjectSelect").value = task.subject;
+      $("focusLabel").value = task.title;
+    }
+  });
+  $("saveQuickNote").addEventListener("click", () => addNote($("quickNoteInput").value));
+  $("addNoteButton").addEventListener("click", () => { $("quickNoteInput").focus(); });
+  $("saveExamSettings").addEventListener("click", () => {
+    const exam = currentExam();
+    exam.date = $("examDate").value;
+    workspace.nextTestName = $("nextTestName").value.trim();
+    workspace.nextTestDate = $("nextTestDate").value;
+    saveWorkspace("Exam schedule saved locally");
+    renderDashboard();
+    toast("Exam schedule saved");
+  });
+  $("settingsExam").addEventListener("change", () => {
+    workspace.selectedExamId = $("settingsExam").value;
+    saveWorkspace();
+    renderAll();
+  });
+  $("defaultFocusMinutes").addEventListener("change", () => {
+    workspace.preferences.defaultFocusMinutes = Math.max(5, Math.min(240, Number($("defaultFocusMinutes").value) || 50));
+    saveWorkspace();
+  });
+  $("minimiseToTray").addEventListener("change", () => {
+    workspace.preferences.minimiseToTray = $("minimiseToTray").checked;
+    saveWorkspace();
+    toast("Window preference saved");
+  });
+  $("notificationsEnabled").addEventListener("change", () => {
+    workspace.preferences.notificationsEnabled = $("notificationsEnabled").checked;
+    saveWorkspace();
+    toast("Notification preference saved. Native scheduling is not enabled in this build.");
+  });
+  $("floatingTimerEnabled").addEventListener("change", () => {
+    workspace.preferences.floatingTimerEnabled = $("floatingTimerEnabled").checked;
+    saveWorkspace();
+    toast("Floating timer window is not available in this preview build yet.");
+  });
+  $("alwaysOnTopEnabled").addEventListener("change", () => {
+    workspace.preferences.alwaysOnTopEnabled = $("alwaysOnTopEnabled").checked;
+    saveWorkspace();
+    toast("Always-on-top will be applied with the floating timer window.");
+  });
+  $("startupToggle").addEventListener("change", async () => {
+    const enabled = $("startupToggle").checked;
+    try {
+      if (enabled) await enable(); else await disable();
+      localStorage.setItem(STARTUP_PREFERENCE_KEY, enabled ? "enabled" : "disabled");
+      toast(enabled ? "Launch at Windows sign-in enabled" : "Launch at Windows sign-in disabled");
+    } catch (error) {
+      $("startupToggle").checked = await isEnabled().catch(() => false);
+      toast(`Could not change startup setting: ${String(error)}`);
+    }
+  });
+  $("openWebSettings").addEventListener("click", openWebsite);
+  $("openPairingInstructions").addEventListener("click", openWebsite);
+  $("pairDeviceButton").addEventListener("click", () => ($("pairDialog") as HTMLDialogElement).showModal());
+  $("pairButton").addEventListener("click", pairDevice);
+  $("disconnectButton").addEventListener("click", async () => {
+    try {
+      await invoke("disconnect_device");
+      await refreshDeviceStatus();
+      toast("This computer has been disconnected");
+    } catch (error) { toast(String(error)); }
+  });
+  window.addEventListener("online", renderConnection);
+  window.addEventListener("offline", renderConnection);
+  window.addEventListener("beforeunload", () => {
+    if (workspace.session.status === "running" && workspace.session.sessionId) {
+      try {
+        const event = makeSessionEvent("INTERRUPT", workspace.session.sessionId, workspace.session.sequence + 1, {
+          elapsedMs: currentElapsed(), reason: "application-closing",
+        });
+        workspace.session = applySessionEvent(workspace.session, event);
+        workspace.sessionEvents.push(event);
+        saveWorkspace("Session checkpointed before closing");
+      } catch (error) { console.error("Could not checkpoint session on close", error); }
+    }
+  });
+}
+
+async function initStartupPreference(): Promise<void> {
+  const enabled = await isEnabled().catch(() => false);
+  $("startupToggle").checked = enabled;
+  // Never enable startup automatically. The student must explicitly opt in.
+  if (localStorage.getItem(STARTUP_PREFERENCE_KEY) === null) {
+    localStorage.setItem(STARTUP_PREFERENCE_KEY, enabled ? "enabled" : "disabled");
   }
-  startupToggle.checked = await isEnabled().catch(() => false);
-});
+}
+async function initTrayActions(): Promise<void> {
+  try {
+    await listen<string>("tray-action", event => {
+      const action = event.payload;
+      if (action === "open") navigate("overview");
+      else if (action === "today" || action === "quick-add") {
+        navigate("tasks");
+        if (action === "quick-add") openTaskDialog();
+      } else if (action === "focus") navigate("focus");
+      else if (action === "study-rooms") void openWebsite();
+      else if (action === "pause") pauseSession();
+      else if (action === "resume") resumeSession();
+      else if (action === "stop") stopSession();
+      else if (action === "start") { navigate("focus"); startSession(); }
+    });
+  } catch (error) { console.warn("Tray action listener is unavailable", error); }
+}
+
+async function init(): Promise<void> {
+  markRecoveredSessionInterrupted();
+  bindEvents();
+  renderExamSelectors();
+  renderAll();
+  await Promise.all([refreshDeviceStatus(), initStartupPreference(), initTrayActions()]);
+  const taskOptions = selectedTasks().filter(x => !x.done);
+  $("focusTaskSelect").innerHTML = '<option value="">No linked task</option>' +
+    taskOptions.map(task => `<option value="${escapeHtml(task.id)}">${escapeHtml(task.title)}</option>`).join("");
+  window.setInterval(renderTimerTick, 1000);
+  window.setInterval(checkpointSession, 15_000);
+  renderConnection();
+}
+void init();
