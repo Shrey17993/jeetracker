@@ -251,8 +251,8 @@ mod windows_focus_monitor {
     }
 
     static SIGNAL_TX: OnceLock<Sender<Signal>> = OnceLock::new();
-    static IDLE_ENABLED: AtomicBool = AtomicBool::new(true);
-    static IDLE_THRESHOLD_SECONDS: AtomicU32 = AtomicU32::new(600);
+    static IDLE_ENABLED: AtomicBool = AtomicBool::new(false);
+    static IDLE_THRESHOLD_SECONDS: AtomicU32 = AtomicU32::new(0);
     static IDLE_LATCHED: AtomicBool = AtomicBool::new(false);
 
     #[repr(C)]
