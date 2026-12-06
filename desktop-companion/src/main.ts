@@ -36,6 +36,7 @@ type Workspace = {
 
 const STORE_KEY = "exam-tracker-desktop-workspace-v1";
 const STARTUP_PREFERENCE_KEY = "jee-tracker-companion-startup-preference-v1";
+const STARTUP_OPT_IN_VERSION_KEY = "exam-tracker-desktop-startup-explicit-opt-in-v1";
 const WEBSITE_URL = "https://jeetracker-fawn.vercel.app/";
 const EXAMS: Exam[] = [
   { id: "jee-main", name: "JEE Main", date: "" },
@@ -140,12 +141,13 @@ function saveWorkspace(message = "Changes saved on this computer"): void {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(workspace));
     $("saveStatus").textContent = message;
-    queueNativeWorkspaceSave();
   } catch (error) {
-    $("saveStatus").textContent = "Local storage unavailable — changes may not persist";
-    console.error("Could not persist desktop workspace", error);
-    toast("Could not save locally. Check available disk space and application permissions.");
+    $("saveStatus").textContent = "WebView storage unavailable — protecting data in the native store";
+    console.error("Could not persist WebView workspace copy", error);
+    toast("Browser storage is unavailable. The app-data snapshot is being used as the local copy.");
   }
+  // Native storage is attempted independently, even when WebView storage is full.
+  queueNativeWorkspaceSave();
 }
 
 async function restoreNativeWorkspace(): Promise<void> {
@@ -155,6 +157,12 @@ async function restoreNativeWorkspace(): Promise<void> {
       // Migrate an existing WebView-only workspace to native app-data storage.
       queueNativeWorkspaceSave();
       return;
+    }
+    const candidate = JSON.parse(payload) as Partial<Workspace>;
+    if (candidate.version !== 1 || !Array.isArray(candidate.tasks) ||
+        !Array.isArray(candidate.notes) || !Array.isArray(candidate.logs) ||
+        !candidate.session || typeof candidate.session !== "object") {
+      throw new Error("The native workspace snapshot has an unsupported or incomplete structure.");
     }
     const durable = safeParseWorkspace(payload);
     const durableStamp = Date.parse(durable.lastSavedAt || "");
@@ -767,6 +775,7 @@ function bindEvents(): void {
     try {
       if (enabled) await enable(); else await disable();
       localStorage.setItem(STARTUP_PREFERENCE_KEY, enabled ? "enabled" : "disabled");
+      localStorage.setItem(STARTUP_OPT_IN_VERSION_KEY, enabled ? "1" : "0");
       toast(enabled ? "Launch at Windows sign-in enabled" : "Launch at Windows sign-in disabled");
     } catch (error) {
       $("startupToggle").checked = await isEnabled().catch(() => false);
@@ -801,14 +810,17 @@ function bindEvents(): void {
 }
 
 async function initStartupPreference(): Promise<void> {
-  const enabled = await isEnabled().catch(() => false);
+  // The previous companion auto-enabled startup on first launch. Do not carry
+  // that automatic default forward as if it were the student's consent.
+  const explicitOptIn = localStorage.getItem(STARTUP_OPT_IN_VERSION_KEY) === "1";
+  if (!explicitOptIn) {
+    await disable().catch(error => console.warn("Could not clear legacy automatic startup", error));
+    localStorage.setItem(STARTUP_PREFERENCE_KEY, "disabled");
+  }
+  const enabled = explicitOptIn && await isEnabled().catch(() => false);
   $("startupToggle").checked = enabled;
   try { await invoke("set_minimise_to_tray", { enabled: workspace.preferences.minimiseToTray }); }
   catch (error) { console.warn("Could not apply minimise-to-tray preference", error); }
-  // Never enable startup automatically. The student must explicitly opt in.
-  if (localStorage.getItem(STARTUP_PREFERENCE_KEY) === null) {
-    localStorage.setItem(STARTUP_PREFERENCE_KEY, enabled ? "enabled" : "disabled");
-  }
 }
 async function initTrayActions(): Promise<void> {
   try {
