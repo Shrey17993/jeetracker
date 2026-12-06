@@ -171,3 +171,39 @@ test("date allocation falls back to the recorded ending date after a wall-clock 
   assert.equal(allocations["2026-12-06"], 300);
   assert.equal(allocations["2026-12-07"], 180);
 });
+
+test("the idle-threshold guard removes checkpointed inactive time without permitting arbitrary rollback", () => {
+  const start = {
+    ...event("START", 1, { subject: "Maths" }),
+    occurredAt: "2026-12-06T10:00:00.000Z", localDate: "2026-12-06",
+  };
+  const activeCheckpoint = {
+    ...event("CHECKPOINT", 2, { elapsedMs: 5 * 60_000 }),
+    occurredAt: "2026-12-06T10:05:00.000Z", localDate: "2026-12-06",
+  };
+  const idleCheckpoint = {
+    ...event("CHECKPOINT", 3, { elapsedMs: 9 * 60_000 + 45_000 }),
+    occurredAt: "2026-12-06T10:09:45.000Z", localDate: "2026-12-06",
+  };
+  const idleInterrupt = {
+    ...event("INTERRUPT", 4, { elapsedMs: 5 * 60_000, reason: "idle-threshold" }),
+    occurredAt: "2026-12-06T10:10:00.000Z", localDate: "2026-12-06",
+  };
+
+  let state = applySessionEvent(EMPTY_SESSION, start);
+  state = applySessionEvent(state, activeCheckpoint);
+  state = applySessionEvent(state, idleCheckpoint);
+  state = applySessionEvent(state, idleInterrupt);
+  assert.equal(state.status, "interrupted");
+  assert.equal(state.elapsedMs, 5 * 60_000);
+  const allocations = getSessionDailyAllocations([start, activeCheckpoint, idleCheckpoint, idleInterrupt]);
+  assert.equal(allocations["2026-12-06"], 300);
+
+  assert.throws(
+    () => applySessionEvent(
+      { ...state, status: "running" },
+      { ...event("INTERRUPT", 5, { elapsedMs: 1_000, reason: "manual" }), sessionId: "session-1" },
+    ),
+    SessionInvariantError,
+  );
+});
