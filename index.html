@@ -10523,10 +10523,10 @@ function jeeBuildDefaultDraft(){
   examYear:String(old.examYear||'2027'),classStage:old.classStage||'class12',
   prepMode:old.prepMode||'self',coachingProviders:Array.isArray(old.coachingProviders)?old.coachingProviders.slice():[],
   otherCoaching:old.otherCoaching||'',selectedSeriesIds:(old.testSeries||[]).map(x=>x.id),
-  manualCounts:{},done:{},resources:Array.isArray(old.resources)?old.resources.slice():[],
+  manualCounts:(()=>{const out={};(old.testSeries||[]).forEach(s=>{if(!(s.groups||[]).length)out[s.id]=Math.max(1,(s.groups||[]).reduce((n,g)=>n+(g.tests||[]).length,0)||20)});return out})(),done:{},resources:Array.isArray(old.resources)?old.resources.slice():[],
   weakSubjects:Array.isArray(old.weakSubjects)?old.weakSubjects.slice():['Physics'],
   dailyHours:Number(old.dailyHours||state.goalHours||7.5),otherResource:old.otherResource||'',
-  testSeriesExtra:Array.isArray(old.testSeriesExtra)?old.testSeriesExtra.slice():[]
+  testSeriesExtra:[...(old.testSeriesExtra||[]),...(old.testSeries||[]).filter(x=>!catalog.some(c=>c.id===x.id)).map(x=>({id:x.id,provider:x.provider||'Custom',providerKey:x.providerKey||'custom',title:x.title,description:x.description||'',note:x.note||'',groups:(x.groups||[]).map(g=>({id:g.id,kind:g.kind,label:g.label,count:(g.tests||[]).length}))}))]
  };
  (old.testSeries||[]).forEach(s=>(s.groups||[]).forEach(g=>(g.tests||[]).forEach(t=>{if(t.status==='done')draft.done[s.id+'|'+g.id+'|'+t.id]=true})));
  return draft;
@@ -10570,7 +10570,9 @@ function jeeOnboardingRender(){
   out+='<h3 class="jee-onboard-subhead">Coaching / learning providers</h3><p class="jee-onboard-hint">Select all that apply. This does not decide which test series appears in your roadmap.</p><div class="jee-choice-grid jee-provider-grid">'+JEE_COACHING_PROVIDERS.map(x=>jeeChoiceCard('coachingProviders',x,x,x==='Other'?'Add your own provider':'',jeeChecked(draft.coachingProviders,x))).join('')+'</div><input class="jee-onboard-input" id="jeeOtherCoaching" placeholder="Other institute / platform (optional)" value="'+escapeHtml(draft.otherCoaching)+'">';
  }else if(jeeOnboardingStep===2){
   out+='<span class="jee-onboard-kicker">STEP 03 · TEST SERIES</span><h2>Which test series do you actually have?</h2><p class="jee-onboard-lead">Choose one or more. The roadmap uses the series you select—not a fixed MathonGo-only plan.</p><div class="jee-series-catalog">';
-  out+=jeeSeriesCatalog().map(s=>'<label class="jee-series-option '+(jeeChecked(draft.selectedSeriesIds,s.id)?'selected':'')+'"><input type="checkbox" data-jo-series value="'+s.id+'" '+(jeeChecked(draft.selectedSeriesIds,s.id)?'checked':'')+'><span class="jee-choice-mark"></span><span class="jee-series-copy"><strong>'+escapeHtml(s.provider)+' · '+escapeHtml(s.title)+'</strong><small>'+escapeHtml(s.description)+'</small></span><em>'+(s.groups.length?s.groups.reduce((n,g)=>n+g.count,0)+' TESTS':'CUSTOM SCHEDULE')+'</em></label>').join('');
+  const availableCatalog=draft.examYear==='2027'?jeeSeriesCatalog():[];
+  if(draft.examYear!=='2027')out+='<div class="jee-onboard-note"><strong>Schedule templates for '+escapeHtml(draft.examYear)+'</strong>Verified test counts below are currently for 2027. Add your '+escapeHtml(draft.examYear)+' series by name and count; no 2027 counts will be assumed.</div>';
+  out+=availableCatalog.map(s=>'<label class="jee-series-option '+(jeeChecked(draft.selectedSeriesIds,s.id)?'selected':'')+'"><input type="checkbox" data-jo-series value="'+s.id+'" '+(jeeChecked(draft.selectedSeriesIds,s.id)?'checked':'')+'><span class="jee-choice-mark"></span><span class="jee-series-copy"><strong>'+escapeHtml(s.provider)+' · '+escapeHtml(s.title)+'</strong><small>'+escapeHtml(s.description)+'</small></span><em>'+(s.groups.length?s.groups.reduce((n,g)=>n+g.count,0)+' TESTS':'CUSTOM SCHEDULE')+'</em></label>').join('');
   out+='</div><div class="jee-onboard-note"><strong>More than one series?</strong> Select all the providers you own. You can track coaching tests and independent test series side by side.</div>';
   out+='<div class="jee-custom-series"><div><strong>Other test series / custom schedule</strong><small>For an institute, local coaching batch or a test pack not listed above.</small></div><div class="jee-custom-series-fields"><input class="jee-onboard-input" id="jeeCustomSeriesName" placeholder="Series name, e.g. my coaching major tests"><input class="jee-onboard-input" id="jeeCustomSeriesCount" type="number" min="1" max="200" value="20" aria-label="Number of tests"><button type="button" class="jee-onboard-back" data-jo-action="add-custom">ADD</button></div><div class="jee-custom-series-chips">'+(draft.testSeriesExtra||[]).map(x=>'<span>'+escapeHtml(x.title)+' · '+x.count+' <button type="button" data-jo-remove-custom="'+escapeHtml(x.id)+'" aria-label="Remove '+escapeHtml(x.title)+'">×</button></span>').join('')+'</div></div>';
  }else if(jeeOnboardingStep===3){
@@ -10623,18 +10625,14 @@ function jeeOnboardingOpen(edit){
 function jeeOnboardingClose(){if(jeeOnboardingDialog?.open)jeeOnboardingDialog.close()}
 function jeeOnboardingSave(){
  const draft=jeeOnboardingDraft||{},old=jeeGetProfile(),catalog=jeeSeriesCatalog(),oldSeries=[...(old.testSeries||[]),...(old.testSeriesArchive||[])],manualCounts=draft.manualCounts||{};
+ const allDefs=catalog.concat(draft.testSeriesExtra||[]);
  const nextSeries=draft.selectedSeriesIds.map(id=>{
-  const def=catalog.find(x=>x.id===id);if(!def)return null;
-  const prior=oldSeries.find(x=>x.id===id);
-  const series=jeeMakeSeries(def,prior,manualCounts[id]);
+  const def=allDefs.find(x=>x.id===id);if(!def)return null;
+  const prior=oldSeries.find(x=>x.id===id),fallbackCount=(def.groups||[]).length?undefined:(manualCounts[id]||20);
+  const series=jeeMakeSeries(def,prior,fallbackCount);
   series.groups.forEach(g=>g.tests.forEach(t=>{const key=id+'|'+g.id+'|'+t.id;if(draft.done[key])t.status='done'}));
   return series;
  }).filter(Boolean);
- (draft.testSeriesExtra||[]).forEach(def=>{
-  const prior=oldSeries.find(x=>x.id===def.id),series=jeeMakeSeries(def,prior,def.count||def.groups?.[0]?.count||1);
-  series.groups.forEach(g=>g.tests.forEach(t=>{const key=def.id+'|'+g.id+'|'+t.id;if(draft.done[key])t.status='done'}));
-  nextSeries.push(series);
- });
  const keep=new Set(nextSeries.map(x=>x.id));
  const archive=[...oldSeries.filter(x=>!keep.has(x.id)),...(old.testSeriesArchive||[])].filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
  const stage=draft.classStage||'class12',hours=Math.max(1,Math.min(16,Number(draft.dailyHours)||7.5));
@@ -10642,7 +10640,7 @@ function jeeOnboardingSave(){
   version:1,examYear:String(draft.examYear||'2027'),exams:Array.isArray(draft.exams)?draft.exams:[],
   classStage:stage,prepMode:draft.prepMode||'self',coachingProviders:Array.isArray(draft.coachingProviders)?draft.coachingProviders:[],
   otherCoaching:String(draft.otherCoaching||''),testSeries:nextSeries,testSeriesArchive:archive,
-  resources:Array.isArray(draft.resources)?draft.resources:[],otherResource:String(draft.otherResource||''),
+  resources:[...new Set([...(Array.isArray(draft.resources)?draft.resources:[]),...(String(draft.otherResource||'').trim()?[String(draft.otherResource).trim()]:[])])],otherResource:String(draft.otherResource||''),
   weakSubjects:Array.isArray(draft.weakSubjects)?draft.weakSubjects:[],dailyHours:hours,updatedAt:new Date().toISOString()
  };
  state.preferences.jeeOnboardingComplete=true;state.goalHours=hours;state.preferences.dailyGoalHours=hours;
@@ -10668,16 +10666,17 @@ function jeeOnboardingClick(event){
    if(!name){toast('Enter the name of your test series.');return}
    const id='custom-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)+'-'+Date.now().toString(36);
    jeeOnboardingDraft.testSeriesExtra.push({id,provider:'Custom',providerKey:'custom',title:name,description:count+' editable test slots',note:'Created from your own test-series schedule.',groups:[{id:'tests',kind:'TEST',label:'Tests',count}]});
+   jeeOnboardingDraft.selectedSeriesIds.push(id);
    jeeOnboardingStep=2;jeeOnboardingRender();return;
   }
   if(action==='mark-group-done'||action==='clear-group'){
-   const def=jeeSeriesCatalog().find(x=>x.id===actionButton.dataset.series),group=def?.groups.find(x=>x.id===actionButton.dataset.group);
+   const def=jeeSeriesCatalog().concat(jeeOnboardingDraft.testSeriesExtra||[]).find(x=>x.id===actionButton.dataset.series),group=def?.groups.find(x=>x.id===actionButton.dataset.group);
    if(group)for(let i=1;i<=group.count;i++){const id=group.id+'-'+String(i).padStart(2,'0'),key=def.id+'|'+group.id+'|'+id;if(action==='mark-group-done')jeeOnboardingDraft.done[key]=true;else delete jeeOnboardingDraft.done[key]}
    jeeOnboardingRender();return;
   }
  }
  const removeCustom=event.target.closest('[data-jo-remove-custom]');
- if(removeCustom){jeeOnboardingDraft.testSeriesExtra=jeeOnboardingDraft.testSeriesExtra.filter(x=>x.id!==removeCustom.dataset.joRemoveCustom);jeeOnboardingRender();return}
+ if(removeCustom){jeeOnboardingDraft.testSeriesExtra=jeeOnboardingDraft.testSeriesExtra.filter(x=>x.id!==removeCustom.dataset.joRemoveCustom);jeeOnboardingDraft.selectedSeriesIds=jeeOnboardingDraft.selectedSeriesIds.filter(x=>x!==removeCustom.dataset.joRemoveCustom);jeeOnboardingRender();return}
 }
 function jeeOnboardingChange(event){
  const t=event.target,d=jeeOnboardingDraft;if(!t||!d)return;
@@ -10688,18 +10687,15 @@ function jeeOnboardingChange(event){
  }
  if(t.dataset.joSingle){d[t.dataset.joSingle]=t.value;jeeOnboardingRender();return}
  if(t.dataset.joSeries){
-  const id=t.value,selected=d.selectedSeriesIds;
+  const id=t.value,def=jeeSeriesCatalog().find(x=>x.id===id);
   if(t.checked){
-   if(!selected.includes(id))selected.push(id);
-   const def=jeeSeriesCatalog().find(x=>x.id===id),defaults=jeeProfileProviderDefaults();
-   if(def?.providerKey==='mathongo'&&!selected.some(x=>x.startsWith('mathongo-')))selected.splice(0,selected.length,id);
-   if(def?.providerKey==='allen'&&!selected.some(x=>x.startsWith('allen-')))selected.push(id);
-   if(def?.providerKey==='competishun'&&!selected.some(x=>x.startsWith('competishun-')))selected.push(id);
+   if(def?.providerKey==='mathongo')d.selectedSeriesIds=d.selectedSeriesIds.filter(x=>!x.startsWith('mathongo-'));
+   if(!d.selectedSeriesIds.includes(id))d.selectedSeriesIds.push(id);
   }else d.selectedSeriesIds=d.selectedSeriesIds.filter(x=>x!==id);
   jeeOnboardingRender();return;
  }
- if(t.dataset.joTest!==undefined){d.done[t.dataset.joTest]=t.checked;return}
- if(t.id==='jeeOnboardYear')d.examYear=t.value;
+ if(t.dataset.joTest!==undefined){d.done[t.dataset.joTest]=t.checked;t.closest('.jee-test-check')?.classList.toggle('is-done',t.checked);return}
+ if(t.id==='jeeOnboardYear'){d.examYear=t.value;if(t.value!=='2027')d.selectedSeriesIds=d.selectedSeriesIds.filter(id=>!jeeSeriesCatalog().some(x=>x.id===id));jeeOnboardingRender();return}
  if(t.id==='jeeOnboardStage')d.classStage=t.value;
 }
 function jeeOnboardingInput(event){
