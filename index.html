@@ -10362,9 +10362,10 @@ setInterval(()=>{
    if(proSearch){
     proSyllabusQuery = needle;
     renderProMode('syllabus',true);
-    const row = [...document.querySelectorAll('#mergedClassicPages [data-pro-syllabus-item]')]
-     .find(node => String(node.dataset.search || '').includes(needle));
-    row?.scrollIntoView({behavior:'smooth',block:'center'});
+    const chapterNode = [...document.querySelectorAll('#mergedClassicPages *')]
+     .filter(node => node.children.length === 0)
+     .find(node => node.textContent.trim().toLocaleLowerCase().includes(needle));
+    chapterNode?.scrollIntoView({behavior:'smooth',block:'center'});
     return;
    }
    const search = document.getElementById('chapterSearch');
