@@ -701,15 +701,87 @@ function renderNotes(): void {
   grid.innerHTML = workspace.notes.slice().sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).map(note => `
     <article class="note-card" data-note="${escapeHtml(note.id)}"><span class="eyebrow">${escapeHtml(workspace.exams.find(e=>e.id===note.examId)?.name || "Exam note")}</span><p>${escapeHtml(note.content)}</p><div class="note-card-footer"><span>${escapeHtml([note.chapter, workspace.tasks.find(task => task.id === note.taskId)?.title].filter(Boolean).join(" · ") || new Date(note.updatedAt).toLocaleString())}</span><span><button data-edit-note="${escapeHtml(note.id)}">EDIT</button> <button data-delete-note="${escapeHtml(note.id)}">DELETE</button></span></div></article>`).join("");
 }
+function adjustStudyLog(logId: string): void {
+  const log = workspace.logs.find(item => item.id === logId);
+  if (!log || !log.sessionId) {
+    toast("This older record does not contain an editable session event history.");
+    return;
+  }
+  const entered = prompt("Correct total focused time in minutes", (log.seconds / 60).toFixed(1));
+  if (entered === null) return;
+  const minutes = Number(entered);
+  if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 24 * 60) {
+    toast("Enter a duration greater than zero and no more than 24 hours.");
+    return;
+  }
+  const reason = prompt("Why is this session duration being corrected?");
+  if (!reason || !reason.trim()) {
+    toast("A correction reason is required. No changes were made.");
+    return;
+  }
+
+  const events = workspace.sessionEvents
+    .filter(item => item.sessionId === log.sessionId)
+    .slice()
+    .sort((a, b) => a.sequence - b.sequence);
+  let snapshot: SessionSnapshot = { ...EMPTY_SESSION, appliedEventIds: [] };
+  try {
+    for (const item of events) snapshot = applySessionEvent(snapshot, item);
+    if (snapshot.status !== "stopped") {
+      toast("This session does not have a completed event history yet.");
+      return;
+    }
+
+    const toSeconds = Math.round(minutes * 60);
+    const adjustment = makeSessionEvent(
+      "ADJUST", log.sessionId, snapshot.sequence + 1,
+      { elapsedMs: toSeconds * 1000, reason: reason.trim() },
+    );
+    const updated = applySessionEvent(snapshot, adjustment);
+    const fromSeconds = log.seconds;
+    workspace.sessionEvents.push(adjustment);
+    log.seconds = Math.floor(updated.elapsedMs / 1000);
+    log.eventIds = Array.from(new Set([...log.eventIds, adjustment.eventId]));
+    log.adjustments = [
+      ...(log.adjustments || []),
+      {
+        eventId: adjustment.eventId,
+        fromSeconds,
+        toSeconds: log.seconds,
+        reason: reason.trim(),
+        occurredAt: adjustment.occurredAt,
+      },
+    ];
+    saveWorkspace("Session correction saved with an audit event");
+    renderHistory();
+    renderDashboard();
+    toast("Study duration corrected and audit history saved");
+  } catch (error) {
+    console.error("Session correction failed", error);
+    toast("Could not correct this session: " + String(error));
+  }
+}
+
 function renderHistory(): void {
-  const logs = workspace.logs.filter(x=>x.examId===workspace.selectedExamId);
-  const total = logs.reduce((sum,x)=>sum+x.seconds,0);
+  const logs = workspace.logs.filter(x => x.examId === workspace.selectedExamId);
+  const total = logs.reduce((sum, x) => sum + x.seconds, 0);
   $("historyTotal").textContent = shortDuration(total);
   $("historyCount").textContent = String(logs.length);
   $("historyAverage").textContent = shortDuration(logs.length ? total / logs.length : 0);
-  $("historyLongest").textContent = shortDuration(logs.reduce((max,x)=>Math.max(max,x.seconds),0));
-  $("historyList").innerHTML = logs.length ? logs.slice(0,60).map(log=>`
-    <div class="history-row"><div><strong>${escapeHtml(log.label)}</strong><small>${escapeHtml(log.subject)} · ${escapeHtml(log.date)} · ${log.taskId ? "Task-linked" : "Unlinked"}</small></div><time>${shortDuration(log.seconds)}</time></div>`).join("") : '<div class="empty-state">Completed sessions will appear here.</div>';
+  $("historyLongest").textContent = shortDuration(logs.reduce((max, x) => Math.max(max, x.seconds), 0));
+  $("historyList").innerHTML = logs.length ? logs.slice(0, 60).map(log => {
+    const correctionLabel = log.adjustments?.length
+      ? " · " + log.adjustments.length + " audited correction(s)"
+      : "";
+    const adjustButton = log.sessionId
+      ? '<button class="task-mini-btn" data-edit-session="' + escapeHtml(log.id) + '">ADJUST</button>'
+      : "";
+    return '<div class="history-row"><div><strong>' + escapeHtml(log.label) +
+      '</strong><small>' + escapeHtml(log.subject) + ' · ' + escapeHtml(log.date) + ' · ' +
+      (log.taskId ? "Task-linked" : "Unlinked") + correctionLabel +
+      '</small></div><div class="history-actions"><time>' + shortDuration(log.seconds) +
+      '</time>' + adjustButton + '</div></div>';
+  }).join("") : '<div class="empty-state">Completed sessions will appear here.</div>';
 }
 function renderSettings(): void {
   const exam = currentExam();
@@ -904,6 +976,11 @@ function bindEvents(): void {
     if (complete) {
       const task = workspace.tasks.find(x => x.id === complete.dataset.completeTask);
       if (task) { task.done = !task.done; task.updatedAt = new Date().toISOString(); saveWorkspace("Task updated locally"); renderAll(); }
+      return;
+    }
+    const editSession = target.closest<HTMLElement>("[data-edit-session]");
+    if (editSession) {
+      adjustStudyLog(editSession.dataset.editSession || "");
       return;
     }
     const editTask = target.closest<HTMLElement>("[data-edit-task]");
