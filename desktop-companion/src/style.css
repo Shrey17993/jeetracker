@@ -231,3 +231,7 @@ h1,h2,h3,p{margin-top:0}
 .profile-add-controls .text-input{flex:1;min-width:0;font-size:11px}
 .profile-add-controls .button{margin:0;white-space:nowrap}
 .profile-add-row>small{display:block;font-size:9px;line-height:1.5;margin-top:7px}
+
+.note-link-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(160px,1fr);gap:8px;margin:8px 0 11px}
+.note-link-row .select-control,.note-link-row .text-input{width:100%;min-height:33px;font-size:10px}
+@media(max-width:900px){.note-link-row{grid-template-columns:1fr}}
