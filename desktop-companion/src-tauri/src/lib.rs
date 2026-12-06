@@ -123,6 +123,35 @@ fn show_window(app: &AppHandle) {
     }
 }
 
+#[tauri::command]
+fn show_focus_timer(app: AppHandle, always_on_top: bool) -> Result<(), String> {
+    let window = app.get_webview_window("focus")
+        .ok_or("The floating focus window is not available.")?;
+    window.set_always_on_top(always_on_top)
+        .map_err(|error| format!("Could not set floating timer behaviour: {error}"))?;
+    window.show()
+        .map_err(|error| format!("Could not show the floating focus window: {error}"))?;
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    Ok(())
+}
+
+#[tauri::command]
+fn hide_focus_timer(app: AppHandle) -> Result<(), String> {
+    let window = app.get_webview_window("focus")
+        .ok_or("The floating focus window is not available.")?;
+    window.hide()
+        .map_err(|error| format!("Could not hide the floating focus window: {error}"))
+}
+
+#[tauri::command]
+fn set_focus_timer_always_on_top(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let window = app.get_webview_window("focus")
+        .ok_or("The floating focus window is not available.")?;
+    window.set_always_on_top(enabled)
+        .map_err(|error| format!("Could not update floating timer z-order: {error}"))
+}
+
 fn dispatch_tray_action(app: &AppHandle, action: &str) {
     let _ = app.emit("tray-action", action.to_string());
     show_window(app);
@@ -226,7 +255,10 @@ pub fn run() {
             connection_status,
             disconnect_device,
             open_study_url,
-            set_minimise_to_tray
+            set_minimise_to_tray,
+            show_focus_timer,
+            hide_focus_timer,
+            set_focus_timer_always_on_top
         ])
         .setup(|app| {
             let open = MenuItem::with_id(app, "open", "Open Exam Tracker Desktop", true, None::<&str>)?;
@@ -238,9 +270,10 @@ pub fn run() {
             let quick_add = MenuItem::with_id(app, "quick-add", "Quick Add Task", true, None::<&str>)?;
             let rooms = MenuItem::with_id(app, "study-rooms", "Open Study Rooms", true, None::<&str>)?;
             let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
+            let floating = MenuItem::with_id(app, "floating", "Show Floating Focus Timer", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit Exam Tracker Desktop", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[
-                &open, &today, &start, &pause, &resume, &stop, &quick_add, &rooms, &settings, &quit,
+                &open, &today, &start, &pause, &resume, &stop, &quick_add, &rooms, &settings, &floating, &quit,
             ])?;
 
             let _tray = TrayIconBuilder::new()
@@ -258,6 +291,7 @@ pub fn run() {
                     "quick-add" => dispatch_tray_action(app, "quick-add"),
                     "study-rooms" => dispatch_tray_action(app, "study-rooms"),
                     "settings" => dispatch_tray_action(app, "settings"),
+                    "floating" => { let _ = app.emit("tray-action", "floating".to_string()); let _ = show_focus_timer(app.clone(), false); }
                     "quit" => app.exit(0),
                     _ => {}
                 })
