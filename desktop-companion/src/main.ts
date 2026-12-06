@@ -44,7 +44,8 @@ type PendingOperation = {
 type NotificationCategory = "tests" | "revisions" | "tasks" | "sessions" | "sync";
 type Preferences = {
   defaultFocusMinutes: number; minimiseToTray: boolean; notificationsEnabled: boolean;
-  floatingTimerEnabled: boolean; alwaysOnTopEnabled: boolean; pauseOnIdle: boolean;
+  floatingTimerEnabled: boolean; alwaysOnTopEnabled: boolean;
+  glanceWidgetEnabled: boolean; glanceAlwaysOnTop: boolean; pauseOnIdle: boolean;
   idleThresholdMinutes: number; pauseOnLock: boolean; globalShortcutsEnabled: boolean;
   globalShortcuts: { open: string; start: string; quickAdd: string; togglePause: string };
   quietHoursStart: string;
@@ -78,6 +79,8 @@ const defaultPreferences: Preferences = {
   notificationsEnabled: false,
   floatingTimerEnabled: false,
   alwaysOnTopEnabled: false,
+  glanceWidgetEnabled: false,
+  glanceAlwaysOnTop: false,
   pauseOnIdle: true,
   idleThresholdMinutes: 10,
   pauseOnLock: true,
@@ -1000,6 +1003,61 @@ function renderSettings(): void {
   $("devicePairState").textContent = devicePaired ? "Paired" : "Not paired";
   $("cloudSyncState").textContent = "Not connected";
 }
+function renderGlanceState(): void {
+  const session = workspace.session;
+  const sessionExam = workspace.exams.find(item => item.id === session.examId) || currentExam();
+  const tasks = todayTasks()
+    .filter(task => !task.done)
+    .slice(0, 5)
+    .map(task => ({
+      id: task.id,
+      title: task.title,
+      subject: task.subject,
+      dueDate: task.dueDate,
+      done: task.done,
+    }));
+  const view = {
+    exam: currentExam().name,
+    status: session.status,
+    elapsedMs: currentElapsed(),
+    sessionTitle: session.taskId
+      ? (workspace.tasks.find(task => task.id === session.taskId)?.title || session.label)
+      : (session.status === "idle" || session.status === "stopped" ? "Ready when you are" : session.label),
+    todayFocus: shortDuration(todayFocusSeconds()),
+    pendingCount: todayTasks().filter(task => !task.done).length,
+    tasks,
+    sessionExam: sessionExam.name,
+  };
+  void emit("glance-state", view).catch(error => {
+    console.warn("Today Glance state update skipped", error);
+  });
+}
+
+async function openTodayGlance(): Promise<void> {
+  try {
+    await invoke("show_glance_widget", { alwaysOnTop: workspace.preferences.glanceAlwaysOnTop });
+    workspace.preferences.glanceWidgetEnabled = true;
+    saveWorkspace("Today Glance preference saved");
+    const control = document.getElementById("glanceWidgetEnabled") as HTMLInputElement | null;
+    if (control) control.checked = true;
+    renderGlanceState();
+  } catch (error) {
+    toast(`Could not open Today Glance: ${String(error)}`);
+  }
+}
+
+async function hideTodayGlance(): Promise<void> {
+  try {
+    await invoke("hide_glance_widget");
+    workspace.preferences.glanceWidgetEnabled = false;
+    saveWorkspace("Today Glance hidden");
+    const control = document.getElementById("glanceWidgetEnabled") as HTMLInputElement | null;
+    if (control) control.checked = false;
+  } catch (error) {
+    toast(`Could not hide Today Glance: ${String(error)}`);
+  }
+}
+
 function renderAll(): void {
   renderExamSelectors();
   renderConnection();
@@ -1011,6 +1069,7 @@ function renderAll(): void {
   renderSettings();
   renderNotes();
   renderHistory();
+  renderGlanceState();
 }
 
 function addTaskFromForm(): void {
@@ -1080,6 +1139,13 @@ function addNote(content: string): void {
   toast("Note saved");
 }
 
+async function showMainWindow(): Promise<void> {
+  try { await invoke("show_main_window"); }
+  catch (error) {
+    console.warn("Native show-main command is not available; using tray open action", error);
+    void emit("tray-action", "open");
+  }
+}
 async function openWebsite(): Promise<void> {
   try { await invoke("open_tracker_url", { url: WEBSITE_URL }); }
   catch (error) { toast(`Could not open the default browser: ${String(error)}`); }
@@ -1157,6 +1223,7 @@ function renderTimerTick(): void {
   renderSession();
   $("overviewTimer").textContent = formatDuration(currentElapsed());
   $("focusTimer").textContent = formatDuration(currentElapsed());
+  renderGlanceState();
 }
 
 function shortcutInputId(action: ShortcutAction): string {
@@ -1837,6 +1904,37 @@ async function initTrayActions(): Promise<void> {
       else if (event.payload === "resume") resumeSession();
       else if (event.payload === "stop") stopSession();
     });
+    await listen<{ type: string; taskId?: string | null }>("glance-action", event => {
+      const { type, taskId } = event.payload;
+      if (type === "start") {
+        navigate("focus");
+        startSession();
+      } else if (type === "pause") {
+        pauseSession();
+      } else if (type === "resume") {
+        resumeSession();
+      } else if (type === "stop") {
+        stopSession();
+      } else if (type === "add-task") {
+        navigate("tasks");
+        openTaskDialog();
+      } else if (type === "open-main") {
+        showMainWindow();
+      } else if (type === "start-task" && taskId) {
+        const task = workspace.tasks.find(item => item.id === taskId);
+        if (task && !task.done) {
+          navigate("focus");
+          startSession(task);
+        }
+      } else if (type === "open-task" && taskId) {
+        const task = workspace.tasks.find(item => item.id === taskId);
+        if (task) {
+          showMainWindow();
+          navigate("tasks");
+          openTaskDialog(task);
+        }
+      }
+    });
     await listen<string>("tray-action", event => {
       const action = event.payload;
       if (action === "open") navigate("overview");
@@ -1847,6 +1945,7 @@ async function initTrayActions(): Promise<void> {
       else if (action === "study-rooms") void openStudyRooms();
       else if (action === "settings") navigate("settings");
       else if (action === "floating") void openFloatingTimer();
+      else if (action === "glance") void openTodayGlance();
       else if (action === "toggle-pause") {
         if (workspace.session.status === "running") pauseSession();
         else if (workspace.session.status === "paused" || workspace.session.status === "interrupted") resumeSession();
@@ -1873,11 +1972,15 @@ async function init(): Promise<void> {
       enabled: workspace.preferences.pauseOnIdle,
       idleThresholdMinutes: workspace.preferences.idleThresholdMinutes,
     });
-    await invoke("configure_global_shortcuts", { enabled: workspace.preferences.globalShortcutsEnabled });
+    await applyGlobalShortcutSettings();
   } catch (error) {
     console.warn("A native desktop preference could not be applied", error);
   }
   await initNotificationActionListener();
+  if (workspace.preferences.glanceWidgetEnabled) {
+    await invoke("show_glance_widget", { alwaysOnTop: workspace.preferences.glanceAlwaysOnTop })
+      .catch(error => console.warn("Today Glance could not be restored", error));
+  }
   updateFocusTaskOptions();
   await runLocalReminderChecks();
   window.setInterval(renderTimerTick, 1000);
