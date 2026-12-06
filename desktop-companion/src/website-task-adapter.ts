@@ -69,8 +69,12 @@ export function adaptWebsiteTask(
   if (!raw.title?.trim() || !raw.subject?.trim()) {
     throw new Error("The website task must include a title and subject.");
   }
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(raw.date || ""))) {
-    throw new Error("The website task date must use YYYY-MM-DD.");
+  const dateParts = String(raw.date || "").split("-").map(Number);
+  const validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(raw.date || "")) &&
+    dateParts.length === 3 &&
+    new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2])).toISOString().slice(0, 10) === raw.date;
+  if (!validDate) {
+    throw new Error("The website task date must use a real YYYY-MM-DD calendar date.");
   }
 
   const completed = raw.done === true;
