@@ -90,7 +90,7 @@ impl CompanionState {
     fn new(audio_tx: Sender<AudioCommand>) -> Self {
         Self {
             http: reqwest::Client::builder()
-                .user_agent("JEE-Tracker-Companion/0.3.1")
+                .user_agent("JEE-Tracker-Companion/0.3.2")
                 .timeout(Duration::from_secs(12))
                 .build()
                 .expect("HTTP client should initialize"),
@@ -396,6 +396,7 @@ async fn disconnect_device(state: State<'_, CompanionState>) -> Result<(), Strin
     delete_device_token()?;
     stop_alarm_audio(&state);
     if let Ok(mut seen) = state.last_seen_sent_at.lock() { *seen = None; }
+    if let Ok(mut presented) = state.last_presented_alarm_at.lock() { *presented = None; }
     Ok(())
 }
 
