@@ -23,7 +23,8 @@ This is an in-progress feature branch and draft pull request, not a production r
 - Per-local-date duration allocation across midnight; paused time excluded. An explicit idle-threshold correction removes time already checkpointed during an inactive period.
 - Local Windows idle, lock/unlock and sleep/resume signals. Only idle duration and system state are observed locally; no key content, screenshots, browser history or running-app names are collected.
 - Optional native Windows notifications with explicit permission, per-category settings, quiet hours, deduplication and task deep-link click handling.
-- Global shortcut enable/disable with default shortcuts: Alt+Shift+E (dashboard), Alt+Shift+F (start focus), Alt+Shift+Q (Quick Capture), Alt+Shift+Space (pause/resume).
+- Configurable global keyboard shortcuts with a key-capture UI, duplicate/reserved-combination checks and native action dispatch; defaults are Alt+Shift+E (dashboard), Alt+Shift+F (start focus), Alt+Shift+Q (Quick Capture), Alt+Shift+Space (pause/resume).
+- Keyboard-first quick launcher (Ctrl+K) for navigation, task search, task start/edit, Quick Capture, notes, floating timer and website launch.
 - Validated website deep links for tasks and chapters, opened through the Windows default browser.
 - Durable app-data JSON snapshots with atomic writes, five-snapshot recovery history and explicit quit-time flush.
 - Persistent local operation queue for task, note and session-event changes, with stable operation IDs and a visible pending count.
@@ -42,7 +43,7 @@ This is an in-progress feature branch and draft pull request, not a production r
 - Full Windows QA for sleep/lock/idle edge cases, monitor changes, installer upgrades, uninstall data-retention prompts and non-admin permissions.
 - Voluntary crash-report submission/consent flow, test coverage for diagnostics and user-facing diagnostic report QA. The report-copy action exists; automatic uploads do not.
 - Signed installer, signed staged auto-updates, rollback and release-channel selection.
-- Complete accessibility audit and the remaining acceptance checklist items (custom shortcut capture, quick launcher, desktop widgets, Study Room state integration, analytics consent, macOS/Linux).
+- Complete accessibility audit, an independent desktop widget beyond the existing floating timer, Study Room state integration, installer release signing/update rollback, and optional macOS/Linux packaging if those platforms are required.
 
 The companion must not display a "synced" state for local-only changes. Pending records remain queued and visible until the verified cloud bridge acknowledges them.
 
@@ -82,10 +83,10 @@ The GitHub Actions workflow builds the installer on Windows and uploads the arti
 See [src/session-engine.ts](src/session-engine.ts) and [tests/session-engine.test.mjs](tests/session-engine.test.mjs).
 
 - Focus duration comes from monotonic elapsed checkpoints, not a UI interval.
-- Events carry a stable event ID, session ID, increasing sequence number, timestamp and local calendar date.
+- Events carry a stable event ID, session ID, increasing sequence number, timestamp, local calendar date and UTC offset captured on the device.
 - Paused periods never accrue.
 - Idle-threshold correction is an explicit, auditable interruption; ordinary events cannot roll time backwards.
-- Cross-midnight intervals are apportioned to local calendar dates. If clock/timezone discontinuities make a split ambiguous, the event's captured date is used instead of rewriting history.
+- Cross-midnight intervals are apportioned to the device's local calendar dates using the recorded UTC offset. If clock/timezone discontinuities make a split ambiguous, the ending event's captured date is used instead of rewriting history.
 - Restart recovery marks an active session interrupted; it never silently assumes the student was studying while the app was unavailable.
 
 ## Security and privacy
