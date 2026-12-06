@@ -10,7 +10,7 @@ type GlanceView = {
   todayFocus: string;
   pendingCount: number;
   nextTask?: {
-    id: string; title: string; subject: string; chapter?: string;
+    id: string; title: string; subject: string; chapter?: string; dueDate: string;
     minutes: number; priority: string; reason: string; sourceLabel: string;
   } | null;
   tasks: GlanceTask[];
@@ -45,7 +45,7 @@ function render(view: GlanceView): void {
   const next = view.nextTask;
   $("glanceNextTitle").textContent = next?.title || "Waiting for your website plan";
   $("glanceNextMeta").textContent = next
-    ? [next.subject, next.chapter, next.minutes ? `${next.minutes} min` : "", next.priority].filter(Boolean).join(" · ")
+    ? [next.subject, next.chapter, next.dueDate ? `Due ${next.dueDate}` : "", next.minutes ? `${next.minutes} min` : "", next.priority].filter(Boolean).join(" · ")
     : "No scheduled task is available in the connected plan.";
   $("glanceNextReason").textContent = next
     ? `${next.sourceLabel} · ${next.reason}`
