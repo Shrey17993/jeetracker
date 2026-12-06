@@ -197,6 +197,11 @@ function queuePendingOperation(
   });
 }
 
+async function flushNativeWorkspaceSave(): Promise<void> {
+  await nativeSaveChain;
+  if (nativePersistenceError) throw new Error(nativePersistenceError);
+}
+
 function saveWorkspace(message = "Changes saved on this computer"): void {
   workspace.lastSavedAt = new Date().toISOString();
   try {
@@ -1369,6 +1374,31 @@ async function initStartupPreference(): Promise<void> {
 }
 async function initTrayActions(): Promise<void> {
   try {
+    await listen("desktop-quit-request", async () => {
+      try {
+        if (workspace.session.status === "running" && workspace.session.sessionId) {
+          const event = makeSessionEvent(
+            "INTERRUPT",
+            workspace.session.sessionId,
+            workspace.session.sequence + 1,
+            { elapsedMs: currentElapsed(), reason: "application-quit" },
+          );
+          appendEvent(event);
+          segmentStartedAt = null;
+        } else {
+          saveWorkspace("Preparing to quit · saving local changes");
+        }
+        await flushNativeWorkspaceSave();
+        await invoke("quit_confirmed");
+      } catch (error) {
+        console.error("Could not flush the workspace before quit", error);
+        const forceQuit = confirm(
+          "Exam Tracker could not confirm that the latest local snapshot was saved. Quit anyway? Unsaved recent changes may be lost.",
+        );
+        if (forceQuit) await invoke("quit_confirmed");
+        else toast("Quit cancelled. Your workspace remains open.");
+      }
+    });
     await listen<string>("focus-action", event => {
       if (event.payload === "start") { navigate("focus"); startSession(); }
       else if (event.payload === "pause") pauseSession();
