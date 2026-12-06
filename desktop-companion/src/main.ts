@@ -894,15 +894,27 @@ function renderDashboard(): void {
   renderSubjectBreakdown();
 }
 function taskRowHtml(task: Task, compact: boolean): string {
-  const meta = [task.subject, task.chapter, task.priority !== "normal" ? task.priority.toUpperCase() : ""].filter(Boolean).join(" · ");
+  const executionLabel = task.execution?.status === "partial" ? "PARTIAL"
+    : task.execution?.status === "deferred" ? "DEFERRED"
+    : "";
+  const meta = [
+    task.subject, task.chapter,
+    task.priority !== "normal" ? task.priority.toUpperCase() : "",
+    executionLabel,
+  ].filter(Boolean).join(" · ");
+  const estimate = task.minutes ? task.minutes + " min planned" : "No estimate";
+  const actual = task.actualSeconds && task.actualSeconds > 0
+    ? " · " + shortDuration(task.actualSeconds) + " actual"
+    : "";
   return `<div class="task-row ${task.done ? "completed" : ""}" data-task-row="${escapeHtml(task.id)}">
     <button class="task-check ${task.done ? "done" : ""}" data-complete-task="${escapeHtml(task.id)}" aria-label="${task.done ? "Mark incomplete" : "Complete task"}">${task.done ? "✓" : ""}</button>
-    <div class="task-copy"><strong title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</strong><small>${escapeHtml(meta || "Task")} · ${task.minutes ? task.minutes + " min" : "No estimate"}</small></div>
+    <div class="task-copy"><strong title="${escapeHtml(task.title)}">${escapeHtml(task.title)}</strong><small>${escapeHtml(meta || "Task")} · ${escapeHtml(estimate + actual)}</small></div>
     ${compact
       ? `<button class="task-start" data-start-task="${escapeHtml(task.id)}">START</button>`
       : `<div class="task-actions"><span class="task-time">${escapeHtml(task.dueDate || "No date")}</span><button class="task-mini-btn" data-open-task="${escapeHtml(task.id)}">OPEN</button><button class="task-mini-btn" data-start-task="${escapeHtml(task.id)}">START</button>${task.done ? "" : `<button class="task-mini-btn" data-partial-task="${escapeHtml(task.id)}">PARTIAL</button><button class="task-mini-btn" data-defer-task="${escapeHtml(task.id)}">DEFER</button>`}<button class="task-mini-btn" data-edit-task="${escapeHtml(task.id)}">EDIT</button><button class="task-mini-btn" data-delete-task="${escapeHtml(task.id)}">DELETE</button></div>`}
   </div>`;
 }
+
 function renderSubjectBreakdown(): void {
   const today = todayKey();
   const totals = new Map<string, number>();
