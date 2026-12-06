@@ -213,3 +213,15 @@ h1,h2,h3,p{margin-top:0}
 .float-footer{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:auto;padding-top:8px;color:#77818b;font-size:8px;white-space:nowrap}
 .float-live-dot{width:5px;height:5px;border-radius:50%;background:#6f7b87}
 .float-live-dot.running{background:var(--green);box-shadow:0 0 7px rgba(139,198,166,.4)}
+
+.notification-options{margin:10px 0 4px;padding:12px;border:1px solid rgba(255,255,255,.06);border-radius:11px;background:rgba(255,255,255,.018)}
+.notification-options-heading{display:grid;gap:3px;margin-bottom:5px}
+.notification-options-heading strong{font-size:10.5px;color:#e2e0da}
+.notification-options-heading small{font-size:9px;color:var(--muted)}
+.setting-row.compact{padding:8px 0}
+.setting-row.compact strong{font-size:10px}
+.setting-row.compact small{font-size:8.7px}
+.quiet-hours-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:11px 0 4px;border-top:1px solid var(--line-soft)}
+.quiet-hours-grid .form-label{margin:0 0 5px}
+.quiet-hours-grid .text-input{min-height:33px;font-size:10px}
+.settings-hint{color:#87919b;font-size:9px;line-height:1.5;margin:6px 0 10px}
