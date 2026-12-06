@@ -32,6 +32,9 @@ jobs:
       - name: Generate application icons
         working-directory: desktop-companion
         run: npx tauri icon icons/tracker.svg --output src-tauri/icons
+      - name: Build frontend for native tests
+        working-directory: desktop-companion
+        run: npm run build
       - name: Run native alarm logic tests
         working-directory: desktop-companion
         run: cargo test --manifest-path src-tauri/Cargo.toml
