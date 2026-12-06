@@ -10,6 +10,7 @@
     "core:window:allow-set-size",
     "core:window:allow-set-position",
     "autostart:default",
-    "opener:default"
+    "opener:default",
+    "notification:default"
   ]
 }
