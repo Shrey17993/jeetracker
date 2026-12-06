@@ -9836,15 +9836,21 @@ function proMountDailyPyq(){
 
 function proRenderRoadmap(){
  ensureRoadmapDefaults();
- const main=roadmapTotals(roadmapOrder.main),personalSeries=jeeActiveTestSeries(),seriesStats=jeeTestSeriesTotals(personalSeries),hasPersonalSeries=personalSeries.length>0;
- const qft=hasPersonalSeries?{done:0,total:0,pct:0}:roadmapTotals(roadmapOrder.QFT);
+ const profile=jeeGetProfile(),hasPersonalProfile=!!state.preferences?.jeeOnboardingComplete;
+ const includesJeeCore=!hasPersonalProfile||(profile.exams||[]).some(id=>['jee-main-p1','jee-advanced'].includes(id));
+ const personalSeries=jeeActiveTestSeries(),seriesStats=jeeTestSeriesTotals(personalSeries),hasPersonalSeries=personalSeries.length>0;
+ const main=includesJeeCore?roadmapTotals(roadmapOrder.main):{done:0,total:0,pct:0};
+ const showLegacyQft=!hasPersonalProfile&&!hasPersonalSeries;
+ const qft=showLegacyQft?roadmapTotals(roadmapOrder.QFT):{done:0,total:0,pct:0};
  const total={done:main.done+qft.done+seriesStats.done,total:main.total+qft.total+seriesStats.total},pct=total.total?Math.round(total.done/total.total*100):0;
- const groups=[{title:'JEE Main must-do chapters',sub:'All 54 official Paper 1 units · highest to lowest historical weightage',keys:roadmapOrder.main,number:'01'}];
- if(!hasPersonalSeries)groups.push({title:'Full-length tests',sub:'Full-paper execution and post-test review',keys:roadmapOrder.QFT,number:'02'});
- const summary=[['JEE MAIN CHAPTERS',main]];
- if(hasPersonalSeries)summary.push(['YOUR TEST SERIES',seriesStats]);else summary.push(['FULL-LENGTH TESTS',qft]);
+ const groups=[];
+ if(includesJeeCore)groups.push({title:'JEE core chapter checklist',sub:'Official JEE Main Paper 1 units · ordered by historical weightage',keys:roadmapOrder.main,number:'01'});
+ if(showLegacyQft)groups.push({title:'Full-length tests',sub:'Generic starter checklist · personalise with your own provider in MY SETUP',keys:roadmapOrder.QFT,number:includesJeeCore?'02':'01'});
+ const summary=[];
+ if(includesJeeCore)summary.push(['JEE CORE CHAPTERS',main]);
+ if(hasPersonalSeries)summary.push(['YOUR TEST SERIES',seriesStats]);else if(showLegacyQft)summary.push(['FULL-LENGTH TESTS',qft]);
  let out=proRenderHead('ROADMAP · JEE MAIN 2027 PRIORITY CHECKLIST','Roadmap','Every JEE Main Paper 1 unit in historical weightage order. Tick off the Must-Do PYQs for each chapter here; theory and NCERT progress remain on Syllabus.','<div class="pro-date-chip">'+total.done+' / '+total.total+' CHECKS COMPLETE</div>');
- out+='<section class="pro-roadmap-overview"><div class="pro-roadmap-overall"><div class="pro-roadmap-overall-ring" style="--progress:'+Math.round(pct*3.6)+'deg"><strong>'+pct+'%</strong><small>OVERALL</small></div><div><span class="pro-section-kicker">PREPARATION PROGRESS</span><h2>'+total.done+' <small>/ '+total.total+'</small></h2><p>Across the Main chapter checklist and full tests</p><div class="pro-roadmap-overall-track"><i style="width:'+pct+'%"></i></div></div></div><div class="pro-roadmap-kpis">'+summary.map(([name,x])=>'<div class="pro-roadmap-kpi"><span>'+name+'</span><strong>'+x.done+'<small> / '+x.total+'</small></strong><i><b style="width:'+x.pct+'%"></b></i><em>'+x.pct+'% COMPLETE</em></div>').join('')+'</div></section>';
+ out+='<section class="pro-roadmap-overview"><div class="pro-roadmap-overall"><div class="pro-roadmap-overall-ring" style="--progress:'+Math.round(pct*3.6)+'deg"><strong>'+pct+'%</strong><small>OVERALL</small></div><div><span class="pro-section-kicker">PREPARATION PROGRESS</span><h2>'+total.done+' <small>/ '+total.total+'</small></h2><p>Across your selected chapter and test plans</p><div class="pro-roadmap-overall-track"><i style="width:'+pct+'%"></i></div></div></div><div class="pro-roadmap-kpis">'+summary.map(([name,x])=>'<div class="pro-roadmap-kpi"><span>'+name+'</span><strong>'+x.done+'<small> / '+x.total+'</small></strong><i><b style="width:'+x.pct+'%"></b></i><em>'+x.pct+'% COMPLETE</em></div>').join('')+'</div></section>';
  out+='<div class="pro-roadmap-groups">';
  out+=groups.map(group=>{
   const gt=roadmapTotals(group.keys);
@@ -9862,6 +9868,7 @@ function proRenderRoadmap(){
   return '<section class="pro-roadmap-group"><div class="pro-roadmap-group-head"><span>'+group.number+'</span><div><h2>'+group.title+'</h2><p>'+group.sub+'</p></div><strong>'+gt.done+'<small> / '+gt.total+'</small></strong></div>'+body+'</section>';
  }).join('')+'</div>';
  if(hasPersonalSeries)out+=jeeRenderTestSeriesRoadmap(personalSeries);
+ if(!groups.length&&!hasPersonalSeries)out+='<section class="pro-card pro-card-pad"><span class="pro-section-kicker">PERSONAL ROADMAP</span><h2>No test series added yet</h2><p class="pro-muted">Your selected exam goals are saved. Add a test provider or your own coaching schedule in MY SETUP to create an unfinished-test checklist here.</p><button type="button" class="pro-button" id="jeeRoadmapEditProfile">PERSONALISE MY ROADMAP ↗</button></section>';
  return out;
 }
 function proRenderSyllabus(){
@@ -10735,7 +10742,7 @@ function jeeRenderTestSeriesRoadmap(series){
 }
 function jeeOnboardingEditOpen(){jeeOnboardingOpen(true)}
 document.addEventListener('click',event=>{
- const edit=event.target.closest?.('[data-open-jee-profile],#jeeProfileShortcut');
+ const edit=event.target.closest?.('[data-open-jee-profile],#jeeProfileShortcut,#jeeRoadmapEditProfile');
  if(edit){event.preventDefault();jeeOnboardingEditOpen();return}
 });
 function jeeInjectProfileShortcut(){
