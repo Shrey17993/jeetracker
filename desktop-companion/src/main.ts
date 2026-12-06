@@ -1103,6 +1103,8 @@ function renderSettings(): void {
 function renderGlanceState(): void {
   const session = workspace.session;
   const sessionExam = workspace.exams.find(item => item.id === session.examId) || currentExam();
+  // Preserve the active exam's source task order; do not introduce a desktop planner.
+  const nextTask = selectedTasks().find(task => !task.done) || null;
   const tasks = todayTasks()
     .filter(task => !task.done)
     .slice(0, 5)
