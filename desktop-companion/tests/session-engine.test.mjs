@@ -6,6 +6,7 @@ import {
   applySessionEvent,
   getDisplayedElapsedMs,
   getSessionDailyAllocations,
+  makeSessionEvent,
 } from "../src/session-engine.ts";
 
 const at = (seconds) => new Date(Date.UTC(2026, 11, 6, 10, 0, seconds)).toISOString();
@@ -233,4 +234,13 @@ test("Asia/Kolkata local-date allocation uses the recorded UTC offset", () => {
 test("local-date allocation rejects impossible UTC offsets", () => {
   const start = event("START", 1, { subject: "Physics", utcOffsetMinutes: 900 });
   assert.throws(() => applySessionEvent(EMPTY_SESSION, start), SessionInvariantError);
+});
+
+test("session events retain their origin for unified website analytics", () => {
+  const desktopEvent = makeSessionEvent("START", "session-origin-desktop", 1);
+  const websiteEvent = makeSessionEvent("START", "session-origin-website", 1, {
+    origin: "website",
+  });
+  assert.equal(desktopEvent.origin, "desktop");
+  assert.equal(websiteEvent.origin, "website");
 });
