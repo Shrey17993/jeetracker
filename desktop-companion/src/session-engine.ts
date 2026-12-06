@@ -222,10 +222,16 @@ export function applySessionEvent(
       if (!event.reason?.trim()) {
         throw new SessionInvariantError("An interruption must include a reason.");
       }
+      if (event.elapsedMs === undefined) {
+        throw new SessionInvariantError("An interruption must include a monotonic elapsed checkpoint.");
+      }
+      if (event.elapsedMs < current.elapsedMs && event.reason !== "idle-threshold") {
+        throw new SessionInvariantError("Only the explicit idle-threshold guard may subtract idle time automatically.");
+      }
       return {
         ...common,
         status: "interrupted",
-        elapsedMs: elapsedAtLeast(event, current.elapsedMs),
+        elapsedMs: event.elapsedMs,
         pausedAt: event.occurredAt,
         interruptionReason: event.reason.trim(),
       };
@@ -350,8 +356,19 @@ export function getSessionDailyAllocations(events: SessionEvent[]): Record<strin
         event.kind === "STOP" || event.kind === "INTERRUPT") {
       if (running && activeSince) {
         const nextElapsed = event.elapsedMs ?? elapsedAtBoundary;
-        const delta = Math.max(0, nextElapsed - elapsedAtBoundary);
-        allocateInterval(activeSince, event, delta);
+        if (nextElapsed >= elapsedAtBoundary) {
+          allocateInterval(activeSince, event, nextElapsed - elapsedAtBoundary);
+        } else if (event.kind === "INTERRUPT") {
+          // Explicit idle-threshold interruption can remove time already
+          // checkpointed during the inactivity window. Subtract newest days first.
+          let remaining = elapsedAtBoundary - nextElapsed;
+          for (const date of Object.keys(allocationsMs).sort().reverse()) {
+            const removed = Math.min(allocationsMs[date], remaining);
+            allocationsMs[date] -= removed;
+            remaining -= removed;
+            if (remaining <= 0) break;
+          }
+        }
         elapsedAtBoundary = nextElapsed;
       }
       if (event.kind === "CHECKPOINT") {
