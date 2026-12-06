@@ -1084,6 +1084,12 @@ async function openWebsite(): Promise<void> {
   try { await invoke("open_tracker_url", { url: WEBSITE_URL }); }
   catch (error) { toast(`Could not open the default browser: ${String(error)}`); }
 }
+async function openStudyRooms(): Promise<void> {
+  const destination = new URL(WEBSITE_URL);
+  destination.searchParams.set("et-page", "flow");
+  try { await invoke("open_tracker_url", { url: destination.toString() }); }
+  catch (error) { toast(`Could not open Study Rooms: ${String(error)}`); }
+}
 async function openTaskOnWebsite(task: Task): Promise<void> {
   const destination = new URL(WEBSITE_URL);
   destination.searchParams.set("et-page", "today");
@@ -1278,7 +1284,7 @@ function handleShortcutCapture(event: KeyboardEvent): void {
 
 type LauncherAction =
   | "overview" | "tasks" | "focus" | "notes" | "history" | "settings"
-  | "new-task" | "new-note" | "floating-timer" | "open-website" | "start-focus";
+  | "new-task" | "new-note" | "floating-timer" | "open-website" | "open-study-rooms" | "start-focus";
 
 function launcherActionLabel(action: LauncherAction): { title: string; subtitle: string; glyph: string } {
   const options: Record<LauncherAction, { title: string; subtitle: string; glyph: string }> = {
@@ -1292,6 +1298,7 @@ function launcherActionLabel(action: LauncherAction): { title: string; subtitle:
     "new-note": { title: "Create a quick note", subtitle: "Save an idea without leaving the keyboard", glyph: "✎" },
     "floating-timer": { title: "Show floating timer", subtitle: "Open the compact focus window", glyph: "◱" },
     "open-website": { title: "Open Exam Tracker website", subtitle: "Continue in your default browser", glyph: "↗" },
+    "open-study-rooms": { title: "Open Study Rooms", subtitle: "Continue in shared Flow on the website", glyph: "◉" },
     "start-focus": { title: "Start an unlinked session", subtitle: "Begin a focus session without a task", glyph: "▶" },
   };
   return options[action];
@@ -1302,7 +1309,7 @@ function renderLauncherResults(query = ""): void {
   const normalised = query.trim().toLocaleLowerCase();
   const actions: LauncherAction[] = [
     "overview", "tasks", "focus", "notes", "history", "settings",
-    "new-task", "new-note", "floating-timer", "open-website", "start-focus",
+    "new-task", "new-note", "floating-timer", "open-website", "open-study-rooms", "start-focus",
   ];
   const actionHtml = actions.map(action => ({ action, ...launcherActionLabel(action) }))
     .filter(item => !normalised ||
@@ -1359,6 +1366,7 @@ function runLauncherAction(action: LauncherAction): void {
     case "new-note": navigate("notes"); $("quickNoteInput").focus(); break;
     case "floating-timer": void openFloatingTimer(); break;
     case "open-website": void openWebsite(); break;
+    case "open-study-rooms": void openStudyRooms(); break;
     case "start-focus": navigate("focus"); startSession(); break;
   }
 }
@@ -1836,7 +1844,7 @@ async function initTrayActions(): Promise<void> {
         navigate("tasks");
         if (action === "quick-add") openTaskDialog();
       } else if (action === "focus") navigate("focus");
-      else if (action === "study-rooms") void openWebsite();
+      else if (action === "study-rooms") void openStudyRooms();
       else if (action === "settings") navigate("settings");
       else if (action === "floating") void openFloatingTimer();
       else if (action === "toggle-pause") {
