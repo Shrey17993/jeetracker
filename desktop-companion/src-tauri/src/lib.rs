@@ -582,9 +582,9 @@ fn set_global_shortcuts_enabled(
 
         let shortcut: Shortcut = normalised.parse()
             .map_err(|error| format!("Invalid shortcut '{normalised}': {error}"))?;
-        let uses_modifier = shortcut.matches(Modifiers::ALT, shortcut.key)
-            || shortcut.matches(Modifiers::SHIFT, shortcut.key)
-            || shortcut.matches(Modifiers::CONTROL, shortcut.key);
+        let uses_modifier = shortcut.mods.contains(Modifiers::ALT)
+            || shortcut.mods.contains(Modifiers::SHIFT)
+            || shortcut.mods.contains(Modifiers::CONTROL);
         if !uses_modifier {
             return Err("Global shortcuts must use Ctrl, Alt or Shift.".into());
         }
