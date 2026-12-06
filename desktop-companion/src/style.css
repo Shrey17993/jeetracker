@@ -274,3 +274,32 @@ h1,h2,h3,p{margin-top:0}
 .shortcut-row>span{font-size:10px;color:#c6cbd0}
 .shortcut-row .shortcut-value{width:100%;min-width:0;min-height:30px;padding:5px 8px;text-align:center;text-transform:uppercase;letter-spacing:.35px;font:9px 'DM Mono',monospace;color:#e8bf7a;background:#14171a;border:1px solid #333a43;border-radius:7px}
 .shortcut-row .task-mini-btn{white-space:nowrap}
+
+.launcher-trigger{height:34px;display:flex;align-items:center;gap:8px;padding:0 9px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.025);color:#b5bdc5}
+.launcher-trigger>span{font-size:17px;line-height:1}
+.launcher-trigger kbd{font:9px 'DM Mono',monospace;color:#9ba3ad}
+.launcher-trigger:hover{border-color:rgba(244,168,59,.4);color:var(--orange)}
+.launcher-modal{width:min(620px,calc(100vw - 34px));max-width:620px;border-color:#414852;background:#191c20}
+.launcher-card{padding:10px}
+.launcher-search-wrap{height:49px;display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid rgba(244,168,59,.25);border-radius:11px;background:#14171b}
+.launcher-search-icon{font-size:20px;color:#d6a65d}
+.launcher-search{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#f2f0e9;font-size:13px}
+.launcher-search::placeholder{color:#78818b}
+.launcher-search-wrap kbd,.launcher-footer kbd,.launcher-result kbd{padding:3px 6px;border:1px solid #414852;border-radius:5px;background:#22272d;color:#9099a4;font:8px 'DM Mono',monospace}
+.launcher-section-label{padding:13px 9px 6px;color:#818a94;font:500 8.5px 'DM Mono',monospace;letter-spacing:1.5px}
+.launcher-results{max-height:min(58vh,480px);overflow:auto;padding:0 2px}
+.launcher-result{width:100%;display:flex;align-items:center;gap:11px;padding:9px 10px;border:1px solid transparent;border-radius:8px;background:transparent;text-align:left;color:#e6e3dc}
+.launcher-result:hover,.launcher-result:focus-visible{border-color:rgba(244,168,59,.2);background:rgba(244,168,59,.07);outline:none}
+.launcher-result-glyph{width:25px;height:25px;flex:none;display:grid;place-items:center;border:1px solid #3a4149;border-radius:7px;background:#242930;color:#e4b66e;font-size:12px}
+.launcher-result-copy{flex:1;min-width:0;display:grid;gap:2px}
+.launcher-result-copy strong{font-size:10.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.launcher-result-copy small{font-size:9px;color:#8f98a2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.launcher-result kbd{margin-left:auto}
+.launcher-task-row{display:flex;align-items:center;gap:5px}
+.launcher-task-row .launcher-result{flex:1}
+.launcher-start-task{margin-right:8px;padding:5px 8px;border:1px solid rgba(244,168,59,.24);border-radius:6px;background:rgba(244,168,59,.06);color:#edbd76;font:8px 'DM Mono',monospace;letter-spacing:.5px}
+.launcher-start-task:hover{border-color:rgba(244,168,59,.55);background:rgba(244,168,59,.12)}
+.launcher-empty{padding:23px 10px;text-align:center;color:#858e98;font-size:10px}
+.launcher-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 9px 3px;border-top:1px solid var(--line-soft);color:#78818a;font-size:8.5px}
+.launcher-footer>span:last-child{display:flex;align-items:center;gap:5px;white-space:nowrap}
+@media(max-width:850px){.launcher-footer{flex-direction:column;align-items:flex-start}}
