@@ -1,10 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
+import { PhysicalPosition, PhysicalSize } from "@tauri-apps/api/dpi";
 import {
   availableMonitors,
   getCurrentWindow,
-  PhysicalPosition,
-  PhysicalSize,
   primaryMonitor,
 } from "@tauri-apps/api/window";
 
