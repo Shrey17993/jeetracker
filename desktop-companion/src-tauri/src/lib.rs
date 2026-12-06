@@ -269,8 +269,8 @@ fn dispatch_tray_action(app: &AppHandle, action: &str) {
 #[cfg(windows)]
 fn open_with_default_browser(url: &str) -> Result<(), String> {
     // The Windows shell start verb uses the user's registered default URL handler.
-    std::process::Command::new("cmd")
-        .args(["/C", "start", "", url])
+    std::process::Command::new("explorer.exe")
+        .arg(url)
         .spawn()
         .map(|_| ())
         .map_err(|error| format!("Could not open the Windows default browser: {error}"))
@@ -294,9 +294,29 @@ fn open_with_default_browser(url: &str) -> Result<(), String> {
         .map_err(|error| format!("Could not open the default browser: {error}"))
 }
 
+fn validate_tracker_url(raw: &str) -> Result<String, String> {
+    let parsed = url::Url::parse(raw)
+        .map_err(|_| "The Exam Tracker link is not a valid URL.".to_string())?;
+    if parsed.scheme() != "https"
+        || parsed.host_str() != Some("jeetracker-fawn.vercel.app")
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.port().is_some()
+    {
+        return Err("Only secure links to the official Exam Tracker website can be opened.".into());
+    }
+    Ok(parsed.to_string())
+}
+
 #[tauri::command]
 fn open_study_url() -> Result<(), String> {
     open_with_default_browser(STUDY_URL)
+}
+
+#[tauri::command]
+fn open_tracker_url(url: String) -> Result<(), String> {
+    let safe_url = validate_tracker_url(&url)?;
+    open_with_default_browser(&safe_url)
 }
 
 #[tauri::command]
@@ -367,6 +387,7 @@ pub fn run() {
             load_workspace,
             save_workspace,
             open_study_url,
+            open_tracker_url,
             set_minimise_to_tray,
             show_focus_timer,
             hide_focus_timer,
