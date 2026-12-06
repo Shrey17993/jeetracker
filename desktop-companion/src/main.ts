@@ -375,6 +375,12 @@ function taskDeepLink(task: Task): string {
   return url.toString();
 }
 
+function notificationTargetForTask(task: Task): string {
+  return task.origin === "website"
+    ? taskDeepLink(task)
+    : `desktop-task:${encodeURIComponent(task.id)}`;
+}
+
 async function initNotificationActionListener(): Promise<void> {
   try {
     await onAction(event => {
@@ -383,6 +389,17 @@ async function initNotificationActionListener(): Promise<void> {
       const target = workspace.notificationTargets[id];
       if (!target) {
         void openWebsite();
+        return;
+      }
+      if (target.startsWith("desktop-task:")) {
+        const taskId = decodeURIComponent(target.slice("desktop-task:".length));
+        const task = workspace.tasks.find(item => item.id === taskId);
+        void showMainWindow().then(() => {
+          if (task) {
+            navigate("tasks");
+            openTaskDialog(task);
+          }
+        });
         return;
       }
       void invoke("open_tracker_url", { url: target }).catch(error => {
@@ -453,7 +470,7 @@ async function runLocalReminderChecks(): Promise<void> {
       `tasks:${exam.id}:${today}`,
       "Tasks need attention",
       `${dueTasks.length} pending task(s): ${detail}.${firstTask ? ` Next: ${firstTask}` : ""}`,
-      dueTasks[0] ? taskDeepLink(dueTasks[0]) : WEBSITE_URL,
+      dueTasks[0] ? notificationTargetForTask(dueTasks[0]) : WEBSITE_URL,
     );
   }
 
@@ -466,7 +483,7 @@ async function runLocalReminderChecks(): Promise<void> {
       `revisions:${exam.id}:${today}`,
       "Revision is due",
       `${revisions.length} revision task(s) are due. Open Exam Tracker to review your plan.`,
-      revisions[0] ? taskDeepLink(revisions[0]) : WEBSITE_URL,
+      revisions[0] ? notificationTargetForTask(revisions[0]) : WEBSITE_URL,
     );
   }
 
