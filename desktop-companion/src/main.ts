@@ -705,6 +705,16 @@ function stopSession(): void {
       task.updatedAt = new Date().toISOString();
     }
     saveWorkspace("Session history saved locally");
+    if (logSeconds >= 5 * 60) {
+      const task = workspace.tasks.find(item => item.id === session.taskId);
+      void notifyOnce(
+        "sessions",
+        `session-summary:${session.sessionId}`,
+        "Focus session saved",
+        `${shortDuration(logSeconds)} focused on ${task?.title || session.label || "your study session"}.`,
+        task ? taskDeepLink(task) : WEBSITE_URL,
+      );
+    }
   }
   segmentStartedAt = null;
   renderAll();
