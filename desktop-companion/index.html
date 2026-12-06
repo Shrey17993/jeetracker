@@ -104,7 +104,7 @@
 
         <section class="page" id="page-notes">
           <div class="page-intro page-intro-tight"><div><div class="eyebrow">QUICK CAPTURE</div><h1>Study notes</h1><p class="muted">Save an idea or reminder without breaking your flow.</p></div><button class="button primary" id="addNoteButton">＋ New note</button></div>
-          <div class="note-composer panel"><textarea id="quickNoteInput" rows="3" placeholder="Capture a thought, formula to revisit, or tomorrow's reminder…"></textarea><div class="note-composer-footer"><span class="muted small">Saved locally on this computer</span><button class="button secondary" id="saveQuickNote">Save note</button></div></div>
+          <div class="note-composer panel"><textarea id="quickNoteInput" rows="3" placeholder="Capture a thought, formula to revisit, or tomorrow's reminder…"></textarea><div class="note-link-row"><select class="select-control" id="noteTaskSelect"><option value="">No linked task</option></select><input class="text-input" id="noteChapter" maxlength="100" placeholder="Chapter / topic (optional)"/></div><div class="note-composer-footer"><span class="muted small">Saved locally on this computer</span><button class="button secondary" id="saveQuickNote">Save note</button></div></div>
           <div class="notes-grid" id="notesGrid"></div>
         </section>
 
@@ -147,7 +147,7 @@
 
   <dialog class="modal" id="taskDialog">
     <form method="dialog" class="modal-card" id="taskForm">
-      <div class="modal-heading"><div><span class="eyebrow">QUICK CAPTURE</span><h2>Add a task</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+      <div class="modal-heading"><div><span class="eyebrow">QUICK CAPTURE</span><h2 id="taskDialogTitle">Add a task</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
       <label class="form-label" for="taskTitle">TASK TITLE</label><input class="text-input full" id="taskTitle" required maxlength="180" placeholder="What needs to get done?"/>
       <div class="form-two"><div><label class="form-label" for="taskExam">EXAM</label><select class="select-control full" id="taskExam"></select></div><div><label class="form-label" for="taskSubject">SUBJECT</label><select class="select-control full" id="taskSubject"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>Biology</option><option>English</option><option>Other</option></select></div></div>
       <label class="form-label" for="taskChapter">CHAPTER / TOPIC</label><input class="text-input full" id="taskChapter" maxlength="100" placeholder="Optional"/>
