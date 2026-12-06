@@ -35,6 +35,11 @@ type StudyLog = {
   dailyAllocations?: Record<string, number>;
   adjustments?: Array<{ eventId: string; fromSeconds: number; toSeconds: number; reason: string; occurredAt: string }>;
 };
+type PendingOperation = {
+  operationId: string; entityType: "task" | "note" | "session-event";
+  action: "upsert" | "delete" | "append"; entityId: string;
+  payload: unknown; createdAt: string; attempts: number; lastError: string | null;
+};
 type NotificationCategory = "tests" | "revisions" | "tasks" | "sessions" | "sync";
 type Preferences = {
   defaultFocusMinutes: number; minimiseToTray: boolean; notificationsEnabled: boolean;
@@ -44,6 +49,7 @@ type Preferences = {
 type Workspace = {
   version: 1; selectedExamId: string; exams: Exam[]; tasks: Task[]; notes: Note[];
   session: SessionSnapshot; sessionEvents: SessionEvent[]; logs: StudyLog[];
+  pendingOperations: PendingOperation[];
   preferences: Preferences; nextTestName: string; nextTestDate: string;
   notificationHistory: Record<string, string>; lastSavedAt: string;
 };
@@ -83,7 +89,7 @@ function defaultWorkspace(): Workspace {
   return {
     version: 1, selectedExamId: "jee-main", exams: EXAMS.map(x => ({ ...x })),
     tasks: [], notes: [], session: { ...EMPTY_SESSION, appliedEventIds: [] },
-    sessionEvents: [], logs: [], preferences: { ...defaultPreferences },
+    sessionEvents: [], logs: [], pendingOperations: [], preferences: { ...defaultPreferences },
     nextTestName: "", nextTestDate: "", notificationHistory: {},
     lastSavedAt: new Date().toISOString(),
   };
@@ -122,6 +128,7 @@ function safeParseWorkspace(serialized?: string | null): Workspace {
         : [],
       logs: Array.isArray(saved.logs) ? saved.logs : [],
       sessionEvents: Array.isArray(saved.sessionEvents) ? saved.sessionEvents : [],
+      pendingOperations: Array.isArray(saved.pendingOperations) ? saved.pendingOperations : [],
       notificationHistory: saved.notificationHistory && typeof saved.notificationHistory === "object"
         ? saved.notificationHistory : {},
       session,
@@ -167,6 +174,23 @@ function queueNativeWorkspaceSave(): void {
       $("saveStatus").textContent = "Local snapshot failed — check storage permissions";
       console.error("Could not persist the native workspace snapshot", error);
     });
+}
+
+function queuePendingOperation(
+  entityType: PendingOperation["entityType"],
+  action: PendingOperation["action"],
+  entityId: string,
+  payload: unknown,
+  stableOperationId?: string,
+): void {
+  const operationId = stableOperationId || uid();
+  workspace.pendingOperations ||= [];
+  if (workspace.pendingOperations.some(operation => operation.operationId === operationId)) return;
+  const payloadCopy = payload === null ? null : JSON.parse(JSON.stringify(payload));
+  workspace.pendingOperations.push({
+    operationId, entityType, action, entityId, payload: payloadCopy,
+    createdAt: new Date().toISOString(), attempts: 0, lastError: null,
+  });
 }
 
 function saveWorkspace(message = "Changes saved on this computer"): void {
@@ -380,7 +404,8 @@ function currentElapsed(): number {
 function appendEvent(event: SessionEvent): void {
   workspace.session = applySessionEvent(workspace.session, event);
   workspace.sessionEvents.push(event);
-  saveWorkspace("Session saved locally");
+  queuePendingOperation("session-event", "append", event.sessionId, event, event.eventId);
+  saveWorkspace("Session saved locally · awaiting cloud sync");
 }
 function markRecoveredSessionInterrupted(): void {
   if (workspace.session.status !== "running" || !workspace.session.sessionId) return;
@@ -511,10 +536,13 @@ function renderConnection(): void {
   pill.classList.toggle("offline", !online);
   pill.querySelector("span")!.textContent = online ? "ONLINE · LOCAL WORKSPACE" : "OFFLINE · LOCAL WORKSPACE";
   $("sidebarSyncTitle").textContent = devicePaired ? "Device paired" : "Local workspace";
-  $("sidebarSyncDetail").textContent = devicePaired ? "Cloud data bridge pending" : "Changes saved on this computer";
+  $("sidebarSyncDetail").textContent = workspace.pendingOperations.length
+    ? `${workspace.pendingOperations.length} change(s) queued locally`
+    : "Changes saved on this computer";
   $("devicePairState").textContent = devicePaired ? "Paired" : "Not paired";
   $("cloudSyncState").textContent = "Not connected";
   $("localRecordCount").textContent = `${workspace.tasks.length + workspace.notes.length + workspace.logs.length} records`;
+  $("pendingOperationCount").textContent = `${workspace.pendingOperations.length} pending`;
   $("sidebarSync").classList.toggle("is-paired", devicePaired);
 }
 
@@ -780,6 +808,7 @@ function adjustStudyLog(logId: string): void {
     const updated = applySessionEvent(snapshot, adjustment);
     const fromSeconds = log.seconds;
     workspace.sessionEvents.push(adjustment);
+    queuePendingOperation("session-event", "append", adjustment.sessionId, adjustment, adjustment.eventId);
     log.seconds = Math.floor(updated.elapsedMs / 1000);
     log.dailyAllocations = getSessionDailyAllocations([
       ...workspace.sessionEvents.filter(item => item.sessionId === log.sessionId),
@@ -876,13 +905,15 @@ function addTaskFromForm(): void {
   const existing = editingTaskId ? workspace.tasks.find(task => task.id === editingTaskId) : null;
   if (existing) {
     Object.assign(existing, details);
-    saveWorkspace("Task updated locally · awaiting cloud sync");
+    queuePendingOperation("task", "upsert", existing.id, existing);
+    saveWorkspace("Task updated locally · queued for sync");
   } else {
     const task: Task = {
       id: uid(), ...details, done: false, createdAt: now,
     };
     workspace.tasks.push(task);
-    saveWorkspace("Task saved locally · awaiting cloud sync");
+    queuePendingOperation("task", "upsert", task.id, task);
+    saveWorkspace("Task saved locally · queued for sync");
   }
   ($("taskDialog") as HTMLDialogElement).close();
   ($("taskForm") as HTMLFormElement).reset();
@@ -911,11 +942,13 @@ function addNote(content: string): void {
   const taskId = $("noteTaskSelect").value || null;
   const linkedTask = workspace.tasks.find(task => task.id === taskId);
   const chapter = $("noteChapter").value.trim() || linkedTask?.chapter || "";
-  workspace.notes.unshift({
+  const note: Note = {
     id: uid(), examId: workspace.selectedExamId, taskId, chapter,
     content: clean, createdAt: now, updatedAt: now,
-  });
-  saveWorkspace("Note saved locally · awaiting cloud sync");
+  };
+  workspace.notes.unshift(note);
+  queuePendingOperation("note", "upsert", note.id, note);
+  saveWorkspace("Note saved locally · queued for sync");
   $("quickNoteInput").value = "";
   $("noteTaskSelect").value = "";
   $("noteChapter").value = "";
@@ -1026,7 +1059,11 @@ function bindEvents(): void {
     const complete = target.closest<HTMLElement>("[data-complete-task]");
     if (complete) {
       const task = workspace.tasks.find(x => x.id === complete.dataset.completeTask);
-      if (task) { task.done = !task.done; task.updatedAt = new Date().toISOString(); saveWorkspace("Task updated locally"); renderAll(); }
+      if (task) {
+        task.done = !task.done; task.updatedAt = new Date().toISOString();
+        queuePendingOperation("task", "upsert", task.id, task);
+        saveWorkspace("Task updated locally · queued for sync"); renderAll();
+      }
       return;
     }
     const editSession = target.closest<HTMLElement>("[data-edit-session]");
@@ -1057,7 +1094,8 @@ function bindEvents(): void {
       const task = workspace.tasks.find(x => x.id === remove.dataset.deleteTask);
       if (task && confirm(`Delete "${task.title}" from this computer?`)) {
         workspace.tasks = workspace.tasks.filter(x => x.id !== task.id);
-        saveWorkspace("Task deleted locally"); renderAll(); toast("Task deleted");
+        queuePendingOperation("task", "delete", task.id, { id: task.id, examId: task.examId });
+        saveWorkspace("Task deleted locally · queued for sync"); renderAll(); toast("Task deleted");
       }
       return;
     }
@@ -1068,7 +1106,8 @@ function bindEvents(): void {
       const updated = prompt("Edit note", note.content);
       if (updated !== null && updated.trim()) {
         note.content = updated.trim(); note.updatedAt = new Date().toISOString();
-        saveWorkspace("Note updated locally"); renderNotes();
+        queuePendingOperation("note", "upsert", note.id, note);
+        saveWorkspace("Note updated locally · queued for sync"); renderNotes();
       }
       return;
     }
@@ -1077,7 +1116,8 @@ function bindEvents(): void {
       const note = workspace.notes.find(x => x.id === deleteNote.dataset.deleteNote);
       if (note && confirm("Delete this note from this computer?")) {
         workspace.notes = workspace.notes.filter(x => x.id !== note.id);
-        saveWorkspace("Note deleted locally"); renderNotes();
+        queuePendingOperation("note", "delete", note.id, { id: note.id, examId: note.examId });
+        saveWorkspace("Note deleted locally · queued for sync"); renderNotes();
       }
     }
   });
