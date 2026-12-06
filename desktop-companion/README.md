@@ -16,6 +16,10 @@ A Windows system-tray companion for the JEE Tracker website.
 
 The companion does not edit tasks, mark tasks complete, create Flow sessions, or change Flow timer state. Start Study opens the website; the user starts Flow there.
 
+The connected window shows a read-only snapshot of the website’s current daily execution queue. Task order, priorities, and completion remain owned by the tracker. Repeated polling of an unresolved reminder does not repeatedly steal focus; Flow suppression resets the alarm guard so an unresolved reminder can surface again after Flow ends.
+
+Current companion version: **0.3.2**.
+
 ## Pairing
 
 1. Sign in to the JEE Tracker website.
