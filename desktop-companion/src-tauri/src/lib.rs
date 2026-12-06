@@ -319,6 +319,11 @@ pub fn run() {
                 if state.minimise_to_tray.load(Ordering::Relaxed) {
                     api.prevent_close();
                     let _ = window.hide();
+                } else {
+                    // Closing the dashboard with minimise-to-tray disabled means
+                    // an explicit application exit; never leave the floating
+                    // window or tray process running invisibly.
+                    window.app_handle().exit(0);
                 }
             }
         })
