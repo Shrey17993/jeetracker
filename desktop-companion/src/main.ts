@@ -1122,6 +1122,20 @@ function renderGlanceState(): void {
       : (session.status === "idle" || session.status === "stopped" ? "Ready when you are" : session.label),
     todayFocus: shortDuration(todayFocusSeconds()),
     pendingCount: todayTasks().filter(task => !task.done).length,
+    nextTask: nextTask ? {
+      id: nextTask.id,
+      title: nextTask.title,
+      subject: nextTask.subject,
+      chapter: nextTask.chapter,
+      minutes: nextTask.minutes,
+      priority: nextTask.priority,
+      reason: nextTask.recommendationReason || (
+        nextTask.origin === "website"
+          ? "The website has not supplied a separate recommendation explanation."
+          : "This is a locally added task, not an adaptive website recommendation."
+      ),
+      sourceLabel: nextTask.origin === "website" ? "WEBSITE SCHEDULE" : "LOCAL TASK",
+    } : null,
     tasks,
     sessionExam: sessionExam.name,
   };
@@ -2055,9 +2069,13 @@ async function initTrayActions(): Promise<void> {
       } else if (type === "open-task" && taskId) {
         const task = workspace.tasks.find(item => item.id === taskId);
         if (task) {
-          showMainWindow();
-          navigate("tasks");
-          openTaskDialog(task);
+          if (task.origin === "website") {
+            void openTaskOnWebsite(task);
+          } else {
+            void showMainWindow();
+            navigate("tasks");
+            openTaskDialog(task);
+          }
         }
       }
     });
