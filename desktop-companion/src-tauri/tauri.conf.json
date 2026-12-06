@@ -39,6 +39,24 @@
         "transparent": false,
         "alwaysOnTop": false,
         "skipTaskbar": true
+      },
+      {
+        "label": "glance",
+        "url": "glance.html",
+        "title": "Exam Tracker · Today Glance",
+        "width": 350,
+        "height": 450,
+        "minWidth": 300,
+        "minHeight": 360,
+        "maxWidth": 560,
+        "maxHeight": 720,
+        "resizable": true,
+        "center": true,
+        "visible": false,
+        "decorations": false,
+        "transparent": false,
+        "alwaysOnTop": false,
+        "skipTaskbar": true
       }
     ],
     "security": {
