@@ -82,6 +82,7 @@ Desktop locally records `TASK_STARTED`, `TASK_PARTIAL`, `TASK_COMPLETED`, `TASK_
 - Completing a task is idempotent; starting/stopping a session does not automatically imply completion or mastery.
 - Partial progress stays incomplete and retains a short progress note.
 - Deferral records the old and new date locally.
+- Starting or recording partial progress after a deferral clears the obsolete deferred-state marker; the task's scheduled date remains separately represented.
 - Task-linked focused seconds are accumulated separately from estimated/planned minutes.
 
 These task events and session events are currently durable in the desktop app-data snapshot and pending-operation queue. They are **not yet being transmitted to the website**.
@@ -117,6 +118,7 @@ No PC screen sharing, screenshots, keystrokes, app-usage tracking or hidden moni
 | Website task appears in desktop with same task ID | Adapter exists; live hydration blocked |
 | Desktop starts website task | Local session/task events implemented; website write not connected |
 | Desktop completion updates website | Local idempotent event implemented; website write not connected |
+| Resuming deferred work clears stale deferral state | Reducer regression tests added; latest Windows CI pending |
 | Website adaptive replan refreshes desktop | Blocked on authoritative snapshot/bridge and plan revision |
 | Session continues after browser closes | Desktop session runs independently; native Windows QA still required |
 | Pause/resume preserves elapsed time | Reducer and unit tests; Windows manual QA still required |
