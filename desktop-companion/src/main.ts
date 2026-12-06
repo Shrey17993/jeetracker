@@ -5,7 +5,7 @@ import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart';
 
 type Task = { id: string; title: string; subject: string; minutes: number; kind: string; priority: string };
 type AlarmEvent = { tasks: Task[]; pending_count: number; test?: boolean; missed_alarm?: boolean };
-type SyncEvent = { connected: boolean; pending_count: number; next_at?: string | null; active_flow: boolean; synced_at: string; tasks: Task[] };
+type SyncEvent = { connected: boolean; pending_count: number; next_at?: string | null; active_flow: boolean; synced_at: string; tasks?: Task[] | null };
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pairButton = el<HTMLButtonElement>('pairButton');
 const pairInput = el<HTMLInputElement>('pairCode');
@@ -25,8 +25,6 @@ function setConnected(connected: boolean) {
 function renderTask(task?: Task) {
   const title = task?.title || 'No unfinished task is scheduled for today.';
   const meta = task ? [task.subject, task.minutes ? task.minutes + ' min' : '', task.priority].filter(Boolean).join(' · ') : 'Your task list is synced from the tracker backup.';
-  el<HTMLElement>('nextTaskTitle').textContent = title;
-  el<HTMLElement>('nextTaskMeta').textContent = meta || 'Open JEE Tracker to choose a task.';
   el<HTMLElement>('alarmTaskTitle').textContent = title;
   el<HTMLElement>('alarmTaskMeta').textContent = meta;
 }
@@ -148,7 +146,7 @@ startupToggle.addEventListener('change', async () => {
 listen<AlarmEvent>('alarm-fired', event => showAlarm(event.payload));
 listen<SyncEvent>('companion-sync', event => {
   const sync = event.payload;
-  renderQueue(sync.tasks ?? []);
+  if (Array.isArray(sync.tasks)) renderQueue(sync.tasks);
   // A Flow session started after an alarm became due must silence the
   // companion immediately on the next server poll. Keep explicit test alarms intact.
   if (sync.active_flow && !isTestAlarm) {
