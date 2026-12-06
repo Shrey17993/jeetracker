@@ -88,7 +88,8 @@ export function applyTaskExecutionEvent(
   };
   switch (event.kind) {
     case "TASK_STARTED":
-      if (next.status !== "completed") next.status = "open";
+      // A new session is execution activity, not a reset of saved partial work.
+      if (next.status === "deferred") next.status = "open";
       break;
     case "TASK_PARTIAL":
       if (next.status !== "completed") {
