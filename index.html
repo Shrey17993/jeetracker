@@ -9729,12 +9729,14 @@ function proRenderLibrary(){
   {id:'mathongo-chemistry-ncert',subject:'CHEMISTRY',title:'MathonGo · Chemistry NCERT Graphs & Tables',type:'NCERT REFERENCE',href:'https://drive.google.com/file/d/1sRmsEm9D2YhJltY4zsbIJ_VkjDJsnDk8/view?usp=sharing'}
  ];
  const lectures=proGetLectureRows(),watched=lectures.filter(x=>x.watched).length;
- let out=proRenderHead('THE STUDY REFERENCE DESK','Study Library','MathonGo practice packs, formula sheets, NCERT references and the Physics lecture tracker in one place.','<div class="pro-date-chip">'+mathongo.length+' PDFS · '+lectures.length+' LECTURES</div>');
+ const hasPersonalProfile=!!state.preferences?.jeeOnboardingComplete,showMathongo=!hasPersonalProfile||selectedResources.some(x=>/mathongo/i.test(x)),showVinay=!hasPersonalProfile||selectedResources.includes('Vinay Uppal');
+ let out=proRenderHead('THE STUDY REFERENCE DESK','Study Library',hasPersonalProfile?'Your books, notes, modules and lecture platforms in one place.':'MathonGo practice packs, formula sheets, NCERT references and the Physics lecture tracker in one place.','<div class="pro-date-chip">'+(showMathongo?mathongo.length+' PDFS · ':'')+(showVinay?lectures.length+' LECTURES':'PERSONAL SOURCES')+'</div>');
  const jeeProfile=jeeGetProfile(),selectedResources=Array.isArray(jeeProfile.resources)?jeeProfile.resources:[];
  if(selectedResources.length)out+='<section class="pro-card pro-card-pad jee-resource-stack"><div class="pro-card-head"><div><span class="pro-section-kicker">YOUR PERSONAL RESOURCE STACK</span><h2>What you study from</h2><p>These are the books, notes and lecture platforms you selected during setup. Edit them any time from MY SETUP.</p></div><span class="pro-tag">'+selectedResources.length+' SELECTED</span></div><div class="jee-resource-tags">'+selectedResources.map(x=>'<span>'+escapeHtml(x)+'</span>').join('')+'</div></section>';
+ if(hasPersonalProfile&&!showMathongo&&!showVinay)out+='<section class="pro-card pro-card-pad" style="margin-bottom:14px"><span class="pro-section-kicker">YOUR SOURCE STACK</span><h2>Use the resources you already study from</h2><p class="pro-muted">Your selected books, modules and lecture platforms are saved in MY SETUP. MathonGo PDFs and Vinay Uppal lectures stay hidden unless you select them. Add your own links to connect the resources you use.</p><button type="button" class="pro-button-secondary" id="jeeLibraryEditProfile">EDIT MY SETUP</button></section>';
  out+='<div class="pro-library-toolbar"><input class="pro-input" id="proLibrarySearch" type="search" placeholder="Search PDFs or Physics chapters…" value="'+escapeHtml(proLibraryQuery)+'"/><span class="pro-tag">'+bookmarks.length+' SAVED</span></div>';
- out+='<section class="pro-card pro-card-pad" style="margin-bottom:14px"><div class="pro-card-head"><div><span class="pro-section-kicker">MATHONGO · YOUR SHARED LINKS</span><h2>Practice and revision PDFs</h2><p>Open each PDF from its shared Google Drive link.</p></div><span class="pro-tag">'+mathongo.length+' FILES</span></div><div class="pro-library-grid">'+mathongo.map(r=>'<article class="pro-card pro-resource-card" data-pro-library-item data-search="'+escapeHtml((r.title+' '+r.subject+' '+r.type).toLowerCase())+'"><div class="pro-resource-icon">'+(r.type==='FORMULA REVISION'?'ƒ':r.type==='NCERT REFERENCE'?'▤':'Q')+'</div><div class="pro-resource-copy"><strong>'+escapeHtml(r.title)+'</strong><p>'+escapeHtml(r.subject)+' · '+escapeHtml(r.type)+'</p><div class="pro-resource-actions"><a href="'+r.href+'" target="_blank" rel="noopener noreferrer">OPEN PDF ↗</a><span class="pro-tag">'+escapeHtml(r.type)+'</span></div></div></article>').join('')+'</div></section>';
- out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">CHAPTER-WISE LEARNING</span><h2>Physics lecture workspace</h2><p>Watched status is shared with the existing lecture tracker.</p></div><span class="pro-tag">'+watched+' / '+lectures.length+' WATCHED</span></div><div class="pro-lecture-list">'+lectures.map(l=>'<article class="pro-lecture-row" data-pro-library-item data-search="'+escapeHtml((l.title+' '+l.topic).toLowerCase())+'"><span class="pro-resource-icon" style="width:30px;height:30px;font-size:11px">▶</span><div style="min-width:0"><strong>'+escapeHtml(l.title)+'</strong><small>'+(l.watched?'WATCHED':'NOT WATCHED')+'</small></div><button type="button" class="pro-bookmark '+(l.watched?'saved':'')+'" data-pro-action="toggle-lecture" data-lecture-id="'+escapeHtml(l.topic)+'">'+(l.watched?'✓ DONE':'MARK DONE')+'</button><a href="'+escapeHtml(l.href)+'" target="_blank" rel="noopener noreferrer">OPEN ↗</a></article>').join('')+'</div></section>';
+ if(showMathongo)out+='<section class="pro-card pro-card-pad" style="margin-bottom:14px"><div class="pro-card-head"><div><span class="pro-section-kicker">MATHONGO · YOUR SHARED LINKS</span><h2>Practice and revision PDFs</h2><p>Open each PDF from its shared Google Drive link.</p></div><span class="pro-tag">'+mathongo.length+' FILES</span></div><div class="pro-library-grid">'+mathongo.map(r=>'<article class="pro-card pro-resource-card" data-pro-library-item data-search="'+escapeHtml((r.title+' '+r.subject+' '+r.type).toLowerCase())+'"><div class="pro-resource-icon">'+(r.type==='FORMULA REVISION'?'ƒ':r.type==='NCERT REFERENCE'?'▤':'Q')+'</div><div class="pro-resource-copy"><strong>'+escapeHtml(r.title)+'</strong><p>'+escapeHtml(r.subject)+' · '+escapeHtml(r.type)+'</p><div class="pro-resource-actions"><a href="'+r.href+'" target="_blank" rel="noopener noreferrer">OPEN PDF ↗</a><span class="pro-tag">'+escapeHtml(r.type)+'</span></div></div></article>').join('')+'</div></section>';
+ if(showVinay)out+='<section class="pro-card pro-card-pad"><div class="pro-card-head"><div><span class="pro-section-kicker">CHAPTER-WISE LEARNING</span><h2>Physics lecture workspace</h2><p>Watched status is shared with the existing lecture tracker.</p></div><span class="pro-tag">'+watched+' / '+lectures.length+' WATCHED</span></div><div class="pro-lecture-list">'+lectures.map(l=>'<article class="pro-lecture-row" data-pro-library-item data-search="'+escapeHtml((l.title+' '+l.topic).toLowerCase())+'"><span class="pro-resource-icon" style="width:30px;height:30px;font-size:11px">▶</span><div style="min-width:0"><strong>'+escapeHtml(l.title)+'</strong><small>'+(l.watched?'WATCHED':'NOT WATCHED')+'</small></div><button type="button" class="pro-bookmark '+(l.watched?'saved':'')+'" data-pro-action="toggle-lecture" data-lecture-id="'+escapeHtml(l.topic)+'">'+(l.watched?'✓ DONE':'MARK DONE')+'</button><a href="'+escapeHtml(l.href)+'" target="_blank" rel="noopener noreferrer">OPEN ↗</a></article>').join('')+'</div></section>';
  return out;
 }
 function proDeleteCalendarItem(id){
@@ -10456,7 +10458,7 @@ const JEE_PROFILE_KEY='jeeProfile';
 let jeeOnboardingStep=0,jeeOnboardingEdit=false,jeeOnboardingDraft=null,jeeOnboardingDialog=null;
 const JEE_COACHING_PROVIDERS=['ALLEN','Aakash','FIITJEE','Resonance','Narayana','Sri Chaitanya','Motion Education','Vidyamandir Classes (VMC)','Career Point','Physics Wallah (PW)','Unacademy','Vedantu','Competishun','Other'];
 const JEE_LECTURE_RESOURCES=['Eduniti','Physics Galaxy','Physics Wallah (PW)','Unacademy','Vedantu','Mohit Tyagi / Competishun','Vinay Uppal','Apni Kaksha','Other lecture source'];
-const JEE_BOOK_RESOURCES=['NCERT','H.C. Verma','Cengage','Arihant','Black Book (Vikas Gupta)','G. Tewani','I.E. Irodov','M.S. Chouhan','N. Awasthi','V.K. Jaiswal','Coaching modules','Other books / notes'];
+const JEE_BOOK_RESOURCES=['MathonGo / Quizrr','NCERT','H.C. Verma','Cengage','Arihant','Black Book (Vikas Gupta)','G. Tewani','I.E. Irodov','M.S. Chouhan','N. Awasthi','V.K. Jaiswal','Coaching modules','Other books / notes'];
 const JEE_EXAMS=[
  {id:'jee-main-p1',name:'JEE Main · Paper 1',desc:'B.E. / B.Tech'},
  {id:'jee-advanced',name:'JEE Advanced',desc:'IIT admission'},
@@ -10469,7 +10471,7 @@ const JEE_EXAMS=[
  {id:'other-state-cet',name:'Other State CET',desc:'KCET, AP EAPCET, TG EAPCET, etc.'}
 ];
 function jeeGetProfile(){const p=state.preferences||{};return p[JEE_PROFILE_KEY]&&typeof p[JEE_PROFILE_KEY]==='object'?p[JEE_PROFILE_KEY]:{}}
-function jeeShouldPromptOnboarding(){return !HAD_LOCAL_STATE_AT_START&&!state.preferences?.jeeOnboardingComplete}
+function jeeShouldPromptOnboarding(){return !HAD_LOCAL_STATE_AT_START&&!cloudMeta()?.userId&&!state.preferences?.jeeOnboardingComplete}
 function jeeActiveTestSeries(){const p=jeeGetProfile();return Array.isArray(p.testSeries)?p.testSeries:[]}
 function jeeTestSeriesTotals(series){
  const tests=(series||[]).flatMap(s=>(s.groups||[]).flatMap(g=>g.tests||[]));
@@ -10523,7 +10525,7 @@ function jeeBuildDefaultDraft(){
   examYear:String(old.examYear||'2027'),classStage:old.classStage||'class12',
   prepMode:old.prepMode||'self',coachingProviders:Array.isArray(old.coachingProviders)?old.coachingProviders.slice():[],
   otherCoaching:old.otherCoaching||'',selectedSeriesIds:(old.testSeries||[]).map(x=>x.id),
-  manualCounts:(()=>{const out={};(old.testSeries||[]).forEach(s=>{if(!(s.groups||[]).length)out[s.id]=Math.max(1,(s.groups||[]).reduce((n,g)=>n+(g.tests||[]).length,0)||20)});return out})(),done:{},resources:Array.isArray(old.resources)?old.resources.slice():[],
+  manualCounts:(()=>{const out={};(old.testSeries||[]).forEach(s=>{const def=catalog.find(c=>c.id===s.id);if(def&&!def.groups.length)out[s.id]=Math.max(1,(s.groups||[]).reduce((n,g)=>n+(g.tests||[]).length,0)||20)});return out})(),done:{},resources:Array.isArray(old.resources)?old.resources.slice():[],
   weakSubjects:Array.isArray(old.weakSubjects)?old.weakSubjects.slice():['Physics'],
   dailyHours:Number(old.dailyHours||state.goalHours||7.5),otherResource:old.otherResource||'',
   testSeriesExtra:[...(old.testSeriesExtra||[]),...(old.testSeries||[]).filter(x=>!catalog.some(c=>c.id===x.id)).map(x=>({id:x.id,provider:x.provider||'Custom',providerKey:x.providerKey||'custom',title:x.title,description:x.description||'',note:x.note||'',groups:(x.groups||[]).map(g=>({id:g.id,kind:g.kind,label:g.label,count:(g.tests||[]).length}))}))]
@@ -10574,7 +10576,7 @@ function jeeOnboardingRender(){
   if(draft.examYear!=='2027')out+='<div class="jee-onboard-note"><strong>Schedule templates for '+escapeHtml(draft.examYear)+'</strong>Verified test counts below are currently for 2027. Add your '+escapeHtml(draft.examYear)+' series by name and count; no 2027 counts will be assumed.</div>';
   out+=availableCatalog.map(s=>'<label class="jee-series-option '+(jeeChecked(draft.selectedSeriesIds,s.id)?'selected':'')+'"><input type="checkbox" data-jo-series value="'+s.id+'" '+(jeeChecked(draft.selectedSeriesIds,s.id)?'checked':'')+'><span class="jee-choice-mark"></span><span class="jee-series-copy"><strong>'+escapeHtml(s.provider)+' · '+escapeHtml(s.title)+'</strong><small>'+escapeHtml(s.description)+'</small></span><em>'+(s.groups.length?s.groups.reduce((n,g)=>n+g.count,0)+' TESTS':'CUSTOM SCHEDULE')+'</em></label>').join('');
   out+='</div><div class="jee-onboard-note"><strong>More than one series?</strong> Select all the providers you own. You can track coaching tests and independent test series side by side.</div>';
-  out+='<div class="jee-custom-series"><div><strong>Other test series / custom schedule</strong><small>For an institute, local coaching batch or a test pack not listed above.</small></div><div class="jee-custom-series-fields"><input class="jee-onboard-input" id="jeeCustomSeriesName" placeholder="Series name, e.g. my coaching major tests"><input class="jee-onboard-input" id="jeeCustomSeriesCount" type="number" min="1" max="200" value="20" aria-label="Number of tests"><button type="button" class="jee-onboard-back" data-jo-action="add-custom">ADD</button></div><div class="jee-custom-series-chips">'+(draft.testSeriesExtra||[]).map(x=>'<span>'+escapeHtml(x.title)+' · '+x.count+' <button type="button" data-jo-remove-custom="'+escapeHtml(x.id)+'" aria-label="Remove '+escapeHtml(x.title)+'">×</button></span>').join('')+'</div></div>';
+  out+='<div class="jee-custom-series"><div><strong>Other test series / custom schedule</strong><small>For an institute, local coaching batch or a test pack not listed above.</small></div><div class="jee-custom-series-fields"><input class="jee-onboard-input" id="jeeCustomSeriesName" placeholder="Series name, e.g. my coaching major tests"><input class="jee-onboard-input" id="jeeCustomSeriesCount" type="number" min="1" max="200" value="20" aria-label="Number of tests"><button type="button" class="jee-onboard-back" data-jo-action="add-custom">ADD</button></div><div class="jee-custom-series-chips">'+(draft.testSeriesExtra||[]).map(x=>'<span>'+escapeHtml(x.title)+' · '+((x.groups||[]).reduce((n,g)=>n+(Number(g.count)||0),0)||x.count||0)+' <button type="button" data-jo-remove-custom="'+escapeHtml(x.id)+'" aria-label="Remove '+escapeHtml(x.title)+'">×</button></span>').join('')+'</div></div>';
  }else if(jeeOnboardingStep===3){
   out+='<span class="jee-onboard-kicker">STEP 04 · YOUR STARTING POINT</span><h2>Which tests have you already completed?</h2><p class="jee-onboard-lead">Tick the tests you have already attempted. Everything left unticked becomes an unfinished item in your personalised Roadmap.</p>';
   const defs=jeeSeriesCatalog().filter(x=>jeeChecked(draft.selectedSeriesIds,x.id));
@@ -10582,16 +10584,14 @@ function jeeOnboardingRender(){
   defs.forEach(def=>{
    const manualCount=Number(draft.manualCounts?.[def.id])||0;
    out+='<section class="jee-onboard-series-block"><div class="jee-onboard-series-title"><div><span>'+escapeHtml(def.provider)+'</span><strong>'+escapeHtml(def.title)+'</strong><small>'+escapeHtml(def.description)+'</small></div><em>'+escapeHtml(def.note)+'</em></div>';
-   if(!def.groups.length){
-    out+='<div class="jee-manual-test-row"><label>How many tests are in your schedule?<input class="jee-onboard-input" type="number" min="1" max="200" data-jo-manual-count="'+def.id+'" value="'+(manualCount||20)+'"></label><small>We create editable numbered slots. Rename them or set dates later from the Roadmap.</small></div>';
-   }else{
-    def.groups.forEach(g=>{
+   if(!def.groups.length)out+='<div class="jee-manual-test-row"><label>How many tests are in your schedule?<input class="jee-onboard-input" type="number" min="1" max="200" data-jo-manual-count="'+def.id+'" value="'+(manualCount||20)+'"></label><small>We create editable numbered slots from your schedule.</small></div>';
+   const selectedGroups=def.groups.length?def.groups:[{id:'tests',kind:'TEST',label:'Tests from your schedule',count:manualCount||20}];
+   selectedGroups.forEach(g=>{
      const groupDone=Array.from({length:g.count},(_,i)=>draft.done[def.id+'|'+g.id+'|'+g.id+'-'+String(i+1).padStart(2,'0')]).filter(Boolean).length;
      out+='<details class="jee-onboard-test-group" open><summary><strong>'+escapeHtml(g.label)+'</strong><span>'+groupDone+' / '+g.count+' done</span></summary><div class="jee-onboard-test-actions"><button type="button" data-jo-action="mark-group-done" data-series="'+def.id+'" data-group="'+g.id+'">MARK ALL DONE</button><button type="button" data-jo-action="clear-group" data-series="'+def.id+'" data-group="'+g.id+'">CLEAR</button></div><div class="jee-onboard-test-grid">';
      for(let i=1;i<=g.count;i++){const id=g.id+'-'+String(i).padStart(2,'0'),key=def.id+'|'+g.id+'|'+id,checked=!!draft.done[key];out+='<label class="jee-test-check '+(checked?'is-done':'')+'"><input type="checkbox" data-jo-test="'+key+'" '+(checked?'checked':'')+'><span>'+g.kind+' '+String(i).padStart(2,'0')+'</span></label>'}
      out+='</div></details>';
-    });
-   }
+   });
    out+='</section>';
   });
   (draft.testSeriesExtra||[]).forEach(def=>{
@@ -10689,7 +10689,6 @@ function jeeOnboardingChange(event){
  if(t.dataset.joSeries){
   const id=t.value,def=jeeSeriesCatalog().find(x=>x.id===id);
   if(t.checked){
-   if(def?.providerKey==='mathongo')d.selectedSeriesIds=d.selectedSeriesIds.filter(x=>!x.startsWith('mathongo-'));
    if(!d.selectedSeriesIds.includes(id))d.selectedSeriesIds.push(id);
   }else d.selectedSeriesIds=d.selectedSeriesIds.filter(x=>x!==id);
   jeeOnboardingRender();return;
@@ -10747,6 +10746,7 @@ function jeeInjectProfileShortcut(){
 }
 jeeInjectProfileShortcut();
 setTimeout(jeeInjectProfileShortcut,400);
+document.addEventListener('click',event=>{if(event.target.closest?.('#jeeLibraryEditProfile'))jeeOnboardingEditOpen()});
 if(jeeShouldPromptOnboarding())setTimeout(maybeLaunchJeeOnboarding,1600);
 
 })();
