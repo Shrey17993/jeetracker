@@ -45,7 +45,7 @@ type NotificationCategory = "tests" | "revisions" | "tasks" | "sessions" | "sync
 type Preferences = {
   defaultFocusMinutes: number; minimiseToTray: boolean; notificationsEnabled: boolean;
   floatingTimerEnabled: boolean; alwaysOnTopEnabled: boolean; pauseOnIdle: boolean;
-  idleThresholdMinutes: number; pauseOnLock: boolean; quietHoursStart: string;
+  idleThresholdMinutes: number; pauseOnLock: boolean; globalShortcutsEnabled: boolean; quietHoursStart: string;
   quietHoursEnd: string; notificationCategories: Record<NotificationCategory, boolean>;
 };
 type Workspace = {
@@ -79,6 +79,7 @@ const defaultPreferences: Preferences = {
   pauseOnIdle: true,
   idleThresholdMinutes: 10,
   pauseOnLock: true,
+  globalShortcutsEnabled: true,
   quietHoursStart: "22:00",
   quietHoursEnd: "07:00",
   notificationCategories: {
@@ -939,6 +940,7 @@ function renderSettings(): void {
   $("pauseOnIdle").checked = workspace.preferences.pauseOnIdle;
   $("idleThresholdMinutes").value = String(workspace.preferences.idleThresholdMinutes);
   $("pauseOnLock").checked = workspace.preferences.pauseOnLock;
+  $("globalShortcutsEnabled").checked = workspace.preferences.globalShortcutsEnabled;
   $("devicePairState").textContent = devicePaired ? "Paired" : "Not paired";
   $("cloudSyncState").textContent = "Not connected";
 }
@@ -1357,6 +1359,18 @@ function bindEvents(): void {
     workspace.preferences.pauseOnLock = $("pauseOnLock").checked;
     saveWorkspace("Lock and sleep preference saved");
   });
+  $("globalShortcutsEnabled").addEventListener("change", async () => {
+    const enabled = $("globalShortcutsEnabled").checked;
+    try {
+      await invoke("configure_global_shortcuts", { enabled });
+      workspace.preferences.globalShortcutsEnabled = enabled;
+      saveWorkspace("Global shortcut preference saved");
+      toast(enabled ? "Global shortcuts enabled" : "Global shortcuts disabled");
+    } catch (error) {
+      $("globalShortcutsEnabled").checked = !enabled;
+      toast(`Could not update global shortcuts: ${String(error)}`);
+    }
+  });
   $("startupToggle").addEventListener("change", async () => {
     const enabled = $("startupToggle").checked;
     try {
@@ -1499,6 +1513,11 @@ async function initTrayActions(): Promise<void> {
       else if (action === "study-rooms") void openWebsite();
       else if (action === "settings") navigate("settings");
       else if (action === "floating") void openFloatingTimer();
+      else if (action === "toggle-pause") {
+        if (workspace.session.status === "running") pauseSession();
+        else if (workspace.session.status === "paused" || workspace.session.status === "interrupted") resumeSession();
+        else { navigate("focus"); toast("Start a focus session before using pause / resume."); }
+      }
       else if (action === "pause") pauseSession();
       else if (action === "resume") resumeSession();
       else if (action === "stop") stopSession();
@@ -1519,8 +1538,9 @@ async function init(): Promise<void> {
       enabled: workspace.preferences.pauseOnIdle,
       idleThresholdMinutes: workspace.preferences.idleThresholdMinutes,
     });
+    await invoke("configure_global_shortcuts", { enabled: workspace.preferences.globalShortcutsEnabled });
   } catch (error) {
-    console.warn("Windows idle monitoring could not be configured", error);
+    console.warn("A native desktop preference could not be applied", error);
   }
   await initNotificationActionListener();
   updateFocusTaskOptions();
