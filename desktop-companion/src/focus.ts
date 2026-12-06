@@ -1,5 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
+import {
+  availableMonitors,
+  getCurrentWindow,
+  PhysicalPosition,
+  PhysicalSize,
+  primaryMonitor,
+} from "@tauri-apps/api/window";
 
 type SessionView = {
   status: "idle" | "running" | "paused" | "interrupted" | "stopped";
@@ -11,6 +18,54 @@ type SessionView = {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let currentStatus: SessionView["status"] = "idle";
+const WINDOW_STATE_KEY = "exam-tracker-floating-focus-window-v1";
+const floatingWindow = getCurrentWindow();
+
+async function restoreWindowGeometry(): Promise<void> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WINDOW_STATE_KEY) || "null") as
+      | { x?: number; y?: number; width?: number; height?: number }
+      | null;
+    const width = Math.max(270, Math.min(600, Math.floor(saved?.width || 330)));
+    const height = Math.max(155, Math.min(320, Math.floor(saved?.height || 184)));
+    await floatingWindow.setSize(new PhysicalSize(width, height));
+
+    if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) {
+      const monitors = await availableMonitors();
+      const visible = monitors.some(monitor => {
+        const left = monitor.position.x, top = monitor.position.y;
+        const right = left + monitor.size.width, bottom = top + monitor.size.height;
+        return saved!.x! < right - 40 && saved!.x! + width > left + 40 &&
+          saved!.y! < bottom - 40 && saved!.y! + height > top + 40;
+      });
+      if (visible) {
+        await floatingWindow.setPosition(new PhysicalPosition(saved!.x!, saved!.y!));
+      } else {
+        const monitor = await primaryMonitor();
+        if (monitor) {
+          const x = monitor.position.x + Math.max(12, monitor.size.width - width - 24);
+          const y = monitor.position.y + 28;
+          await floatingWindow.setPosition(new PhysicalPosition(x, y));
+        }
+      }
+    }
+
+    await floatingWindow.onMoved(async event => {
+      const size = await floatingWindow.outerSize();
+      localStorage.setItem(WINDOW_STATE_KEY, JSON.stringify({
+        x: event.payload.x, y: event.payload.y, width: size.width, height: size.height,
+      }));
+    });
+    await floatingWindow.onResized(async event => {
+      const position = await floatingWindow.outerPosition();
+      localStorage.setItem(WINDOW_STATE_KEY, JSON.stringify({
+        x: position.x, y: position.y, width: event.payload.width, height: event.payload.height,
+      }));
+    });
+  } catch (error) {
+    console.warn("Floating window geometry could not be restored", error);
+  }
+}
 
 function formatTime(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000));
@@ -64,3 +119,4 @@ render({
   subject: "",
   exam: "",
 });
+void restoreWindowGeometry();
