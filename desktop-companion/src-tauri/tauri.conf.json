@@ -21,6 +21,24 @@
         "resizable": true,
         "center": true,
         "visible": true
+      },
+      {
+        "label": "focus",
+        "url": "focus.html",
+        "title": "Exam Tracker · Focus",
+        "width": 330,
+        "height": 184,
+        "minWidth": 270,
+        "minHeight": 155,
+        "maxWidth": 600,
+        "maxHeight": 320,
+        "resizable": true,
+        "center": true,
+        "visible": false,
+        "decorations": false,
+        "transparent": false,
+        "alwaysOnTop": false,
+        "skipTaskbar": true
       }
     ],
     "security": {
@@ -29,11 +47,18 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "category": "Education",
     "shortDescription": "Your preparation, always within reach.",
     "longDescription": "An optional Windows desktop execution companion for Exam Tracker. Manage study tasks, quick notes and timestamp-based focus sessions from your desktop.",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
     "windows": {
       "nsis": {
         "installMode": "currentUser",
