@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#15181c" />
+  <title>Exam Tracker · Today Glance</title>
+</head>
+<body class="glance-body">
+  <main class="glance-widget">
+    <header class="glance-header" data-tauri-drag-region>
+      <div class="glance-brand"><span class="glance-brand-mark">E</span><span>TODAY GLANCE</span></div>
+      <div class="glance-header-actions"><span id="glanceExam">JEE MAIN</span><button id="glanceHide" class="glance-icon" title="Hide widget">×</button></div>
+    </header>
+    <section class="glance-session">
+      <div class="glance-session-top"><span class="eyebrow">FOCUS SESSION</span><span id="glanceStatus" class="glance-status">IDLE</span></div>
+      <strong id="glanceClock">00:00:00</strong>
+      <div id="glanceSessionTitle" class="glance-session-title">Ready when you are</div>
+      <div class="glance-session-controls">
+        <button id="glanceStart" class="glance-primary">START FOCUS</button>
+        <button id="glancePause" hidden>PAUSE</button>
+        <button id="glanceResume" hidden>RESUME</button>
+        <button id="glanceStop" hidden>STOP</button>
+      </div>
+    </section>
+    <section class="glance-tasks">
+      <div class="glance-section-head"><div><span class="eyebrow">TODAY</span><strong>Next tasks</strong></div><span id="glanceTaskCount">0 pending</span></div>
+      <div id="glanceTaskList" class="glance-task-list"><div class="glance-empty">No tasks scheduled for today.</div></div>
+      <button id="glanceAddTask" class="glance-add">＋ Add a task</button>
+    </section>
+    <footer class="glance-footer"><span id="glanceFocusTotal">0m focused today</span><button id="glanceOpenMain">OPEN WORKSPACE ↗</button></footer>
+  </main>
+  <script type="module" src="/src/glance.ts"></script>
+</body>
+</html>
