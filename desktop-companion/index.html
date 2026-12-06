@@ -73,10 +73,21 @@
             </section>
           </div>
 
-          <section class="panel week-panel">
-            <div class="panel-heading"><div><span class="eyebrow">CONSISTENCY</span><h2>This week</h2></div><span class="muted small" id="weekTotal">0h focused</span></div>
-            <div class="week-chart" id="weekChart"></div>
-          </section>
+          <div class="insights-grid">
+            <section class="panel week-panel">
+              <div class="panel-heading"><div><span class="eyebrow">CONSISTENCY</span><h2>This week</h2></div><span class="muted small" id="weekTotal">0h focused</span></div>
+              <div class="week-chart" id="weekChart"></div>
+            </section>
+            <section class="panel subject-panel">
+              <div class="panel-heading"><div><span class="eyebrow">TIME BY SUBJECT</span><h2>Today's focus</h2></div><span class="muted small" id="subjectTotal">0m total</span></div>
+              <div id="subjectBreakdown"></div>
+              <div class="plan-actual">
+                <div class="plan-actual-head"><strong>Planned vs actual</strong><small id="planActualLabel">No time planned</small></div>
+                <div class="plan-actual-track"><span id="planActualBar"></span></div>
+                <div class="plan-actual-values"><span>Planned <b id="plannedMinutes">0m</b></span><span>Actual <b id="actualMinutes">0m</b></span></div>
+              </div>
+            </section>
+          </div>
         </section>
 
         <section class="page" id="page-tasks">
