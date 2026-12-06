@@ -9309,7 +9309,7 @@ function flowRoomOnline(){
  (flowRoomPresence||[]).forEach(p=>{const id=String(p?.user_id||'');if(id&&valid.has(id))map.set(id,p)});
  const now=Date.now();
  for(const [id,p] of flowRoomPresenceHeartbeats){
-  if(!valid.has(String(id))||now-Number(p?.presence_seen_at_ms||0)>20000){flowRoomPresenceHeartbeats.delete(id);continue}
+  if(!valid.has(String(id))||now-Number(p?.presence_seen_at_ms||0)>60000){flowRoomPresenceHeartbeats.delete(id);continue}
   map.set(String(id),p);
  }
  if(cloudUser?.id&&valid.has(String(cloudUser.id))){const me=flowRoomMembers.find(m=>String(m.user_id)===String(cloudUser.id));if(me)map.set(String(cloudUser.id),{...flowRoomMyPresence(),display_name:me.display_name||flowRoomDefaultName()})}
@@ -9373,15 +9373,17 @@ async function flowRoomSendPresenceHeartbeat(){
  const payload={...flowRoomMyPresence(),presence_seen_at_ms:Date.now(),room_id:flowRoomCurrent.id};
  flowRoomPresenceHeartbeats.set(String(cloudUser.id),payload);
  try{
+  // Presence.track already publishes metadata to other subscribers through
+  // the Presence sync event. A second broadcast duplicated every heartbeat
+  // and pushed this project into ClientPresenceRateLimitReached.
   await flowRoomChannel.track(payload);
-  await flowRoomChannel.send({type:'broadcast',event:'room-presence',payload});
   flowRoomPresenceLastSentAt=Date.now();flowRoomRefreshPresenceUi();return true;
  }catch(error){console.warn('Room presence heartbeat failed',error);return false}
 }
 function flowRoomStartPresenceHeartbeat(){
  if(flowRoomPresenceHeartbeatInterval)clearInterval(flowRoomPresenceHeartbeatInterval);
  flowRoomSendPresenceHeartbeat().catch(()=>{});
- flowRoomPresenceHeartbeatInterval=setInterval(()=>flowRoomSendPresenceHeartbeat().catch(()=>{}),5000);
+ flowRoomPresenceHeartbeatInterval=setInterval(()=>flowRoomSendPresenceHeartbeat().catch(()=>{}),20000);
 }
 function flowRoomSyncMyPresence(force=false){
  if(!flowRoomChannel||!cloudUser?.id)return Promise.resolve(false);
@@ -10383,7 +10385,7 @@ if(proContent){
 
 setInterval(()=>{
  const now=Date.now(),merged=document.getElementById('page-merged');
- if(document.visibilityState!=='hidden'&&flowRoomChannel&&now-flowRoomPresenceLastSentAt>12000)flowRoomSyncMyPresence().catch(()=>{});
+ if(document.visibilityState!=='hidden'&&flowRoomChannel&&now-flowRoomPresenceLastSentAt>30000)flowRoomSyncMyPresence().catch(()=>{});
  if(merged?.classList.contains('active')&&proView==='focus'&&document.visibilityState!=='hidden'){
   proUpdateFocusLive();
   if(flowRoomViewMode==='shared'){updateFlowRoomMyTimerDom();updateFlowRoomMemberTimersDom()}
