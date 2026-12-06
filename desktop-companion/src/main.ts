@@ -41,7 +41,7 @@ type Note = {
   content: string; createdAt: string; updatedAt: string;
 };
 type StudyLog = {
-  id: string; sessionId?: string; examId: string; taskId: string | null; date: string; subject: string;
+  id: string; sessionId?: string; origin?: "desktop" | "website"; examId: string; taskId: string | null; date: string; subject: string;
   label: string; seconds: number; startedAt: string; endedAt: string; eventIds: string[];
   dailyAllocations?: Record<string, number>;
   adjustments?: Array<{ eventId: string; fromSeconds: number; toSeconds: number; reason: string; occurredAt: string }>;
@@ -688,7 +688,7 @@ function stopSession(): void {
   recordDiagnostic("info", logSeconds > 0 ? "session-stopped" : "session-empty-stopped");
   if (logSeconds > 0 && session.startedAt) {
     workspace.logs.unshift({
-      id: uid(), sessionId: session.sessionId,
+      id: uid(), sessionId: session.sessionId, origin: "desktop",
       examId: session.examId || workspace.selectedExamId,
       taskId: session.taskId, date: localDateFromIso(session.startedAt),
       subject: session.subject || "Other", label: session.label || "Focus session",
@@ -700,7 +700,10 @@ function stopSession(): void {
       adjustments: [],
     });
     const task = workspace.tasks.find(x => x.id === session.taskId);
-    if (task) task.updatedAt = new Date().toISOString();
+    if (task) {
+      task.actualSeconds = Math.max(0, Number(task.actualSeconds) || 0) + logSeconds;
+      task.updatedAt = new Date().toISOString();
+    }
     saveWorkspace("Session history saved locally");
   }
   segmentStartedAt = null;
