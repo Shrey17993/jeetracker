@@ -126,23 +126,27 @@ test("duplicate start delivery is idempotent but a distinct concurrent start is 
 test("session time is split across local dates while paused time is excluded", () => {
   const start = {
     ...event("START", 1, { subject: "Physics" }),
-    occurredAt: "2026-12-06T23:57:00.000Z",
+    occurredAt: "2026-12-06T18:27:00.000Z",
     localDate: "2026-12-06",
+    utcOffsetMinutes: 330,
   };
   const pause = {
     ...event("PAUSE", 2, { elapsedMs: 120_000 }),
-    occurredAt: "2026-12-06T23:59:00.000Z",
+    occurredAt: "2026-12-06T18:29:00.000Z",
     localDate: "2026-12-06",
+    utcOffsetMinutes: 330,
   };
   const resume = {
     ...event("RESUME", 3),
-    occurredAt: "2026-12-06T23:59:30.000Z",
+    occurredAt: "2026-12-06T18:29:30.000Z",
     localDate: "2026-12-06",
+    utcOffsetMinutes: 330,
   };
   const stop = {
     ...event("STOP", 4, { elapsedMs: 240_000 }),
-    occurredAt: "2026-12-07T00:01:30.000Z",
+    occurredAt: "2026-12-06T18:31:30.000Z",
     localDate: "2026-12-07",
+    utcOffsetMinutes: 330,
   };
 
   const allocations = getSessionDailyAllocations([start, pause, resume, stop]);
@@ -155,17 +159,17 @@ test("date allocation falls back to the recorded ending date after a wall-clock 
   const start = {
     ...event("START", 1, { subject: "Chemistry" }),
     occurredAt: "2026-12-06T10:00:00.000Z",
-    localDate: "2026-12-06",
+    localDate: "2026-12-06", utcOffsetMinutes: 0,
   };
   const checkpoint = {
     ...event("CHECKPOINT", 2, { elapsedMs: 5 * 60_000 }),
     occurredAt: "2026-12-06T09:50:00.000Z",
-    localDate: "2026-12-06",
+    localDate: "2026-12-06", utcOffsetMinutes: 0,
   };
   const stop = {
     ...event("STOP", 3, { elapsedMs: 8 * 60_000 }),
     occurredAt: "2026-12-07T00:05:00.000Z",
-    localDate: "2026-12-07",
+    localDate: "2026-12-07", utcOffsetMinutes: 0,
   };
   const allocations = getSessionDailyAllocations([start, checkpoint, stop]);
   assert.equal(allocations["2026-12-06"], 300);
@@ -175,19 +179,19 @@ test("date allocation falls back to the recorded ending date after a wall-clock 
 test("the idle-threshold guard removes checkpointed inactive time without permitting arbitrary rollback", () => {
   const start = {
     ...event("START", 1, { subject: "Maths" }),
-    occurredAt: "2026-12-06T10:00:00.000Z", localDate: "2026-12-06",
+    occurredAt: "2026-12-06T10:00:00.000Z", localDate: "2026-12-06", utcOffsetMinutes: 0,
   };
   const activeCheckpoint = {
     ...event("CHECKPOINT", 2, { elapsedMs: 5 * 60_000 }),
-    occurredAt: "2026-12-06T10:05:00.000Z", localDate: "2026-12-06",
+    occurredAt: "2026-12-06T10:05:00.000Z", localDate: "2026-12-06", utcOffsetMinutes: 0,
   };
   const idleCheckpoint = {
     ...event("CHECKPOINT", 3, { elapsedMs: 9 * 60_000 + 45_000 }),
-    occurredAt: "2026-12-06T10:09:45.000Z", localDate: "2026-12-06",
+    occurredAt: "2026-12-06T10:09:45.000Z", localDate: "2026-12-06", utcOffsetMinutes: 0,
   };
   const idleInterrupt = {
     ...event("INTERRUPT", 4, { elapsedMs: 5 * 60_000, reason: "idle-threshold" }),
-    occurredAt: "2026-12-06T10:10:00.000Z", localDate: "2026-12-06",
+    occurredAt: "2026-12-06T10:10:00.000Z", localDate: "2026-12-06", utcOffsetMinutes: 0,
   };
 
   let state = applySessionEvent(EMPTY_SESSION, start);
@@ -206,4 +210,27 @@ test("the idle-threshold guard removes checkpointed inactive time without permit
     ),
     SessionInvariantError,
   );
+});
+
+test("Asia/Kolkata local-date allocation uses the recorded UTC offset", () => {
+  const start = {
+    ...event("START", 1, { subject: "Physics" }),
+    occurredAt: "2026-12-06T18:27:00.000Z",
+    localDate: "2026-12-06",
+    utcOffsetMinutes: 330,
+  };
+  const stop = {
+    ...event("STOP", 2, { elapsedMs: 240_000 }),
+    occurredAt: "2026-12-06T18:31:00.000Z",
+    localDate: "2026-12-07",
+    utcOffsetMinutes: 330,
+  };
+  const allocations = getSessionDailyAllocations([start, stop]);
+  assert.equal(allocations["2026-12-06"], 180);
+  assert.equal(allocations["2026-12-07"], 60);
+});
+
+test("local-date allocation rejects impossible UTC offsets", () => {
+  const start = event("START", 1, { subject: "Physics", utcOffsetMinutes: 900 });
+  assert.throws(() => applySessionEvent(EMPTY_SESSION, start), SessionInvariantError);
 });
