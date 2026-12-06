@@ -44,7 +44,8 @@ type PendingOperation = {
 type NotificationCategory = "tests" | "revisions" | "tasks" | "sessions" | "sync";
 type Preferences = {
   defaultFocusMinutes: number; minimiseToTray: boolean; notificationsEnabled: boolean;
-  floatingTimerEnabled: boolean; alwaysOnTopEnabled: boolean; quietHoursStart: string;
+  floatingTimerEnabled: boolean; alwaysOnTopEnabled: boolean; pauseOnIdle: boolean;
+  idleThresholdMinutes: number; pauseOnLock: boolean; quietHoursStart: string;
   quietHoursEnd: string; notificationCategories: Record<NotificationCategory, boolean>;
 };
 type Workspace = {
@@ -75,6 +76,9 @@ const defaultPreferences: Preferences = {
   notificationsEnabled: false,
   floatingTimerEnabled: false,
   alwaysOnTopEnabled: false,
+  pauseOnIdle: true,
+  idleThresholdMinutes: 10,
+  pauseOnLock: true,
   quietHoursStart: "22:00",
   quietHoursEnd: "07:00",
   notificationCategories: {
@@ -926,6 +930,9 @@ function renderSettings(): void {
   $("quietHoursEnd").value = workspace.preferences.quietHoursEnd;
   $("floatingTimerEnabled").checked = workspace.preferences.floatingTimerEnabled;
   $("alwaysOnTopEnabled").checked = workspace.preferences.alwaysOnTopEnabled;
+  $("pauseOnIdle").checked = workspace.preferences.pauseOnIdle;
+  $("idleThresholdMinutes").value = String(workspace.preferences.idleThresholdMinutes);
+  $("pauseOnLock").checked = workspace.preferences.pauseOnLock;
   $("devicePairState").textContent = devicePaired ? "Paired" : "Not paired";
   $("cloudSyncState").textContent = "Not connected";
 }
@@ -1320,6 +1327,30 @@ function bindEvents(): void {
       toast(`Could not update floating timer z-order: ${String(error)}`);
     }
   });
+  const applyIdleSettings = async () => {
+    try {
+      await invoke("set_idle_monitor_settings", {
+        enabled: workspace.preferences.pauseOnIdle,
+        idleThresholdMinutes: workspace.preferences.idleThresholdMinutes,
+      });
+    } catch (error) {
+      toast(`Could not update Windows idle monitoring: ${String(error)}`);
+    }
+  };
+  $("pauseOnIdle").addEventListener("change", async () => {
+    workspace.preferences.pauseOnIdle = $("pauseOnIdle").checked;
+    saveWorkspace("Idle pause preference saved");
+    await applyIdleSettings();
+  });
+  $("idleThresholdMinutes").addEventListener("change", async () => {
+    workspace.preferences.idleThresholdMinutes = Math.max(1, Math.min(120, Number($("idleThresholdMinutes").value) || 10));
+    saveWorkspace("Idle threshold saved");
+    await applyIdleSettings();
+  });
+  $("pauseOnLock").addEventListener("change", () => {
+    workspace.preferences.pauseOnLock = $("pauseOnLock").checked;
+    saveWorkspace("Lock and sleep preference saved");
+  });
   $("startupToggle").addEventListener("change", async () => {
     const enabled = $("startupToggle").checked;
     try {
@@ -1399,6 +1430,49 @@ async function initTrayActions(): Promise<void> {
         else toast("Quit cancelled. Your workspace remains open.");
       }
     });
+    await listen<string>("system-focus-interruption", event => {
+      const reason = event.payload;
+      const session = workspace.session;
+      if (!session.sessionId || session.status !== "running") return;
+
+      let shouldPause = false;
+      let elapsedMs = currentElapsed();
+      let pauseReason = reason;
+
+      if (reason === "idle" && workspace.preferences.pauseOnIdle) {
+        shouldPause = true;
+        pauseReason = "idle-threshold";
+      } else if ((reason === "locked" || reason === "sleep") && workspace.preferences.pauseOnLock) {
+        shouldPause = true;
+        pauseReason = reason === "locked" ? "computer-locked" : "computer-sleep";
+      } else if (reason === "wake" && workspace.preferences.pauseOnLock) {
+        // The suspend notification may not be processed until Windows resumes.
+        // Use the last durable checkpoint to avoid crediting unknown sleep time.
+        shouldPause = true;
+        elapsedMs = session.elapsedMs;
+        pauseReason = "computer-sleep-recovery";
+      }
+
+      if (!shouldPause) return;
+      const event = makeSessionEvent(
+        "INTERRUPT", session.sessionId, session.sequence + 1,
+        { elapsedMs, reason: pauseReason },
+      );
+      appendEvent(event);
+      segmentStartedAt = null;
+      renderAll();
+      toast(reason === "idle"
+        ? "Focus paused after the configured idle period."
+        : "Focus paused because Windows locked or suspended this computer. Resume manually.");
+      void notifyOnce(
+        "sessions",
+        `session-interrupted:${session.sessionId}:${pauseReason}`,
+        "Focus session paused",
+        reason === "idle"
+          ? "Your session was paused after the configured idle threshold."
+          : "Your session was paused because the computer locked or went to sleep.",
+      );
+    });
     await listen<string>("focus-action", event => {
       if (event.payload === "start") { navigate("focus"); startSession(); }
       else if (event.payload === "pause") pauseSession();
@@ -1430,6 +1504,14 @@ async function init(): Promise<void> {
   renderExamSelectors();
   renderAll();
   await Promise.all([refreshDeviceStatus(), initStartupPreference(), initTrayActions()]);
+  try {
+    await invoke("set_idle_monitor_settings", {
+      enabled: workspace.preferences.pauseOnIdle,
+      idleThresholdMinutes: workspace.preferences.idleThresholdMinutes,
+    });
+  } catch (error) {
+    console.warn("Windows idle monitoring could not be configured", error);
+  }
   await initNotificationActionListener();
   updateFocusTaskOptions();
   await runLocalReminderChecks();
