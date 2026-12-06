@@ -72,9 +72,9 @@ function defaultWorkspace(): Workspace {
     nextTestName: "", nextTestDate: "", lastSavedAt: new Date().toISOString(),
   };
 }
-function safeParseWorkspace(): Workspace {
+function safeParseWorkspace(serialized?: string | null): Workspace {
   try {
-    const raw = localStorage.getItem(STORE_KEY);
+    const raw = serialized === undefined ? localStorage.getItem(STORE_KEY) : serialized;
     if (!raw) return defaultWorkspace();
     const saved = JSON.parse(raw) as Partial<Workspace>;
     if (saved.version !== 1) return defaultWorkspace();
@@ -107,6 +107,8 @@ function safeParseWorkspace(): Workspace {
 
 let workspace = safeParseWorkspace();
 let segmentStartedAt: number | null = null;
+let nativeSaveChain: Promise<void> = Promise.resolve();
+let nativePersistenceError = "";
 let devicePaired = false;
 let currentTaskFilter = "today";
 let currentSubjectFilter = "all";
@@ -118,15 +120,57 @@ const pageNames: Record<string, string> = {
   history: "Study history", settings: "Settings",
 };
 
+function queueNativeWorkspaceSave(): void {
+  const payload = JSON.stringify(workspace);
+  nativeSaveChain = nativeSaveChain
+    .then(() => invoke("save_workspace", { payload }))
+    .then(() => {
+      nativePersistenceError = "";
+      $("saveStatus").textContent = "Saved on this computer · local snapshot protected";
+    })
+    .catch(error => {
+      nativePersistenceError = String(error);
+      $("saveStatus").textContent = "Local snapshot failed — check storage permissions";
+      console.error("Could not persist the native workspace snapshot", error);
+    });
+}
+
 function saveWorkspace(message = "Changes saved on this computer"): void {
   workspace.lastSavedAt = new Date().toISOString();
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(workspace));
     $("saveStatus").textContent = message;
+    queueNativeWorkspaceSave();
   } catch (error) {
     $("saveStatus").textContent = "Local storage unavailable — changes may not persist";
     console.error("Could not persist desktop workspace", error);
     toast("Could not save locally. Check available disk space and application permissions.");
+  }
+}
+
+async function restoreNativeWorkspace(): Promise<void> {
+  try {
+    const payload = await invoke<string | null>("load_workspace");
+    if (!payload) {
+      // Migrate an existing WebView-only workspace to native app-data storage.
+      queueNativeWorkspaceSave();
+      return;
+    }
+    const durable = safeParseWorkspace(payload);
+    const durableStamp = Date.parse(durable.lastSavedAt || "");
+    const localStamp = Date.parse(workspace.lastSavedAt || "");
+    if (Number.isFinite(durableStamp) && (!Number.isFinite(localStamp) || durableStamp > localStamp)) {
+      workspace = durable;
+      localStorage.setItem(STORE_KEY, JSON.stringify(workspace));
+    }
+    // Mirror whichever copy won the timestamp comparison and preserve several
+    // rolling native snapshots before the first user interaction.
+    queueNativeWorkspaceSave();
+  } catch (error) {
+    nativePersistenceError = String(error);
+    console.error("Could not restore native workspace storage", error);
+    $("saveStatus").textContent = "Native storage could not be restored — local browser copy retained";
+    toast("Local backup could not be restored. The existing local copy was kept.");
   }
 }
 
@@ -793,6 +837,7 @@ async function initTrayActions(): Promise<void> {
 }
 
 async function init(): Promise<void> {
+  await restoreNativeWorkspace();
   markRecoveredSessionInterrupted();
   bindEvents();
   renderExamSelectors();
