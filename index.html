@@ -7448,6 +7448,38 @@ function closeFlowSessionSegment(session=state.activeSession,endedAt=Date.now())
  session.elapsedSeconds=carried+completed;
  return session.elapsedSeconds;
 }
+function removeFlowSessionTime(session,requestedSeconds,now=Date.now()){
+ if(!session)return 0;
+ const requested=Math.max(0,Math.floor(Number(requestedSeconds)||0));
+ if(!requested)return 0;
+ if(session.status==='running')closeFlowSessionSegment(session,now);
+ ensureFlowSessionTracking(session);
+ let remainingMs=requested*1000,removedMs=0;
+ for(let i=session.trackedSegments.length-1;i>=0&&remainingMs>0;i--){
+  const segment=session.trackedSegments[i],start=flowTimestampMs(segment.startedAt),end=flowTimestampMs(segment.endedAt);
+  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)continue;
+  const duration=end-start,take=Math.min(duration,remainingMs);
+  if(take>=duration-0.5)session.trackedSegments.splice(i,1);
+  else segment.endedAt=end-take;
+  remainingMs-=take;removedMs+=take;
+ }
+ const legacyDates=Object.keys(session.legacyElapsedByDate||{}).sort().reverse();
+ for(const date of legacyDates){
+  if(remainingMs<=0)break;
+  const available=Math.max(0,Number(session.legacyElapsedByDate[date])||0)*1000;
+  if(!available)continue;
+  const take=Math.min(available,remainingMs),left=Math.max(0,available-take);
+  if(left<1)delete session.legacyElapsedByDate[date];else session.legacyElapsedByDate[date]=left/1000;
+  remainingMs-=take;removedMs+=take;
+ }
+ const carried=Object.values(session.legacyElapsedByDate||{}).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);
+ const completed=(session.trackedSegments||[]).reduce((sum,segment)=>sum+Math.max(0,flowTimestampMs(segment.endedAt)-flowTimestampMs(segment.startedAt))/1000,0);
+ session.elapsedSeconds=carried+completed;
+ if(session.status==='running'){
+  session.segmentStartedAt=now;session.resumedAt=now;session.lastHeartbeatAt=now;session.lastClockWallAt=now;
+ }
+ return Math.floor(removedMs/1000);
+}
 function setFlowClockSnapshot(session=state.activeSession){
  if(!session)return 0;
  if(session.status==='running')closeFlowSessionSegment(session,Date.now());
@@ -9411,6 +9443,7 @@ function flowRoomMyTimerMarkup(){
  }else if(session){
   out+='<div class="flow-room-my-session-note"><span>'+escapeHtml(subject.toUpperCase())+'</span><small>'+escapeHtml(session.label||'Personal focus session')+'</small></div><div class="flow-room-my-controls">'+(breakActive?'<span class="flow-room-break-lock">SESSION PAUSED DURING BREAK</span>':running?'<button type="button" class="primary" data-flow-room-action="my-pause">PAUSE MY TIMER</button>':'<button type="button" class="primary" data-flow-room-action="my-resume">RESUME MY TIMER</button>')+'<button type="button" class="secondary" data-flow-room-action="my-stop">STOP & SAVE</button></div>';
  }
+ if(session){const removableMinutes=Math.max(1,Math.ceil(elapsedSession()/60));out+='<div class="flow-room-my-controls" style="align-items:center;margin-top:9px"><input class="pro-input" type="number" min="1" max="'+removableMinutes+'" value="'+Math.min(5,removableMinutes)+'" aria-label="Minutes to remove from your Flow" data-flow-room-remove-minutes style="width:82px;text-align:center"/><button type="button" class="secondary" data-flow-room-action="my-remove-time">REMOVE TIME</button></div>';}
  if(breakActive)out+='<div class="flow-room-my-break-row"><span>YOUR BREAK REMAINING</span><strong id="flowRoomMyBreakClock">'+clock(Math.max(0,Math.ceil((state.breakTimer.endsAt-Date.now())/1000)))+'</strong></div><div class="flow-room-my-break-actions"><button type="button" data-flow-room-action="my-cancel-break">END BREAK</button></div>';
  else if(session)out+='<div class="flow-room-my-break-actions"><button type="button" data-flow-room-action="my-break" data-minutes="5">TAKE A 5 MIN BREAK</button><button type="button" data-flow-room-action="my-break" data-minutes="10">10 MIN BREAK</button></div>';
  return out+'</section>';
@@ -9563,6 +9596,7 @@ function proRenderSharedSpace(){
  const room=flowRoomCurrent,online=flowRoomOnline(),studying=online.filter(p=>p.study_status==='studying').length;
  const chatHtml=flowRoomChatMarkup();
  out+='<div class="flow-room-layout"><section class="flow-room-stage"><div class="flow-room-stage-top"><div class="flow-room-stage-presence"><span class="flow-room-live"><i></i> LIVE STUDY LOUNGE</span><span class="flow-room-connection-state" id="flowRoomConnectionState">CONNECTING</span><span class="flow-room-roster-meta" id="flowRoomOnlineMeta">'+escapeHtml(flowRoomPresenceSummary())+'</span></div><div class="flow-room-stage-actions"><button type="button" data-flow-room-action="back-to-rooms">← ALL ROOMS</button><button type="button" class="flow-room-fullscreen-toggle" data-flow-room-action="toggle-fullscreen" aria-pressed="false" title="Open distraction-free focus view">⛶ FOCUS VIEW</button>'+(room.owner_id===cloudUser?.id?'<button type="button" data-flow-room-action="close-room">CLOSE ROOM</button>':'<button type="button" data-flow-room-action="leave-room">LEAVE ROOM</button>')+'</div></div><div class="flow-room-stage-main"><div class="flow-room-room-intro"><div class="flow-room-room-copy"><span class="flow-room-kicker"><i></i> THE LIBRARY · YOUR STUDY LOUNGE</span><h2>'+escapeHtml(room.name)+'</h2><p>Settle in, start your own Flow, and keep each other moving. Every timer belongs to the student running it.</p><div class="flow-room-room-tags"><span>PERSONAL TIMERS</span><span>LIVE PRESENCE</span><span>ROOM CHAT</span></div></div><div class="flow-room-room-counts"><div class="flow-room-room-count primary"><strong id="flowRoomOnlineCount">'+online.length+'</strong><span>ONLINE NOW</span></div><div class="flow-room-room-count"><strong id="flowRoomStudyingCount">'+studying+'</strong><span>IN FOCUS</span></div></div></div><div class="flow-room-focus-pulse"><div class="flow-room-focus-pulse-copy"><span>LIVE FOCUS PULSE</span><strong id="flowRoomFocusPulseText">'+(studying?studying+' '+(studying===1?'STUDENT IS':'STUDENTS ARE')+' IN A FOCUS SESSION':'NO ACTIVE FOCUS SESSIONS')+'</strong></div><div id="flowRoomFocusPulse">'+flowRoomFocusPulseMarkup()+'</div></div><div class="flow-room-milestones" id="flowRoomMilestones">'+flowRoomMilestoneMarkup()+'</div><div class="flow-room-roster-block"><div class="flow-room-roster-heading"><div><strong>THE STUDY FLOOR</strong><small>Your people, each on their own clock</small></div><span>'+flowRoomMembers.length+' / 12 SEATS</span></div><div class="flow-room-roster" id="flowRoomRoster">'+flowRoomPresenceMarkup()+'</div></div>'+flowRoomAudioMarkup()+'</div><div class="flow-room-stage-foot"><span><i></i> '+escapeHtml(flowRoomStatus||'LIVE PRESENCE CONNECTED')+'</span><span>Personal timers and study logs stay separate.</span></div></section><aside class="flow-room-sidebar">'+flowRoomMyTimerMarkup()+'<section class="flow-room-widget flow-room-chat"><div class="flow-room-widget-head"><div><strong>ROOM CHAT</strong><small>KEEP THE ROOM IN SYNC</small></div><div class="flow-room-chat-heading-actions">'+(room.owner_id===cloudUser?.id?'<button type="button" class="flow-room-clear-chat" data-flow-room-action="clear-chat">CLEAR CHAT</button>':'')+'<button type="button" class="flow-room-chat-quiet '+(flowRoomQuietMode?'is-active':'')+'" data-flow-room-action="toggle-quiet" aria-pressed="'+(flowRoomQuietMode?'true':'false')+'">'+(flowRoomQuietMode?'QUIET MODE ON':'QUIET MODE OFF')+'</button><span class="flow-room-chat-unread" id="flowRoomChatUnreadBadge" hidden></span><span class="flow-room-chat-live"><i></i> LIVE</span></div></div><div class="flow-room-chat-messages" id="flowRoomChatMessages">'+chatHtml+'</div><div class="flow-room-replying-to" id="flowRoomReplyingTo" hidden></div><div class="flow-room-chat-quick" aria-label="Quick room messages"><button type="button" data-flow-room-action="quick-message" data-message="Starting a focus block.">FOCUSING</button><button type="button" data-flow-room-action="quick-message" data-message="Taking a short break.">ON A BREAK</button><button type="button" data-flow-room-action="quick-message" data-message="Back — ready to study.">BACK</button><button type="button" data-flow-room-action="quick-message" data-message="Can someone help me with a question?">NEED HELP</button></div><form class="flow-room-chat-compose" data-flow-room-form="message"><input id="flowRoomChatComposeInput" name="body" maxlength="500" placeholder="Send a helpful message…" autocomplete="off" required/><button type="submit">SEND ↗</button></form></section><div class="flow-room-status-line" id="flowRoomStatusLine">'+escapeHtml(flowRoomStatus||'Live room updates connected.')+'</div></aside></div>';
+ out+=flowTimeRecordsMarkup();
  return out;
 }
 function flowRoomIsFullscreen(){
@@ -9770,6 +9804,21 @@ async function flowRoomLeaveOrClose(closeRoom){
  await flowRoomCloseRealtime();flowRoomCurrent=null;flowRoomTasks=[];flowRoomMessages=[];flowRoomMembers=[];try{localStorage.removeItem('jee-flow-room-id')}catch(e){}await flowRoomRefreshLobby();
 }
 
+function flowTimeRecordsMarkup(){
+ const logs=(state.logs||[]).filter(log=>log&&Number(log.seconds)>0).slice().sort((a,b)=>{
+  const aStamp=flowTimestampMs(a.startedAt??a.started_at),bStamp=flowTimestampMs(b.startedAt??b.started_at);
+  const aFallback=new Date(String(a.date||todayKey())+'T12:00:00').getTime(),bFallback=new Date(String(b.date||todayKey())+'T12:00:00').getTime();
+  return (Number.isFinite(aStamp)?aStamp:aFallback)-(Number.isFinite(bStamp)?bStamp:bFallback);
+ }).slice(-12).reverse();
+ const total=(state.logs||[]).reduce((sum,log)=>sum+Math.max(0,Number(log?.seconds)||0),0);
+ const rows=logs.map(log=>{
+  const seconds=Math.max(0,Math.floor(Number(log.seconds)||0)),maxMinutes=Math.max(1,Math.ceil(seconds/60)),id=String(log.id||'');
+  const date=flowActualDate(log),dateLabel=fmtDate(date,{month:'short',day:'numeric'});
+  const label=String(log.label||'Study block'),subject=String(log.subject||'Study');
+  return '<article class="flow-time-record-row" data-flow-time-record-row="'+escapeHtml(id)+'" style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--pro-border)"><div style="min-width:0"><strong style="display:block;color:var(--pro-text);font-size:12px;overflow-wrap:anywhere">'+escapeHtml(label)+'</strong><small style="color:var(--pro-muted);font-size:10px">'+escapeHtml(subject)+' · '+escapeHtml(dateLabel)+(log.manual?' · MANUAL':'')+'</small></div><div style="display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap"><strong style="font:700 12px ui-monospace,monospace;color:var(--pro-text)">'+clock(seconds)+'</strong><input class="pro-input" type="number" min="1" max="'+maxMinutes+'" value="'+Math.min(5,maxMinutes)+'" aria-label="Minutes to remove from '+escapeHtml(label)+'" data-flow-log-remove-minutes style="width:68px;padding:7px;text-align:center"/><button type="button" class="pro-mini-button" data-pro-action="remove-log-time" data-log-id="'+escapeHtml(id)+'">REMOVE</button></div></article>';
+ }).join('');
+ return '<section class="pro-card pro-card-pad" style="margin-top:14px"><div class="pro-card-head"><div><span class="pro-section-kicker">YOUR PRIVATE STUDY HISTORY</span><h2>Personal Flow records</h2><p>Remove mistaken minutes from an individual saved block. Records cannot go below zero.</p></div><span class="pro-tag">'+clock(total)+' TOTAL</span></div>'+(rows?'<div class="flow-time-record-list">'+rows+'</div>':'<div class="pro-empty" style="padding:18px 0">No completed Flow records yet. Saved sessions will appear here.</div>')+'</section>';
+}
 function proRenderFocus(){
  if(flowRoomViewMode==='shared')return proRenderSharedSpace();
  const session=state.activeSession,paused=session?.status==='paused',running=session?.status==='running',breakActive=state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now();
@@ -9779,9 +9828,10 @@ function proRenderFocus(){
  out+=flowRoomModeSwitch('personal');
  out+='<section class="pro-focus-layout"><div class="pro-card pro-focus-main"><div class="pro-focus-orb">◉</div><span class="pro-eyebrow">TOTAL STUDY TIME TODAY</span><div class="pro-focus-clock" id="proFocusClock">'+clock(todayStudySeconds)+'</div><div class="pro-focus-session-readout"><span>CURRENT SESSION</span><strong id="proSessionElapsedClock">'+clock(session?elapsedSession():0)+'</strong></div><div class="pro-focus-caption" id="proFocusCaption">'+escapeHtml(caption)+'</div><div class="pro-focus-subjects">'+['Physics','Chemistry','Maths','Exam'].map(s=>'<button type="button" class="pro-subject-button '+(subject===s?'active':'')+'" data-pro-subject="'+s+'" '+(session?'disabled':'')+'>'+s+'</button>').join('')+'</div><input id="proSessionLabel" class="pro-input" style="max-width:420px;text-align:center" placeholder="Session intention · e.g. Ray Optics PYQs" value="'+escapeHtml(session?.label||'')+'" '+(session?'readonly':'')+'/>';
  if(!session)out+='<div class="pro-focus-controls"><button type="button" class="pro-button" data-pro-action="start-focus">START SESSION ↗</button></div>';
- else out+='<div class="pro-focus-controls">'+(paused?'<button type="button" class="pro-button" data-pro-action="resume-focus">RESUME FLOW</button>':'<button type="button" class="pro-button-secondary" data-pro-action="pause-focus">PAUSE SESSION</button>')+'<button type="button" class="pro-button-secondary" data-pro-action="stop-focus">STOP & SAVE</button></div>';
+ else{const removableMinutes=Math.max(1,Math.ceil(elapsedSession()/60));out+='<div class="pro-focus-controls">'+(paused?'<button type="button" class="pro-button" data-pro-action="resume-focus">RESUME FLOW</button>':'<button type="button" class="pro-button-secondary" data-pro-action="pause-focus">PAUSE SESSION</button>')+'<button type="button" class="pro-button-secondary" data-pro-action="stop-focus">STOP & SAVE</button></div><div style="display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:10px"><label class="pro-section-kicker" for="flowActiveRemoveMinutes">REMOVE MINUTES</label><input id="flowActiveRemoveMinutes" class="pro-input" type="number" min="1" max="'+removableMinutes+'" value="'+Math.min(5,removableMinutes)+'" data-flow-active-remove-minutes style="width:82px;text-align:center"/><button type="button" class="pro-button-secondary" data-pro-action="remove-active-time">REMOVE TIME</button></div>';} 
  out+='<div style="max-width:440px;margin:22px auto 0;padding-top:16px;border-top:1px solid var(--pro-border);text-align:left"><div class="pro-section-kicker">BREAK TIMER · NEVER COUNTS AS STUDY</div><div class="pro-focus-stat"><span id="proBreakStatus">'+(breakActive?'Break in progress':'Choose a short break')+'</span><strong id="proBreakClock">'+(breakActive?clock(Math.max(0,Math.ceil((state.breakTimer.endsAt-Date.now())/1000))).slice(3):'—')+'</strong></div><div class="pro-break-actions">'+[5,10,15].map(n=>'<button type="button" class="pro-button-secondary" data-pro-break="'+n+'">'+n+' MIN</button>').join('')+(breakActive?'<button type="button" class="pro-mini-button" data-pro-action="cancel-break">CANCEL</button>':'')+'</div></div></div>';
  out+='</section>';
+ out+=flowTimeRecordsMarkup();
  return out;
 }
 function proUpdateFocusLive(){
@@ -10309,6 +10359,26 @@ if(proContent){
   if(action==='pause-focus'){pauseTimer();renderProMode('focus');return}
   if(action==='resume-focus'){resumeTimer();renderProMode('focus');return}
   if(action==='stop-focus'){stopTimer();renderProMode('focus');return}
+  if(action==='remove-active-time'){
+   const input=proContent.querySelector('[data-flow-active-remove-minutes]'),minutes=Math.max(1,Math.floor(Number(input?.value)||5));
+   const removed=removeFlowSessionTime(state.activeSession,minutes*60);
+   if(!removed){toast('There is no recorded Flow time left to remove.');return}
+   save();renderProMode('focus',true);
+   if(flowRoomViewMode==='shared')flowRoomSyncMyPresence(true).catch(()=>{});
+   toast('Removed '+clock(removed)+' from your active Flow.');return;
+  }
+  if(action==='remove-log-time'){
+   const row=button.closest('[data-flow-time-record-row]'),input=row?.querySelector('[data-flow-log-remove-minutes]'),log=(state.logs||[]).find(item=>String(item.id)===String(button.dataset.logId));
+   if(!log)return;
+   const minutes=Math.max(1,Math.floor(Number(input?.value)||5)),oldSeconds=Math.max(0,Number(log.seconds)||0),removed=Math.min(oldSeconds,minutes*60);
+   if(!removed)return;
+   log.seconds=Math.max(0,oldSeconds-removed);
+   const recordDeleted=log.seconds===0;
+   if(recordDeleted){const index=state.logs.indexOf(log);if(index>=0)state.logs.splice(index,1)}
+   if(log.taskId){const task=state.tasks.find(item=>String(item.id)===String(log.taskId));if(task&&Number.isFinite(Number(task.actualSeconds)))task.actualSeconds=Math.max(0,Number(task.actualSeconds)-removed)}
+   save();renderProMode('focus',true);renderToday();renderCalendar();
+   toast('Removed '+clock(removed)+' from '+String(log.label||'this record')+(recordDeleted?' · empty record removed':'')+'.');return;
+  }
   if(action==='cancel-break'){cancelFlowBreak();renderProMode('focus');return}
   if(action==='planner-preview'){proBuildPlannerPreview();return}
   if(action==='planner-apply'){proApplyPlannerPreview();return}
@@ -10371,6 +10441,13 @@ if(proContent){
    if(action==='my-pause'){pauseTimer();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
    if(action==='my-resume'){resumeTimer();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
    if(action==='my-stop'){stopTimer();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
+   if(action==='my-remove-time'){
+    const input=proContent.querySelector('[data-flow-room-remove-minutes]'),minutes=Math.max(1,Math.floor(Number(input?.value)||5));
+    const removed=removeFlowSessionTime(state.activeSession,minutes*60);
+    if(!removed){toast('There is no recorded Flow time left to remove.');return}
+    save();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});
+    toast('Removed '+clock(removed)+' from your Flow.');return;
+   }
    if(action==='my-break'){startFlowBreak(Number(button.dataset.minutes)||5);renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
    if(action==='my-cancel-break'){cancelFlowBreak();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
    if(action==='leave-room'){await flowRoomLeaveOrClose(false);return}
