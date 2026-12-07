@@ -7452,8 +7452,16 @@ function removeFlowSessionTime(session,requestedSeconds,now=Date.now()){
  if(!session)return 0;
  const requested=Math.max(0,Math.floor(Number(requestedSeconds)||0));
  if(!requested)return 0;
- if(session.status==='running')closeFlowSessionSegment(session,now);
  ensureFlowSessionTracking(session);
+ const carriedMs=Object.values(session.legacyElapsedByDate||{}).reduce((sum,value)=>sum+Math.max(0,Number(value)||0)*1000,0);
+ const trackedMs=(session.trackedSegments||[]).reduce((sum,segment)=>sum+Math.max(0,flowTimestampMs(segment.endedAt)-flowTimestampMs(segment.startedAt)),0);
+ const savedSeconds=Math.max(0,Number(session.elapsedSeconds??session.elapsed_seconds??session.elapsed??0)||0);
+ const unallocatedSeconds=Math.max(0,savedSeconds-Math.floor((carriedMs+trackedMs)/1000));
+ if(unallocatedSeconds>0){
+  const date=flowActualDate(session);
+  session.legacyElapsedByDate[date]=(Math.max(0,Number(session.legacyElapsedByDate[date])||0))+unallocatedSeconds;
+ }
+ if(session.status==='running')closeFlowSessionSegment(session,now);
  let remainingMs=requested*1000,removedMs=0;
  for(let i=session.trackedSegments.length-1;i>=0&&remainingMs>0;i--){
   const segment=session.trackedSegments[i],start=flowTimestampMs(segment.startedAt),end=flowTimestampMs(segment.endedAt);
