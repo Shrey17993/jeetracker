@@ -9449,12 +9449,18 @@ function flowRoomFlushPresence(){
  flowRoomPresenceSendPending=false;
  const payload={...flowRoomMyPresence(),presence_seen_at_ms:now,room_id:flowRoomCurrent.id};
  let request;
- request=Promise.resolve().then(()=>channel.track(payload)).then(result=>{
+ request=Promise.resolve().then(()=>channel.track(payload)).then(async result=>{
   if(channel!==flowRoomChannel||generation!==flowRoomChannelGeneration)return false;
   if(result==='error'){flowRoomPresenceSendPending=true;flowRoomScheduleReconnect('Presence track returned an error');return false}
   flowRoomPresenceLastSentAt=Date.now();
   if(flowRoomReconnectNotBeforeAt<=flowRoomPresenceLastSentAt)flowRoomReconnectNotBeforeAt=0;
   flowRoomPresenceHeartbeats.set(String(cloudUser.id),payload);
+  // Presence snapshots can be missed during reconnects or when a tab wakes from sleep.
+  // Broadcast the same heartbeat so every room member can refresh the member card.
+  try{
+   const broadcastStatus=await channel.send({type:'broadcast',event:'room-presence',payload});
+   if(broadcastStatus!=='ok')console.warn('Room presence broadcast was not acknowledged',broadcastStatus);
+  }catch(broadcastError){console.warn('Room presence broadcast failed',broadcastError)}
   flowRoomRefreshPresenceUi();
   return true;
  }).catch(error=>{
