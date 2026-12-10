@@ -9059,7 +9059,8 @@ function proApplyPlannerPreview(){
 let flowRoomViewMode=(()=>{try{return localStorage.getItem('jee-flow-room-view')==='shared'?'shared':'personal'}catch(e){return'personal'}})();
 let flowRoomCurrent=null,flowRoomMemberships=[],flowRoomDiscoverableRooms=[],flowRoomMembers=[],flowRoomPresence=[],flowRoomTasks=[],flowRoomMessages=[],flowRoomChannel=null;
 
-let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomRemovingMemberId='',flowRoomPresenceLastSentAt=0,flowRoomStoppedAt=0,flowRoomStoppedSnapshot=null,flowRoomPresenceHeartbeatInterval=null,flowRoomPresenceHeartbeats=new Map();
+let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomRemovingMemberId='',flowRoomPresenceLastSentAt=0,flowRoomStoppedAt=0,flowRoomStoppedSnapshot=null,flowRoomPresenceHeartbeatInterval=null,flowRoomPresenceHeartbeats=new Map(),flowRoomReconnectTimer=null,flowRoomReconnectAttempts=0,flowRoomReconnectInFlight=false,flowRoomReconnectNotBeforeAt=0,flowRoomConnectionReady=false,flowRoomChannelGeneration=0,flowRoomPresenceSendTimer=null,flowRoomPresenceSendInFlight=null,flowRoomPresenceSendPending=false;
+const FLOW_ROOM_PRESENCE_MIN_INTERVAL=20000,FLOW_ROOM_PRESENCE_HEARTBEAT_MS=30000;
 let flowRoomReplyTo=null,flowRoomUnreadCount=0,flowRoomReactionState={},flowRoomCelebratedMilestones=new Set(),flowRoomQuietMode=(()=>{try{return localStorage.getItem('jee-flow-room-quiet-v1')==='1'}catch(e){return false}})();
 function flowRoomModeSwitch(active){return '<div class="flow-room-mode-switch"><button type="button" class="'+(active==='personal'?'active':'')+'" data-flow-room-mode="personal">PERSONAL FLOW</button><button type="button" class="'+(active==='shared'?'active':'')+'" data-flow-room-mode="shared">STUDY TOGETHER ↗</button></div>'}
 function flowRoomDefaultName(){const meta=cloudUser?.user_metadata||{};return flowRoomDisplayName||meta.full_name||meta.name||(cloudUser?.email?cloudUser.email.split('@')[0]:'Student')}
@@ -9419,27 +9420,51 @@ function flowRoomReceivePresenceHeartbeat(payload){
  flowRoomPresenceHeartbeats.set(id,{...payload,presence_seen_at_ms:Date.now()});
  flowRoomRefreshPresenceUi();
 }
-async function flowRoomSendPresenceHeartbeat(){
- if(!flowRoomChannel||!cloudUser?.id||!flowRoomCurrent)return false;
- const payload={...flowRoomMyPresence(),presence_seen_at_ms:Date.now(),room_id:flowRoomCurrent.id};
- flowRoomPresenceHeartbeats.set(String(cloudUser.id),payload);
- try{
-  // Presence.track already publishes metadata to other subscribers through
-  // the Presence sync event. A second broadcast duplicated every heartbeat
-  // and pushed this project into ClientPresenceRateLimitReached.
-  await flowRoomChannel.track(payload);
-  flowRoomPresenceLastSentAt=Date.now();flowRoomRefreshPresenceUi();return true;
- }catch(error){console.warn('Room presence heartbeat failed',error);return false}
+function flowRoomSchedulePresenceFlush(){
+ if(!flowRoomPresenceSendPending||flowRoomPresenceSendTimer||!flowRoomConnectionReady||document.visibilityState==='hidden')return;
+ const now=Date.now(),cooldown=Math.max(0,flowRoomReconnectNotBeforeAt-now),rateWait=flowRoomPresenceLastSentAt?Math.max(0,FLOW_ROOM_PRESENCE_MIN_INTERVAL-(now-flowRoomPresenceLastSentAt)):0;
+ flowRoomPresenceSendTimer=setTimeout(()=>{flowRoomPresenceSendTimer=null;flowRoomFlushPresence().catch(error=>console.warn('Queued room presence update failed',error))},Math.max(cooldown,rateWait));
 }
+function flowRoomFlushPresence(){
+ if(!flowRoomPresenceSendPending||!flowRoomChannel||!flowRoomCurrent||!cloudUser?.id||!flowRoomConnectionReady||document.visibilityState==='hidden')return Promise.resolve(false);
+ if(flowRoomPresenceSendInFlight)return flowRoomPresenceSendInFlight;
+ const channel=flowRoomChannel,generation=flowRoomChannelGeneration,now=Date.now(),cooldown=Math.max(0,flowRoomReconnectNotBeforeAt-now),rateWait=flowRoomPresenceLastSentAt?Math.max(0,FLOW_ROOM_PRESENCE_MIN_INTERVAL-(now-flowRoomPresenceLastSentAt)):0,wait=Math.max(cooldown,rateWait);
+ if(wait>0){flowRoomSchedulePresenceFlush();return Promise.resolve(false)}
+ flowRoomPresenceSendPending=false;
+ const payload={...flowRoomMyPresence(),presence_seen_at_ms:now,room_id:flowRoomCurrent.id};
+ let request;
+ request=Promise.resolve().then(()=>channel.track(payload)).then(result=>{
+  if(channel!==flowRoomChannel||generation!==flowRoomChannelGeneration)return false;
+  if(result==='error'){flowRoomPresenceSendPending=true;flowRoomScheduleReconnect('Presence track returned an error');return false}
+  flowRoomPresenceLastSentAt=Date.now();
+  if(flowRoomReconnectNotBeforeAt<=flowRoomPresenceLastSentAt)flowRoomReconnectNotBeforeAt=0;
+  flowRoomPresenceHeartbeats.set(String(cloudUser.id),payload);
+  flowRoomRefreshPresenceUi();
+  return true;
+ }).catch(error=>{
+  flowRoomPresenceSendPending=true;
+  console.warn('Room presence heartbeat failed',error);
+  flowRoomScheduleReconnect(error);
+  return false;
+ }).finally(()=>{
+  if(flowRoomPresenceSendInFlight===request)flowRoomPresenceSendInFlight=null;
+  if(flowRoomPresenceSendPending&&channel===flowRoomChannel)flowRoomSchedulePresenceFlush();
+ });
+ flowRoomPresenceSendInFlight=request;
+ return request;
+}
+function flowRoomSendPresenceHeartbeat(){return flowRoomSyncMyPresence(true)}
 function flowRoomStartPresenceHeartbeat(){
  if(flowRoomPresenceHeartbeatInterval)clearInterval(flowRoomPresenceHeartbeatInterval);
- flowRoomSendPresenceHeartbeat().catch(()=>{});
- flowRoomPresenceHeartbeatInterval=setInterval(()=>flowRoomSendPresenceHeartbeat().catch(()=>{}),20000);
+ flowRoomPresenceHeartbeatInterval=setInterval(()=>{
+  if(document.visibilityState==='visible'&&flowRoomConnectionReady)flowRoomSendPresenceHeartbeat().catch(()=>{});
+ },FLOW_ROOM_PRESENCE_HEARTBEAT_MS);
 }
 function flowRoomSyncMyPresence(force=false){
- if(!flowRoomChannel||!cloudUser?.id)return Promise.resolve(false);
- const now=Date.now();if(!force&&now-flowRoomPresenceLastSentAt<12000)return Promise.resolve(false);
- return flowRoomChannel.track(flowRoomMyPresence()).then(()=>{flowRoomPresenceLastSentAt=now;return true}).catch(error=>{console.warn('Shared Flow presence update failed',error);return false});
+ if(!flowRoomChannel||!cloudUser?.id||!flowRoomCurrent)return Promise.resolve(false);
+ flowRoomPresenceSendPending=true;
+ if(document.visibilityState==='hidden')return Promise.resolve(false);
+ return flowRoomFlushPresence();
 }
 function flowRoomMyTimerMarkup(){
  const session=state.activeSession,running=session?.status==='running',paused=session?.status==='paused',breakActive=!!(state.breakTimer&&Number(state.breakTimer.endsAt)>Date.now()),stopped=!session&&!breakActive&&flowRoomStoppedAt>0;
@@ -9707,28 +9732,55 @@ async function flowRoomHandleMemberRemoved(message){
  flowRoomPresence=flowRoomPresence.filter(item=>String(item.user_id)!==String(message.userId));flowRoomPresenceHeartbeats.delete(String(message.userId));
  await flowRoomLoadMembers();flowRoomRefreshPresenceUi();flowRoomRenderIfVisible(true);
 }
-async function flowRoomCloseRealtime(){
- if(flowRoomChannel&&cloudClient){try{await cloudClient.removeChannel(flowRoomChannel)}catch(e){}}
- if(flowRoomPresenceHeartbeatInterval){clearInterval(flowRoomPresenceHeartbeatInterval);flowRoomPresenceHeartbeatInterval=null}
+function flowRoomScheduleReconnect(reason,minimumDelay=0){
+ if(!flowRoomCurrent||!cloudClient)return;
+ flowRoomConnectionReady=false;
+ const detail=String(reason?.message||reason?.cause?.message||reason||'');
+ if(/client.?presence.?rate.?limit|presence.*rate.?limit/i.test(detail))flowRoomReconnectNotBeforeAt=Math.max(flowRoomReconnectNotBeforeAt,Date.now()+35000);
+ flowRoomPresence=[];
  flowRoomPresenceHeartbeats.clear();
- flowRoomChannel=null;flowRoomPresence=[];flowRoomPresenceLastSentAt=0;flowRoomAudioResetRoom();
+ if(document.visibilityState==='hidden')return;
+ if(flowRoomReconnectTimer)return;
+ const retryDelays=[2000,5000,10000,20000],retry=retryDelays[Math.min(flowRoomReconnectAttempts,retryDelays.length-1)];
+ flowRoomReconnectAttempts=Math.min(flowRoomReconnectAttempts+1,retryDelays.length-1);
+ const delay=Math.max(Number(minimumDelay)||0,retry,flowRoomReconnectNotBeforeAt-Date.now(),0);
+ flowRoomStatus='Live presence interrupted. Reconnecting…';
+ flowRoomRefreshPresenceUi();
+ flowRoomReconnectTimer=setTimeout(async()=>{
+  flowRoomReconnectTimer=null;
+  if(!flowRoomCurrent||document.visibilityState==='hidden'||flowRoomReconnectInFlight)return;
+  flowRoomReconnectInFlight=true;
+  const room=flowRoomCurrent;
+  try{
+   const user=await flowRoomEnsureSession();
+   if(!user){flowRoomStatus='Your sign-in expired. Sign in again to restore room presence.';flowRoomRenderIfVisible(true);return}
+   if(room!==flowRoomCurrent)return;
+   const previous=flowRoomChannel;
+   flowRoomChannel=null;flowRoomChannelGeneration++;flowRoomConnectionReady=false;
+   if(flowRoomPresenceHeartbeatInterval){clearInterval(flowRoomPresenceHeartbeatInterval);flowRoomPresenceHeartbeatInterval=null}
+   if(flowRoomPresenceSendTimer){clearTimeout(flowRoomPresenceSendTimer);flowRoomPresenceSendTimer=null}
+   flowRoomPresenceSendInFlight=null;flowRoomPresenceSendPending=false;flowRoomPresenceLastSentAt=0;
+   flowRoomPresence=[];flowRoomPresenceHeartbeats.clear();
+   if(previous){try{await cloudClient.removeChannel(previous)}catch(error){console.warn('Old room channel cleanup failed',error)}}
+   if(room===flowRoomCurrent)flowRoomSubscribeRealtime(user,room);
+  }catch(error){
+   console.warn('Shared room reconnect failed',error);
+   flowRoomScheduleReconnect(error);
+  }finally{flowRoomReconnectInFlight=false}
+ },delay);
 }
-async function flowRoomOpen(roomId,roomData=null){
- const user=await flowRoomEnsureSession();if(!user)throw new Error('Sign in with Google before opening a shared room.');
- await flowRoomCloseRealtime();let room=roomData;
- if(!room||room.id!==roomId){const result=await cloudClient.from('flow_rooms').select('id,name,owner_id,created_at').eq('id',roomId).single();if(result.error)throw result.error;room=result.data}
- flowRoomCurrent=room;flowRoomReplyTo=null;flowRoomUnreadCount=0;flowRoomReactionState={};flowRoomCelebratedMilestones=new Set();try{localStorage.setItem('jee-flow-room-id',room.id);localStorage.setItem('jee-flow-room-view','shared')}catch(e){}
- flowRoomStatus='Loading the shared room…';flowRoomRenderIfVisible();
- await Promise.all([flowRoomLoadMembers(),flowRoomLoadTasks(),flowRoomLoadMessages()]);
- flowRoomMessages=flowRoomMessages.map(m=>({...m,display_name:flowRoomMessageName(m.user_id)}));
- flowRoomChannel=cloudClient.channel('flow-room:'+room.id,{config:{private:false,presence:{key:user.id},broadcast:{self:false,ack:true}}});
- flowRoomChannel.on('presence',{event:'sync'},()=>{flowRoomPresence=flowRoomReadPresenceState();flowRoomRefreshPresenceUi()})
+function flowRoomSubscribeRealtime(user,room){
+ const generation=++flowRoomChannelGeneration;
+ const channel=cloudClient.channel('flow-room:'+room.id,{config:{private:false,presence:{key:user.id},broadcast:{self:false,ack:true}}});
+ flowRoomChannel=channel;
+ channel.on('presence',{event:'sync'},()=>{if(channel!==flowRoomChannel||generation!==flowRoomChannelGeneration)return;flowRoomPresence=flowRoomReadPresenceState();flowRoomRefreshPresenceUi()})
   .on('broadcast',{event:'room-presence'},event=>flowRoomReceivePresenceHeartbeat(event?.payload))
   .on('broadcast',{event:'member-removed'},event=>flowRoomHandleMemberRemoved(event?.payload).catch(error=>console.warn('Room removal notice could not be handled',error)))
   .on('broadcast',{event:'room-audio'},event=>flowRoomAudioReceive(event?.payload))
   .on('broadcast',{event:'room-audio-request'},event=>flowRoomAudioRespondToRequest(event?.payload))
   .on('broadcast',{event:'chat-reaction'},event=>flowRoomReceiveReaction(event?.payload))
   .on('broadcast',{event:'room-refresh'},async event=>{
+   if(channel!==flowRoomChannel||generation!==flowRoomChannelGeneration)return;
    const kind=event?.payload?.kind;
    try{
     if(kind==='messages'){
@@ -9740,19 +9792,63 @@ async function flowRoomOpen(roomId,roomData=null){
     else if(kind==='members'){await flowRoomLoadMembers();flowRoomRefreshPresenceUi()}
    }catch(error){flowRoomStatus='Live refresh failed. Reopen the room to retry.';const note=document.getElementById('flowRoomStatusLine');if(note)note.textContent=flowRoomStatus;flowRoomUpdateConnectionUi()}
   })
-  .subscribe(async status=>{
+  .subscribe(async(status,error)=>{
+   if(channel!==flowRoomChannel||generation!==flowRoomChannelGeneration)return;
    if(status==='SUBSCRIBED'){
-    flowRoomStatus='Live updates connected';flowRoomPresenceLastSentAt=0;
-    try{await flowRoomSyncMyPresence(true)}catch(e){}
+    if(flowRoomReconnectTimer){clearTimeout(flowRoomReconnectTimer);flowRoomReconnectTimer=null}
+    flowRoomReconnectAttempts=0;
+    flowRoomStatus='Live updates connected';flowRoomConnectionReady=true;
     flowRoomPresence=flowRoomReadPresenceState();
-    flowRoomStartPresenceHeartbeat();
+    await flowRoomSyncMyPresence(true);
+    if(channel!==flowRoomChannel||generation!==flowRoomChannelGeneration)return;
+    if(flowRoomConnectionReady)flowRoomStartPresenceHeartbeat();
     flowRoomAudioRequestState().catch(()=>{});
-   }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')flowRoomStatus='Room data is saved; live updates are reconnecting.';
-   else if(status==='CLOSED')flowRoomStatus='Room updates disconnected.';
+   }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+    flowRoomConnectionReady=false;
+    console.warn('Shared room channel failed',status,error);
+    flowRoomScheduleReconnect(error||status);
+   }else if(status==='CLOSED'){
+    flowRoomConnectionReady=false;
+    flowRoomScheduleReconnect('The shared room channel closed.');
+   }
    flowRoomRefreshPresenceUi();
   });
+}
+async function flowRoomCloseRealtime(){
+ if(flowRoomReconnectTimer){clearTimeout(flowRoomReconnectTimer);flowRoomReconnectTimer=null}
+ flowRoomReconnectAttempts=0;flowRoomReconnectNotBeforeAt=0;flowRoomConnectionReady=false;
+ const channel=flowRoomChannel;flowRoomChannel=null;flowRoomChannelGeneration++;
+ if(channel&&cloudClient){try{await cloudClient.removeChannel(channel)}catch(e){}}
+ if(flowRoomPresenceHeartbeatInterval){clearInterval(flowRoomPresenceHeartbeatInterval);flowRoomPresenceHeartbeatInterval=null}
+ if(flowRoomPresenceSendTimer){clearTimeout(flowRoomPresenceSendTimer);flowRoomPresenceSendTimer=null}
+ flowRoomPresenceSendInFlight=null;flowRoomPresenceSendPending=false;
+ flowRoomPresenceHeartbeats.clear();
+ flowRoomPresence=[];flowRoomPresenceLastSentAt=0;flowRoomAudioResetRoom();
+}
+async function flowRoomOpen(roomId,roomData=null){
+ const user=await flowRoomEnsureSession();if(!user)throw new Error('Sign in with Google before opening a shared room.');
+ await flowRoomCloseRealtime();let room=roomData;
+ if(!room||room.id!==roomId){const result=await cloudClient.from('flow_rooms').select('id,name,owner_id,created_at').eq('id',roomId).single();if(result.error)throw result.error;room=result.data}
+ flowRoomCurrent=room;flowRoomReplyTo=null;flowRoomUnreadCount=0;flowRoomReactionState={};flowRoomCelebratedMilestones=new Set();try{localStorage.setItem('jee-flow-room-id',room.id);localStorage.setItem('jee-flow-room-view','shared')}catch(e){}
+ flowRoomStatus='Loading the shared room…';flowRoomRenderIfVisible();
+ await Promise.all([flowRoomLoadMembers(),flowRoomLoadTasks(),flowRoomLoadMessages()]);
+ flowRoomMessages=flowRoomMessages.map(m=>({...m,display_name:flowRoomMessageName(m.user_id)}));
+ flowRoomSubscribeRealtime(user,room);
  flowRoomRenderIfVisible();
 }
+document.addEventListener('visibilitychange',()=>{
+ if(!flowRoomCurrent)return;
+ if(document.visibilityState==='hidden'){flowRoomPresenceLastSentAt=0;return}
+ if(!flowRoomConnectionReady)flowRoomScheduleReconnect('Study Floor tab resumed');
+ else{flowRoomPresenceLastSentAt=0;flowRoomSyncMyPresence(true).catch(()=>{})}
+});
+window.addEventListener('offline',()=>{
+ if(!flowRoomCurrent)return;
+ flowRoomConnectionReady=false;flowRoomStatus='Network connection lost. Presence will reconnect when online.';flowRoomRenderIfVisible(true);
+});
+window.addEventListener('online',()=>{
+ if(flowRoomCurrent)flowRoomScheduleReconnect('Network connection restored');
+});
 async function flowRoomSignal(kind){if(flowRoomChannel){try{await flowRoomChannel.send({type:'broadcast',event:'room-refresh',payload:{kind:kind,sender:cloudUser?.id||null}})}catch(e){}}}
 async function flowRoomCreate(name){
  flowRoomBusy=true;flowRoomStatus='Creating your room…';flowRoomRenderIfVisible();
