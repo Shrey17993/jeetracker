@@ -7488,6 +7488,22 @@ function removeFlowSessionTime(session,requestedSeconds,now=Date.now()){
  }
  return Math.floor(removedMs/1000);
 }
+function addFlowSessionTime(session,requestedSeconds,now=Date.now()){
+ if(!session)return 0;
+ const seconds=Math.max(0,Math.floor(Number(requestedSeconds)||0));
+ if(!seconds)return 0;
+ ensureFlowSessionTracking(session);
+ if(session.status==='running')closeFlowSessionSegment(session,now);
+ const date=flowActualDate(session);
+ session.legacyElapsedByDate[date]=(Math.max(0,Number(session.legacyElapsedByDate[date])||0))+seconds;
+ const carried=Object.values(session.legacyElapsedByDate||{}).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);
+ const completed=(session.trackedSegments||[]).reduce((sum,segment)=>sum+Math.max(0,flowTimestampMs(segment.endedAt)-flowTimestampMs(segment.startedAt))/1000,0);
+ session.elapsedSeconds=carried+completed;
+ if(session.status==='running'){
+  session.segmentStartedAt=now;session.resumedAt=now;session.lastHeartbeatAt=now;session.lastClockWallAt=now;
+ }
+ return seconds;
+}
 function setFlowClockSnapshot(session=state.activeSession){
  if(!session)return 0;
  if(session.status==='running')closeFlowSessionSegment(session,Date.now());
@@ -9476,7 +9492,7 @@ function flowRoomMyTimerMarkup(){
  }else if(session){
   out+='<div class="flow-room-my-session-note"><span>'+escapeHtml(subject.toUpperCase())+'</span><small>'+escapeHtml(session.label||'Personal focus session')+'</small></div><div class="flow-room-my-controls">'+(breakActive?'<span class="flow-room-break-lock">SESSION PAUSED DURING BREAK</span>':running?'<button type="button" class="primary" data-flow-room-action="my-pause">PAUSE MY TIMER</button>':'<button type="button" class="primary" data-flow-room-action="my-resume">RESUME MY TIMER</button>')+'<button type="button" class="secondary" data-flow-room-action="my-stop">STOP & SAVE</button></div>';
  }
- if(session){const removableMinutes=Math.max(1,Math.ceil(elapsedSession()/60));out+='<div class="flow-room-my-controls" style="align-items:center;margin-top:9px"><input class="pro-input" type="number" min="1" max="'+removableMinutes+'" value="'+Math.min(5,removableMinutes)+'" aria-label="Minutes to remove from your Flow" data-flow-room-remove-minutes style="width:82px;text-align:center"/><button type="button" class="secondary" data-flow-room-action="my-remove-time">REMOVE TIME</button></div>';}
+ if(session){const removableMinutes=Math.max(1,Math.ceil(elapsedSession()/60));out+='<div class="flow-room-my-controls" style="align-items:center;margin-top:9px"><input class="pro-input" type="number" min="1" max="'+removableMinutes+'" value="'+Math.min(5,removableMinutes)+'" aria-label="Minutes to remove from your Flow" data-flow-room-remove-minutes style="width:82px;text-align:center"/><button type="button" class="secondary" data-flow-room-action="my-remove-time">REMOVE TIME</button><button type="button" class="secondary" data-flow-room-action="my-add-time">ADD TIME</button></div>';}
  if(breakActive)out+='<div class="flow-room-my-break-row"><span>YOUR BREAK REMAINING</span><strong id="flowRoomMyBreakClock">'+clock(Math.max(0,Math.ceil((state.breakTimer.endsAt-Date.now())/1000)))+'</strong></div><div class="flow-room-my-break-actions"><button type="button" data-flow-room-action="my-cancel-break">END BREAK</button></div>';
  else if(session)out+='<div class="flow-room-my-break-actions"><button type="button" data-flow-room-action="my-break" data-minutes="5">TAKE A 5 MIN BREAK</button><button type="button" data-flow-room-action="my-break" data-minutes="10">10 MIN BREAK</button></div>';
  return out+'</section>';
@@ -9919,7 +9935,7 @@ function flowTimeRecordsMarkup(){
   const seconds=Math.max(0,Math.floor(Number(log.seconds)||0)),maxMinutes=Math.max(1,Math.ceil(seconds/60)),id=String(log.id||'');
   const date=flowActualDate(log),dateLabel=fmtDate(date,{month:'short',day:'numeric'});
   const label=String(log.label||'Study block'),subject=String(log.subject||'Study');
-  return '<article class="flow-time-record-row" data-flow-time-record-row="'+escapeHtml(id)+'" style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--pro-border)"><div style="min-width:0"><strong style="display:block;color:var(--pro-text);font-size:12px;overflow-wrap:anywhere">'+escapeHtml(label)+'</strong><small style="color:var(--pro-muted);font-size:10px">'+escapeHtml(subject)+' · '+escapeHtml(dateLabel)+(log.manual?' · MANUAL':'')+'</small></div><div style="display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap"><strong style="font:700 12px ui-monospace,monospace;color:var(--pro-text)">'+clock(seconds)+'</strong><input class="pro-input" type="number" min="1" max="'+maxMinutes+'" value="'+Math.min(5,maxMinutes)+'" aria-label="Minutes to remove from '+escapeHtml(label)+'" data-flow-log-remove-minutes style="width:68px;padding:7px;text-align:center"/><button type="button" class="pro-mini-button" data-pro-action="remove-log-time" data-log-id="'+escapeHtml(id)+'">REMOVE</button></div></article>';
+  return '<article class="flow-time-record-row" data-flow-time-record-row="'+escapeHtml(id)+'" style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--pro-border)"><div style="min-width:0"><strong style="display:block;color:var(--pro-text);font-size:12px;overflow-wrap:anywhere">'+escapeHtml(label)+'</strong><small style="color:var(--pro-muted);font-size:10px">'+escapeHtml(subject)+' · '+escapeHtml(dateLabel)+(log.manual?' · MANUAL':'')+'</small></div><div style="display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap"><strong style="font:700 12px ui-monospace,monospace;color:var(--pro-text)">'+clock(seconds)+'</strong><input class="pro-input" type="number" min="1" max="'+maxMinutes+'" value="'+Math.min(5,maxMinutes)+'" aria-label="Minutes to remove from '+escapeHtml(label)+'" data-flow-log-remove-minutes style="width:68px;padding:7px;text-align:center"/><button type="button" class="pro-mini-button" data-pro-action="remove-log-time" data-log-id="'+escapeHtml(id)+'">REMOVE</button><button type="button" class="pro-mini-button" data-pro-action="add-log-time" data-log-id="'+escapeHtml(id)+'">ADD</button></div></article>';
  }).join('');
  return '<section class="pro-card pro-card-pad" style="margin-top:14px"><div class="pro-card-head"><div><span class="pro-section-kicker">YOUR PRIVATE STUDY HISTORY</span><h2>Personal Flow records</h2><p>Remove mistaken minutes from an individual saved block. Records cannot go below zero.</p></div><span class="pro-tag">'+clock(total)+' TOTAL</span></div>'+(rows?'<div class="flow-time-record-list">'+rows+'</div>':'<div class="pro-empty" style="padding:18px 0">No completed Flow records yet. Saved sessions will appear here.</div>')+'</section>';
 }
@@ -9932,7 +9948,7 @@ function proRenderFocus(){
  out+=flowRoomModeSwitch('personal');
  out+='<section class="pro-focus-layout"><div class="pro-card pro-focus-main"><div class="pro-focus-orb">◉</div><span class="pro-eyebrow">TOTAL STUDY TIME TODAY</span><div class="pro-focus-clock" id="proFocusClock">'+clock(todayStudySeconds)+'</div><div class="pro-focus-session-readout"><span>CURRENT SESSION</span><strong id="proSessionElapsedClock">'+clock(session?elapsedSession():0)+'</strong></div><div class="pro-focus-caption" id="proFocusCaption">'+escapeHtml(caption)+'</div><div class="pro-focus-subjects">'+['Physics','Chemistry','Maths','Exam'].map(s=>'<button type="button" class="pro-subject-button '+(subject===s?'active':'')+'" data-pro-subject="'+s+'" '+(session?'disabled':'')+'>'+s+'</button>').join('')+'</div><input id="proSessionLabel" class="pro-input" style="max-width:420px;text-align:center" placeholder="Session intention · e.g. Ray Optics PYQs" value="'+escapeHtml(session?.label||'')+'" '+(session?'readonly':'')+'/>';
  if(!session)out+='<div class="pro-focus-controls"><button type="button" class="pro-button" data-pro-action="start-focus">START SESSION ↗</button></div>';
- else{const removableMinutes=Math.max(1,Math.ceil(elapsedSession()/60));out+='<div class="pro-focus-controls">'+(paused?'<button type="button" class="pro-button" data-pro-action="resume-focus">RESUME FLOW</button>':'<button type="button" class="pro-button-secondary" data-pro-action="pause-focus">PAUSE SESSION</button>')+'<button type="button" class="pro-button-secondary" data-pro-action="stop-focus">STOP & SAVE</button></div><div style="display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:10px"><label class="pro-section-kicker" for="flowActiveRemoveMinutes">REMOVE MINUTES</label><input id="flowActiveRemoveMinutes" class="pro-input" type="number" min="1" max="'+removableMinutes+'" value="'+Math.min(5,removableMinutes)+'" data-flow-active-remove-minutes style="width:82px;text-align:center"/><button type="button" class="pro-button-secondary" data-pro-action="remove-active-time">REMOVE TIME</button></div>';} 
+ else{const removableMinutes=Math.max(1,Math.ceil(elapsedSession()/60));out+='<div class="pro-focus-controls">'+(paused?'<button type="button" class="pro-button" data-pro-action="resume-focus">RESUME FLOW</button>':'<button type="button" class="pro-button-secondary" data-pro-action="pause-focus">PAUSE SESSION</button>')+'<button type="button" class="pro-button-secondary" data-pro-action="stop-focus">STOP & SAVE</button></div><div style="display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:10px"><label class="pro-section-kicker" for="flowActiveRemoveMinutes">REMOVE MINUTES</label><input id="flowActiveRemoveMinutes" class="pro-input" type="number" min="1" max="'+removableMinutes+'" value="'+Math.min(5,removableMinutes)+'" data-flow-active-remove-minutes style="width:82px;text-align:center"/><button type="button" class="pro-button-secondary" data-pro-action="remove-active-time">REMOVE TIME</button><button type="button" class="pro-button-secondary" data-pro-action="add-active-time">ADD TIME</button></div>';} 
  out+='<div style="max-width:440px;margin:22px auto 0;padding-top:16px;border-top:1px solid var(--pro-border);text-align:left"><div class="pro-section-kicker">BREAK TIMER · NEVER COUNTS AS STUDY</div><div class="pro-focus-stat"><span id="proBreakStatus">'+(breakActive?'Break in progress':'Choose a short break')+'</span><strong id="proBreakClock">'+(breakActive?clock(Math.max(0,Math.ceil((state.breakTimer.endsAt-Date.now())/1000))).slice(3):'—')+'</strong></div><div class="pro-break-actions">'+[5,10,15].map(n=>'<button type="button" class="pro-button-secondary" data-pro-break="'+n+'">'+n+' MIN</button>').join('')+(breakActive?'<button type="button" class="pro-mini-button" data-pro-action="cancel-break">CANCEL</button>':'')+'</div></div></div>';
  out+='</section>';
  out+=flowTimeRecordsMarkup();
@@ -10471,6 +10487,23 @@ if(proContent){
    if(flowRoomViewMode==='shared')flowRoomSyncMyPresence(true).catch(()=>{});
    toast('Removed '+clock(removed)+' from your active Flow.');return;
   }
+  if(action==='add-active-time'){
+   const input=proContent.querySelector('[data-flow-active-remove-minutes]'),minutes=Math.max(1,Math.min(600,Math.floor(Number(input?.value)||5)));
+   const added=addFlowSessionTime(state.activeSession,minutes*60);
+   if(!added){toast('Start a Flow session before adding time.');return}
+   save();renderProMode('focus',true);
+   if(flowRoomViewMode==='shared')flowRoomSyncMyPresence(true).catch(()=>{});
+   toast('Added '+clock(added)+' to your active Flow.');return;
+  }
+  if(action==='add-log-time'){
+   const row=button.closest('[data-flow-time-record-row]'),input=row?.querySelector('[data-flow-log-remove-minutes]'),log=(state.logs||[]).find(item=>String(item.id)===String(button.dataset.logId));
+   if(!log)return;
+   const minutes=Math.max(1,Math.min(600,Math.floor(Number(input?.value)||5))),added=minutes*60;
+   log.seconds=Math.max(0,Number(log.seconds)||0)+added;
+   if(log.taskId){const task=state.tasks.find(item=>String(item.id)===String(log.taskId));if(task&&Number.isFinite(Number(task.actualSeconds)))task.actualSeconds=Number(task.actualSeconds)+added}
+   save();renderProMode('focus',true);renderToday();renderCalendar();
+   toast('Added '+clock(added)+' to '+String(log.label||'this record')+'.');return;
+  }
   if(action==='remove-log-time'){
    const row=button.closest('[data-flow-time-record-row]'),input=row?.querySelector('[data-flow-log-remove-minutes]'),log=(state.logs||[]).find(item=>String(item.id)===String(button.dataset.logId));
    if(!log)return;
@@ -10545,6 +10578,13 @@ if(proContent){
    if(action==='my-pause'){pauseTimer();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
    if(action==='my-resume'){resumeTimer();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
    if(action==='my-stop'){stopTimer();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});return}
+   if(action==='my-add-time'){
+    const input=proContent.querySelector('[data-flow-room-remove-minutes]'),minutes=Math.max(1,Math.min(600,Math.floor(Number(input?.value)||5)));
+    const added=addFlowSessionTime(state.activeSession,minutes*60);
+    if(!added){toast('Start a Flow session before adding time.');return}
+    save();renderProMode('focus',true);flowRoomSyncMyPresence(true).catch(()=>{});
+    toast('Added '+clock(added)+' to your Flow.');return;
+   }
    if(action==='my-remove-time'){
     const input=proContent.querySelector('[data-flow-room-remove-minutes]'),minutes=Math.max(1,Math.floor(Number(input?.value)||5));
     const removed=removeFlowSessionTime(state.activeSession,minutes*60);
