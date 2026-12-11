@@ -12,12 +12,23 @@
         {
           "key": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin"
-        },
+        }
+      ]
+    },
+    {
+      "source": "/((?!discord-activity(?:\\.html)?$).*)",
+      "headers": [
         {
           "key": "X-Frame-Options",
           "value": "SAMEORIGIN"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/db/:path*",
+      "destination": "https://jvdqndgupmgjktqqscdc.supabase.co/rest/v1/:path*"
     }
   ]
 }
