@@ -10357,7 +10357,7 @@ function flowChecklistIsDone(itemId,userId){
 async function flowChecklistLoad(silent=false){
  if(!flowRoomCurrent||!cloudClient||!cloudUser?.id)return false;
  const roomId=flowRoomCurrent.id,date=flowChecklistDate;
- const [itemsResult,progressResult,pyqResult]=await Promise.all([
+ const [itemsResult,progressResult,pyqResult,questionResult]=await Promise.all([
   cloudClient.from('flow_room_schedule_items').select('id,room_id,created_by,title,scheduled_date,subject,kind,priority,minutes,source_task_id,challenge_key,challenge_day,challenge_order,challenge_day_type,question_target,mock_number,created_at').eq('room_id',roomId).order('scheduled_date',{ascending:true}).order('created_at',{ascending:true}),
   cloudClient.from('flow_room_schedule_progress').select('room_id,item_id,user_id,done,completed_at,updated_at').eq('room_id',roomId),
   cloudClient.from('flow_room_daily_pyqs').select('room_id,user_id,study_date,subject,target,solved,updated_at').eq('room_id',roomId).eq('study_date',date),
