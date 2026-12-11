@@ -6653,9 +6653,7 @@ header.topbar,
 <div class="topbar-top">
 <div class="brand"><span class="brand-mark">✦</span><span>JEE Tracker <small>2027 · MAIN + ADVANCED</small></span></div>
 <nav aria-label="Main navigation" class="nav">
-<button class="active" data-nav="today" aria-current="page">Today</button>
-<button data-nav="roadmap">Roadmap</button>
-<button data-nav="calendar">Calendar</button>
+<button class="active" data-nav="checklist" aria-current="page">Checklist</button>
 <button data-nav="flow">Flow</button>
 <button data-nav="syllabus">Syllabus</button>
 <button data-nav="challenge">Challenge</button>
@@ -6673,7 +6671,7 @@ header.topbar,
 </div>
 </header>
 <main id="mainContent" tabindex="-1">
-<section class="page active" id="page-today">
+<section class="page" id="page-today">
 <div class="hero">
 <div class="hero-copy"><div class="eyebrow" id="todayEyebrow">JEE MAIN + ADVANCED · 2027</div><h1 id="todayHeroTitle">Make <span class="hero-accent">today count.</span></h1><p id="todayHeroDescription">You do not need a perfect day. You need one focused block. Start with the next 45 minutes.</p></div>
 <div class="hero-actions"><div class="hero-date" id="todayDate"></div><button class="hero-cta" id="todayStartCta" type="button"><span class="hero-cta-icon">▶</span><span><strong>Start a focus session</strong><small>45 minutes. One clear target.</small></span><span class="hero-cta-arrow">↗</span></button></div>
@@ -7063,7 +7061,7 @@ header.topbar,
  <div class="settings-actions" style="margin-top:16px"><button class="primary" id="saveSettings" type="button">SAVE PREFERENCES</button><button class="ghost" id="resetPreferences" type="button">RESET PREFERENCES ONLY</button></div>
 </section>
 
-<section class="page merged-classic-page" id="page-merged">
+<section class="page merged-classic-page active" id="page-merged">
  <div id="mergedClassicPages" class="pro-app" data-theme="graphite" data-density="comfortable" data-glass="medium" data-motion="moderate">
   <div class="pro-main"><div class="pro-content" id="proContent" tabindex="-1"></div></div>
  </div>
@@ -7195,7 +7193,7 @@ let cloudClient=null,cloudSdkPromise=null,cloudUser=null,cloudBaseUpdatedAt=null
 let cloudPushSubscriptionCount=0,backgroundPushThisDeviceEnabled=false,backgroundPushStatusText='',backgroundPushScheduleTimeout=null,backgroundPushStatusInterval=null;
 let questionBank=null,questionBankPromise=null;
 // Initialize the active merged workspace before any startup callbacks can reference it.
-let proView='today',flowSubject='Physics',flowTimerIntervalHandle=null;
+let proView='checklist',flowSubject='Physics',flowTimerIntervalHandle=null;
 // A safe default keeps the Chemistry NCERT panel optional when its legacy item set is absent.
 const inorganicMostRelevant=[];
 function ensureQuestionBank(){
@@ -7690,6 +7688,7 @@ function renderRevisions(){
  if(document.getElementById('page-today')?.classList.contains('active'))renderToday();
 }
 function page(name){
+ if(['today','roadmap','calendar'].includes(name))name='checklist';
  // The first-visit setup guide must never trap users on the Today page.
  const setupGuide=document.getElementById('googleGuideDialog');
  if(setupGuide?.open)deferGoogleGuide();
@@ -7698,7 +7697,7 @@ function page(name){
   const focus=document.getElementById('flowFocusMode');
   if(focus){focus.setAttribute('aria-pressed','false');focus.textContent='FOCUS VIEW'}
  }
- const mergedViews=new Set(['roadmap','calendar','flow','syllabus','challenge','library']);
+ const mergedViews=new Set(['checklist','roadmap','calendar','flow','syllabus','challenge','library']);
  if(mergedViews.has(name)){
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-merged'));
   document.querySelectorAll('[data-nav]').forEach(x=>{
@@ -8971,7 +8970,7 @@ document.getElementById('globalSearchTrigger').addEventListener('click',openGlob
 // workspaces are rendered on demand by renderProMode().
 applyPreferences();
 updateSaveIndicator();
-if(document.getElementById('page-today')?.classList.contains('active'))renderToday();
+renderProMode('checklist');
 // Resume the heartbeat when a persisted Flow session is still running after reload.
 if(state.activeSession?.status==='running')ensureTimerInterval();
 initCloudSync().then(()=>{if(flowRoomViewMode==='shared')flowRoomRefreshLobby().catch(()=>{})});
@@ -10177,16 +10176,17 @@ function proMountChallenge(){
 }
 
 function renderProMode(view,keepScroll=false){
- let oldScroll=0,pageLabel=String(view||'today');
+ if(['today','roadmap','calendar'].includes(view))view='checklist';
+ let oldScroll=0,pageLabel=String(view||'checklist');
  try{
   const oldView=proView;
   oldScroll=window.scrollY;
   if(view)proView=view;
   pageLabel=String(proView||view||'today');
-  const renderers={today:proRenderToday,roadmap:proRenderRoadmap,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,syllabus:proRenderSyllabus,challenge:proRenderChallenge,customize:proRenderCustomize};
-  if(!renderers[proView])proView='today';
+  const renderers={checklist:proRenderChecklist,today:proRenderToday,roadmap:proRenderRoadmap,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,syllabus:proRenderSyllabus,challenge:proRenderChallenge,customize:proRenderCustomize};
+  if(!renderers[proView])proView='checklist';
   pageLabel=String(proView);
-  const titles={today:'Today command centre',roadmap:'Roadmap',planner:'Adaptive planner',focus:'Flow',library:'Study library',calendar:'Calendar',syllabus:'Syllabus',challenge:'Challenge',customize:'Workspace settings'};
+  const titles={checklist:'Shared study checklist',today:'Today command centre',roadmap:'Roadmap',planner:'Adaptive planner',focus:'Flow',library:'Study library',calendar:'Calendar',syllabus:'Syllabus',challenge:'Challenge',customize:'Workspace settings'};
   const active=proView==='planner'?'roadmap':proView;
   document.querySelectorAll('#mergedClassicPages .pro-nav [data-pro-view]').forEach(b=>{const on=b.dataset.proView===active;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const title=document.getElementById('proTopTitle');if(title)title.textContent=titles[proView]||'Pro workspace';
