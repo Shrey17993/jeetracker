@@ -9352,7 +9352,7 @@ function flowRoomAudioOnStateChange(event){
 function flowRoomAudioApplyRemote(payload){
  if(!payload||!flowRoomAudioPlayer||!flowRoomAudioEnabledOnDevice)return false;
  const expected=String(payload.videoId||'');if(!expected)return false;
- const source=payload.source||(Number.isInteger(Number(payload.playlistIndex))?'studio':'custom');
+ const source=payload.source||(Number.isInteger(payload.playlistIndex)&&payload.playlistIndex>=0?'studio':'custom');
  const base=Math.max(0,Number(payload.time)||0),updated=Number(payload.updatedAt)||Date.now(),target=payload.status==='playing'?base+Math.max(0,(Date.now()-updated)/1000):base;
  let current='',localState=-1,localTime=0,localIndex=-1;
  try{current=String(flowRoomAudioPlayer.getVideoData?.()?.video_id||'');localState=flowRoomAudioPlayer.getPlayerState?.()??-1;localTime=Number(flowRoomAudioPlayer.getCurrentTime?.())||0;localIndex=Number(flowRoomAudioPlayer.getPlaylistIndex?.())}catch(e){}
