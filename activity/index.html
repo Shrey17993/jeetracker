@@ -56,7 +56,7 @@ document.getElementById('connection').textContent='LOADING SDK';
 <script type="module">
 import { DiscordSDK } from "/sdk/@discord/embedded-app-sdk@2.5.0?bundle";
 const $=id=>document.getElementById(id);
-const roomId=new URLSearchParams(location.search).get('room');
+const roomId=new URLSearchParams(location.search).get('room')||'fb42705e-31a1-4b8c-8463-8e8631fce8d3';
 const cacheKey='jee-tracker-discord-room-pass:'+String(roomId||'');
 let sdk=null,discordUser=null,activityToken='',config=null,cloud=null,snapshot=null,busy=false;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
