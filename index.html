@@ -6661,7 +6661,7 @@ header.topbar,
 <div class="topbar-top">
 <div class="brand"><span class="brand-mark">✦</span><span>JEE Tracker <small>2027 · MAIN + ADVANCED</small></span></div>
 <nav aria-label="Main navigation" class="nav">
-<button class="active" data-nav="checklist" aria-current="page">Checklist</button>
+<button class="active" data-nav="checklist" aria-current="page">20-Day Challenge</button>
 <button data-nav="flow">Flow</button>
 <button data-nav="syllabus">Syllabus</button>
 <button data-nav="challenge">Challenge</button>
@@ -7075,7 +7075,7 @@ header.topbar,
  </div>
 </section>
 </main>
-<footer class="footer"><span>JEE 2027 · PERSONAL STUDY TRACKER</span><span>AUTO-SAVED IN THIS BROWSER · THIS DEVICE</span><span>BUILT FOR THE NEXT BLOCK</span></footer>
+<footer class="footer"><span>JEE MAIN 2027 · 20-DAY COMEBACK</span><span>SHARED CHECKLIST · CLOUD-SYNCED PROGRESS</span><span>ONE DAY AT A TIME</span></footer>
 </div>
 
 <dialog class="dialog-scrim google-guide-dialog" id="googleGuideDialog" aria-labelledby="googleGuideTitle" aria-describedby="googleGuideDescription">
@@ -8975,10 +8975,11 @@ document.getElementById('globalSearchTrigger').addEventListener('click',openGlob
 
 
 document.addEventListener('click',async event=>{
- const button=event.target.closest('[data-checklist-action],[data-checklist-date-shift]');
+ const button=event.target.closest('[data-checklist-action],[data-checklist-date-shift],[data-checklist-pick-day]');
  if(!button)return;
  try{
   if(button.dataset.checklistDateShift!==undefined){flowChecklistDateShift(Number(button.dataset.checklistDateShift));return}
+  if(button.dataset.checklistPickDay){flowChecklistDate=flowChecklistClampDate(button.dataset.checklistPickDay);await flowChecklistLoad(true);renderProMode('checklist',true);return}
   const action=button.dataset.checklistAction;
   if(action==='refresh'){await flowChecklistBoot();return}
   if(action==='today'){flowChecklistDate=todayKey();await flowChecklistLoad(true);renderProMode('checklist',true);return}
@@ -8991,6 +8992,11 @@ document.addEventListener('click',async event=>{
    const target=Number(row?.target)||0,solved=(Number(row?.solved)||0)+delta;
    await flowChecklistSavePyq(subject,target,solved);return;
   }
+  if(action==='question-add'){
+   const delta=Math.max(1,Math.floor(Number(button.dataset.add)||1));
+   const row=flowChecklistQuestionProgress.find(x=>String(x.user_id)===String(cloudUser?.id));
+   await flowChecklistSaveQuestionProgress((Number(row?.solved)||0)+delta);return;
+  }
  }catch(error){flowChecklistError=error?.message||'That checklist action failed.';toast(flowChecklistError);if(proView==='checklist')renderProMode('checklist',true)}
 });
 document.addEventListener('change',async event=>{
@@ -9002,6 +9008,9 @@ document.addEventListener('change',async event=>{
  if(target.matches('[data-checklist-target]')){
   const subject=target.dataset.checklistTarget,row=flowChecklistPyqs.find(x=>x.subject===subject&&String(x.user_id)===String(cloudUser?.id));
   try{await flowChecklistSavePyq(subject,Number(target.value)||0,Number(row?.solved)||0)}catch(error){toast(error.message||'Could not save PYQ target.')}
+ }
+ if(target.matches('[data-checklist-question-count]')){
+  try{await flowChecklistSaveQuestionProgress(Number(target.value)||0)}catch(error){toast(error.message||'Could not save today’s question total.')}
  }
 });
 document.addEventListener('submit',async event=>{
@@ -10311,10 +10320,30 @@ function proMountChallenge(){
 }
 
 
-let flowChecklistDate=todayKey(),flowChecklistItems=[],flowChecklistProgress=[],flowChecklistPyqs=[],flowChecklistBusy=false,flowChecklistError='',flowChecklistBooting=false,flowChecklistLastRoomId='';
+const FLOW_COMEBACK_CHALLENGE_KEY='mathongo-20-day-comeback-2026';
+const FLOW_COMEBACK_START='2026-12-12';
+const FLOW_COMEBACK_END='2026-12-31';
+const FLOW_COMEBACK_DAY_TYPES=['practice','main_mock','practice','extra_mock','practice','main_mock','practice','practice','main_mock','practice','extra_mock','practice','main_mock','practice','extra_mock','main_mock','practice','extra_mock','practice','main_mock'];
+const FLOW_COMEBACK_MOCK_NUMBERS=[null,1,null,2,null,3,null,null,4,null,5,null,6,null,7,8,null,9,null,10];
+function flowChecklistChallengeInfo(date){
+ const day= Math.round((Date.parse(String(date)+'T00:00:00Z')-Date.parse(FLOW_COMEBACK_START+'T00:00:00Z'))/86400000)+1;
+ if(!Number.isInteger(day)||day<1||day>20)return null;
+ const type=FLOW_COMEBACK_DAY_TYPES[day-1];
+ return {day,date,type,mockNumber:FLOW_COMEBACK_MOCK_NUMBERS[day-1],questionTarget:type==='practice'?150:50,questionLabel:type==='practice'?'150 practice questions':'50 additional practice questions'};
+}
+function flowChecklistChallengeDate(dayIndex){
+ const date=new Date(Date.parse(FLOW_COMEBACK_START+'T00:00:00Z')+Number(dayIndex)*86400000);
+ return date.toISOString().slice(0,10);
+}
+function flowChecklistClampDate(date){
+ const value=String(date||FLOW_COMEBACK_START);
+ return value<FLOW_COMEBACK_START?FLOW_COMEBACK_START:value>FLOW_COMEBACK_END?FLOW_COMEBACK_END:value;
+}
+let flowChecklistDate=flowChecklistClampDate(todayKey()),flowChecklistItems=[],flowChecklistProgress=[],flowChecklistPyqs=[],flowChecklistQuestionProgress=[],flowChecklistBusy=false,flowChecklistError='',flowChecklistBooting=false,flowChecklistLastRoomId='';
 function flowChecklistDateShift(offset){
  const d=new Date(flowChecklistDate+'T12:00:00');d.setDate(d.getDate()+Number(offset||0));
- flowChecklistDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ const candidate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ flowChecklistDate=flowChecklistClampDate(candidate);
  if(flowRoomCurrent)flowChecklistLoad(true).then(()=>{if(proView==='checklist')renderProMode('checklist',true)}).catch(e=>{flowChecklistError=e.message||'Could not load that day.';renderProMode('checklist',true)});
  else renderProMode('checklist',true);
 }
@@ -10329,17 +10358,20 @@ async function flowChecklistLoad(silent=false){
  if(!flowRoomCurrent||!cloudClient||!cloudUser?.id)return false;
  const roomId=flowRoomCurrent.id,date=flowChecklistDate;
  const [itemsResult,progressResult,pyqResult]=await Promise.all([
-  cloudClient.from('flow_room_schedule_items').select('id,room_id,created_by,title,scheduled_date,subject,kind,priority,minutes,source_task_id,created_at').eq('room_id',roomId).order('scheduled_date',{ascending:true}).order('created_at',{ascending:true}),
+  cloudClient.from('flow_room_schedule_items').select('id,room_id,created_by,title,scheduled_date,subject,kind,priority,minutes,source_task_id,challenge_key,challenge_day,challenge_order,challenge_day_type,question_target,mock_number,created_at').eq('room_id',roomId).order('scheduled_date',{ascending:true}).order('created_at',{ascending:true}),
   cloudClient.from('flow_room_schedule_progress').select('room_id,item_id,user_id,done,completed_at,updated_at').eq('room_id',roomId),
-  cloudClient.from('flow_room_daily_pyqs').select('room_id,user_id,study_date,subject,target,solved,updated_at').eq('room_id',roomId).eq('study_date',date)
+  cloudClient.from('flow_room_daily_pyqs').select('room_id,user_id,study_date,subject,target,solved,updated_at').eq('room_id',roomId).eq('study_date',date),
+  cloudClient.from('flow_room_daily_question_progress').select('room_id,user_id,study_date,solved,updated_at').eq('room_id',roomId).eq('study_date',date)
  ]);
  if(itemsResult.error)throw itemsResult.error;
  if(progressResult.error)throw progressResult.error;
  if(pyqResult.error)throw pyqResult.error;
+ if(questionResult.error)throw questionResult.error;
  if(flowRoomCurrent?.id!==roomId)return false;
  flowChecklistItems=itemsResult.data||[];
  flowChecklistProgress=progressResult.data||[];
  flowChecklistPyqs=pyqResult.data||[];
+ flowChecklistQuestionProgress=questionResult.data||[];
  flowChecklistLastRoomId=roomId;
  flowChecklistError='';
  if(!silent&&proView==='checklist')renderProMode('checklist',true);
@@ -10398,47 +10430,81 @@ async function flowChecklistSavePyq(subject,target,solved){
  if(error)throw error;
  await flowChecklistLoad(true);await flowRoomSignal('checklist');renderProMode('checklist',true);
 }
+async function flowChecklistSaveQuestionProgress(solved){
+ if(!flowRoomCurrent||!cloudUser?.id)throw new Error('Sign in to update your daily question total.');
+ const row={room_id:flowRoomCurrent.id,user_id:cloudUser.id,study_date:flowChecklistDate,solved:Math.max(0,Math.min(100000,Math.floor(Number(solved)||0))),updated_at:new Date().toISOString()};
+ const {error}=await cloudClient.from('flow_room_daily_question_progress').upsert(row,{onConflict:'room_id,user_id,study_date'});
+ if(error)throw error;
+ await flowChecklistLoad(true);await flowRoomSignal('checklist');renderProMode('checklist',true);
+}
 function flowChecklistPyqRow(subject,member){
  const row=flowChecklistPyqs.find(x=>x.subject===subject&&String(x.user_id)===String(member.user_id));
  const own=member.user_id===cloudUser?.id,target=Number(row?.target)||0,solved=Number(row?.solved)||0;
  return '<div class="flow-checklist-pyq-member '+(own?'is-own':'')+'"><span class="flow-checklist-pyq-name">'+escapeHtml(member.display_name||'Student')+(own?' · YOU':'')+'</span><strong>'+solved.toLocaleString()+' <small>/ '+target.toLocaleString()+'</small></strong>'+(own?'<div class="flow-checklist-pyq-controls"><input type="number" min="0" max="20000" value="'+target+'" aria-label="'+subject+' target" data-checklist-target="'+subject+'"><button type="button" data-checklist-action="pyq-add" data-subject="'+subject+'" data-add="1">+1</button><button type="button" data-checklist-action="pyq-add" data-subject="'+subject+'" data-add="5">+5</button><button type="button" data-checklist-action="pyq-add" data-subject="'+subject+'" data-add="10">+10</button></div>':'')+'</div>';
 }
 function proRenderChecklist(){
- const date=flowChecklistDate,dayItems=flowChecklistItems.filter(x=>String(x.scheduled_date)===date),members=flowRoomMembers.length?flowRoomMembers:(cloudUser?[{user_id:cloudUser.id,display_name:flowRoomDefaultName()}]:[]);
+ const date=flowChecklistDate,challenge=flowChecklistChallengeInfo(date);
+ const challengeItems=flowChecklistItems.filter(x=>x.challenge_key===FLOW_COMEBACK_CHALLENGE_KEY);
+ const dayItems=flowChecklistItems.filter(x=>String(x.scheduled_date)===date).slice().sort((a,b)=>(Number(a.challenge_order)||99)-(Number(b.challenge_order)||99)||String(a.created_at||'').localeCompare(String(b.created_at||'')));
+ const members=flowRoomMembers.length?flowRoomMembers:(cloudUser?[{user_id:cloudUser.id,display_name:flowRoomDefaultName()}]:[]);
+ const myChallengeDone=challengeItems.filter(x=>flowChecklistIsDone(x.id,cloudUser?.id)).length;
+ const challengePercent=challengeItems.length?Math.round(myChallengeDone/challengeItems.length*100):0;
+ const dayChallengeItems=dayItems.filter(x=>x.challenge_key===FLOW_COMEBACK_CHALLENGE_KEY);
  const mine=dayItems.filter(x=>flowChecklistIsDone(x.id,cloudUser?.id)).length,total=dayItems.length,pct=total?Math.round(mine/total*100):0;
- let out=proRenderHead('JEE 2027 · SHARED EXECUTION','Study checklist','A dated plan for the room. Everyone works from the same tasks, while completion and PYQ progress stay individual.','<div class="pro-date-chip">'+escapeHtml(fmtDate(date,{weekday:'short',month:'short',day:'numeric'}).toUpperCase())+'</div>');
- out+='<section class="flow-checklist-shell">';
+ const questionTarget=challenge?.questionTarget||0;
+ const questionRows=flowChecklistQuestionProgress||[];
+ const myQuestionRow=questionRows.find(x=>String(x.user_id)===String(cloudUser?.id));
+ const myQuestionCount=Number(myQuestionRow?.solved)||0;
+ const dayRail=Array.from({length:20},(_,index)=>{
+  const day=index+1,dayDate=flowChecklistChallengeDate(index),type=FLOW_COMEBACK_DAY_TYPES[index];
+  const items=challengeItems.filter(x=>Number(x.challenge_day)===day),done=items.filter(x=>flowChecklistIsDone(x.id,cloudUser?.id)).length;
+  const isCurrent=dayDate===date,complete=items.length>0&&done===items.length;
+  return '<button type="button" class="flow-comeback-day '+(isCurrent?'is-current':'')+' '+(complete?'is-complete':'')+'" data-checklist-pick-day="'+dayDate+'" aria-current="'+(isCurrent?'date':'false')+'"><span>DAY '+String(day).padStart(2,'0')+'</span><strong>'+String(new Date(dayDate+'T12:00:00').getDate()).padStart(2,'0')+'</strong><small>'+(type==='practice'?'PRACTICE':type==='main_mock'?'MAIN MOCK':'EXTRA MOCK')+'</small><i><b style="width:'+(items.length?Math.round(done/items.length*100):0)+'%"></b></i></button>';
+ }).join('');
+ let out='<section class="flow-comeback-hero"><div class="flow-comeback-hero-copy"><span class="flow-comeback-eyebrow"><i></i> JEE MAIN 2027 · 12—31 DECEMBER</span><h1>THE 20-DAY <em>COMEBACK CHALLENGE</em></h1><p>Twenty days. Ten full-syllabus mocks. Two thousand separate practice questions. One shared standard of execution.</p><div class="flow-comeback-rules"><strong>THE RULES</strong><span>Analyse every mock.</span><span>Revise formulas and previous mistakes daily.</span><span>No unnecessary social media or resource hopping.</span><span>No zero-study days. No carry-forward.</span></div></div><div class="flow-comeback-hero-side"><div class="flow-comeback-overall"><div><span>YOUR CHALLENGE COMPLETION</span><strong>'+myChallengeDone+' <small>/ '+challengeItems.length+'</small></strong></div><div class="flow-comeback-overall-track"><i style="width:'+challengePercent+'%"></i></div><small>'+challengePercent+'% of assigned challenge tasks complete</small></div><div class="flow-comeback-kpis"><article><strong>10</strong><span>FULL MOCKS</span></article><article><strong>2,000</strong><span>PRACTICE QUESTIONS</span></article><article><strong>20</strong><span>REVISION DAYS</span></article><article><strong>0</strong><span>ZERO-STUDY DAYS</span></article></div></div></section>';
  if(!cloudUser){
-  out+='<div class="flow-checklist-empty"><span class="pro-eyebrow">PERSONAL ACCOUNT · SHARED SPACE</span><h2>Sign in to sync your study plan.</h2><p>The checklist is shared with your study-room members. Your personal task history remains private.</p><button type="button" class="flow-room-action primary" data-flow-room-action="connect-google">CONTINUE WITH GOOGLE ↗</button></div></section>';
+  out+='<section class="flow-checklist-shell"><div class="flow-checklist-empty"><span class="pro-eyebrow">SHARED CHALLENGE · PERSONAL ACCOUNT</span><h2>Sign in to join the shared challenge.</h2><p>Each student has an independent checklist. Both students can see the other person’s completion and daily question totals.</p><button type="button" class="flow-room-action primary" data-flow-room-action="connect-google">CONTINUE WITH GOOGLE ↗</button></div></section>';
   return out;
  }
  if(!flowRoomCurrent){
-  out+='<div class="flow-checklist-empty"><span class="pro-eyebrow">NO ACTIVE STUDY ROOM</span><h2>Choose your study room.</h2><p>Open a room to share a dated checklist, see each member’s completion, and track daily PYQs together. Your personal tracker data is not exposed to other members.</p>';
-  out+='<div class="flow-checklist-empty-actions"><button type="button" class="pro-button" data-nav="flow">OPEN FLOW ROOMS ↗</button><button type="button" class="pro-button secondary" data-checklist-action="refresh">REFRESH ROOM LIST</button></div>';
-  out+='<div class="flow-checklist-room-directory">'+flowRoomRenderLobbyRooms()+'</div><p class="flow-checklist-note">'+escapeHtml(flowRoomStatus||'Create a room or join one from Flow → Study Together.')+'</p></div></section>';
+  out+='<section class="flow-checklist-shell"><div class="flow-checklist-empty"><span class="pro-eyebrow">NO ACTIVE STUDY ROOM</span><h2>Open your shared study room.</h2><p>The 20-day plan is seeded into your existing two-person room. Join that room to see both students’ ticks and daily PYQ totals.</p><div class="flow-checklist-empty-actions"><button type="button" class="pro-button" data-nav="flow">OPEN FLOW ROOMS ↗</button><button type="button" class="pro-button secondary" data-checklist-action="refresh">REFRESH ROOM LIST</button></div><div class="flow-checklist-room-directory">'+flowRoomRenderLobbyRooms()+'</div><p class="flow-checklist-note">'+escapeHtml(flowRoomStatus||'Create or join a shared room from Flow → Study Together.')+'</p></div></section>';
   return out;
  }
- if(flowChecklistLastRoomId!==flowRoomCurrent.id&&flowChecklistItems.length===0&&!flowChecklistBusy){flowChecklistBusy=true;flowChecklistLoad(true).then(()=>{flowChecklistBusy=false;if(proView==='checklist')renderProMode('checklist',true)}).catch(e=>{flowChecklistBusy=false;flowChecklistError=e.message||'Could not load checklist.';if(proView==='checklist')renderProMode('checklist',true)})}
- out+='<div class="flow-checklist-toolbar"><div><span class="pro-eyebrow">SHARED STUDY ROOM</span><h2>'+escapeHtml(flowRoomCurrent.name)+'</h2><p>'+members.length+' member(s) · your completion is private to your account and visible to room members.</p></div><div class="flow-checklist-toolbar-actions"><button type="button" class="flow-room-action" data-nav="flow">OPEN FLOW ↗</button><button type="button" class="flow-room-action" data-checklist-action="refresh">SYNC NOW ↻</button></div></div>';
- out+='<div class="flow-checklist-datebar"><button type="button" data-checklist-date-shift="-1" aria-label="Previous day">←</button><input type="date" value="'+escapeHtml(date)+'" data-checklist-date-input><button type="button" data-checklist-date-shift="1" aria-label="Next day">→</button><button type="button" data-checklist-action="today">TODAY</button><span>'+escapeHtml(fmtDate(date,{weekday:'long',month:'long',day:'numeric'}))+'</span></div>';
- out+='<div class="flow-checklist-stats"><article><span>YOUR COMPLETION</span><strong>'+mine+'<small> / '+total+'</small></strong><i><b style="width:'+pct+'%"></b></i></article><article><span>ROOM MEMBERS</span><strong>'+members.length+'</strong><small>LIVE STUDY GROUP</small></article><article><span>ROOM CHECKLIST</span><strong>'+total+'</strong><small>TASKS PLANNED FOR THIS DAY</small></article><article><span>ROOM PROGRESS</span><strong>'+flowChecklistProgress.filter(x=>x.done&&dayItems.some(t=>t.id===x.item_id)).length+'</strong><small>MEMBER COMPLETIONS</small></article></div>';
- out+='<div class="flow-checklist-main-grid"><section class="flow-checklist-card"><div class="flow-checklist-card-head"><div><span class="pro-eyebrow">THE PLAN</span><h3>Shared tasks</h3></div><span class="flow-checklist-count">'+mine+'/'+total+' DONE BY YOU</span></div>';
- if(!dayItems.length)out+='<div class="flow-checklist-no-items">Nothing scheduled for this date yet. Add the first task below or import one of your personal tasks.</div>';
+ if(flowChecklistLastRoomId!==flowRoomCurrent.id&&flowChecklistItems.length===0&&!flowChecklistBusy){
+  flowChecklistBusy=true;flowChecklistLoad(true).then(()=>{flowChecklistBusy=false;if(proView==='checklist')renderProMode('checklist',true)}).catch(e=>{flowChecklistBusy=false;flowChecklistError=e.message||'Could not load checklist.';if(proView==='checklist')renderProMode('checklist',true)});
+ }
+ const challengeMemberCards=members.map(member=>{
+  const done=challengeItems.filter(item=>flowChecklistIsDone(item.id,member.user_id)).length;
+  const percent=challengeItems.length?Math.round(done/challengeItems.length*100):0;
+  const own=String(member.user_id)===String(cloudUser.id);
+  return '<article class="flow-comeback-member '+(own?'is-own':'')+'"><div class="flow-comeback-member-top"><span class="flow-comeback-avatar">'+escapeHtml(flowRoomInitials(member.display_name||'Student'))+'</span><div><strong>'+escapeHtml(member.display_name||'Student')+(own?' · YOU':'')+'</strong><small>'+done+' / '+challengeItems.length+' TASKS COMPLETE</small></div><b>'+percent+'%</b></div><div class="flow-comeback-member-track"><i style="width:'+percent+'%"></i></div></article>';
+ }).join('');
+ const title=challenge?(challenge.type==='practice'?'PRACTICE DAY':challenge.type==='main_mock'?'MAIN MOCK':'EXTRA MOCK'):'CHALLENGE SCHEDULE';
+ const detail=challenge?(challenge.type==='practice'?'150 practice questions + formulas and previous mistakes':(challenge.type==='main_mock'?'Full-syllabus mock #'+challenge.mockNumber:'Extra full-syllabus mock #'+challenge.mockNumber)+' + analysis + 50 separate practice questions + revision'):'Choose a date from the 20-day schedule.';
+ out+='<section class="flow-comeback-room-strip"><div><span class="pro-eyebrow">YOUR SHARED ROOM</span><strong>'+escapeHtml(flowRoomCurrent.name)+'</strong><small>'+members.length+' authenticated students · separate checklists · live shared visibility</small></div><div class="flow-comeback-room-actions"><button type="button" class="flow-room-action" data-nav="flow">OPEN FLOW ↗</button><button type="button" class="flow-room-action" data-checklist-action="refresh">SYNC NOW ↻</button></div></section>';
+ out+='<section class="flow-comeback-dayrail-wrap"><div class="flow-comeback-section-head"><div><span class="pro-eyebrow">THE 20-DAY RUN</span><h2>Every date. One plan.</h2></div><span class="flow-comeback-legend">✓ COMPLETED · AMBER = SELECTED</span></div><div class="flow-comeback-dayrail">'+dayRail+'</div></section>';
+ out+='<section class="flow-comeback-student-grid">'+challengeMemberCards+'</section>';
+ out+='<div class="flow-checklist-datebar flow-comeback-datebar"><button type="button" data-checklist-date-shift="-1" aria-label="Previous day" '+(date===FLOW_COMEBACK_START?'disabled':'')+'>←</button><input type="date" value="'+escapeHtml(date)+'" min="'+FLOW_COMEBACK_START+'" max="'+FLOW_COMEBACK_END+'" data-checklist-date-input><button type="button" data-checklist-date-shift="1" aria-label="Next day" '+(date===FLOW_COMEBACK_END?'disabled':'')+'>→</button><button type="button" data-checklist-action="today">TODAY</button><span>'+escapeHtml(fmtDate(date,{weekday:'long',month:'long',day:'numeric'}))+'</span></div>';
+ out+='<section class="flow-comeback-day-focus"><div class="flow-comeback-day-focus-top"><div><span class="pro-eyebrow">DAY '+String(challenge?.day||'—').padStart(2,'0')+' / 20 · '+title+'</span><h2>'+escapeHtml(challenge?.type==='practice'?'Build the question count.':challenge?.type==='main_mock'?'Take the full paper.':'Test under pressure.')+'</h2><p>'+escapeHtml(detail)+'</p></div><span class="flow-comeback-day-badge">'+escapeHtml(challenge?.type==='practice'?'150 QUESTIONS':challenge?.type==='main_mock'?'MAIN MOCK #'+challenge.mockNumber:'EXTRA MOCK #'+(challenge?.mockNumber||''))+'</span></div><div class="flow-comeback-day-stats"><article><span>YOUR DAILY TASKS</span><strong>'+mine+' <small>/ '+total+'</small></strong><i><b style="width:'+pct+'%"></b></i></article><article><span>ROOM COMPLETIONS</span><strong>'+flowChecklistProgress.filter(x=>x.done&&dayItems.some(t=>t.id===x.item_id)).length+'</strong><small>Member task ticks</small></article><article><span>DAILY QUESTION TARGET</span><strong>'+questionTarget.toLocaleString('en-IN')+'</strong><small>'+escapeHtml(challenge?.type==='practice'?'Practice questions':'Practice questions, separate from the mock')+'</small></article><article><span>ROOM MEMBERS</span><strong>'+members.length+'</strong><small>Each student owns their ticks</small></article></div></section>';
+ out+='<section class="flow-comeback-question-card"><div class="flow-comeback-question-head"><div><span class="pro-eyebrow">DAILY PYQ / PRACTICE COUNTER</span><h2>Questions completed today</h2><p>'+(challenge?.type==='practice'?'Target: 150 practice questions.':'Target: 50 additional practice questions, separate from the mock.')+' Every student updates only their own total; the room can see both.</p></div><span class="flow-comeback-question-target">'+questionTarget.toLocaleString('en-IN')+' <small>TARGET</small></span></div><div class="flow-comeback-question-members">'+members.map(member=>{
+  const row=questionRows.find(x=>String(x.user_id)===String(member.user_id)),solved=Number(row?.solved)||0,percent=questionTarget?Math.min(100,Math.round(solved/questionTarget*100)):0,own=String(member.user_id)===String(cloudUser.id);
+  return '<article class="flow-comeback-question-member '+(own?'is-own':'')+'"><div class="flow-comeback-question-member-top"><div><strong>'+escapeHtml(member.display_name||'Student')+(own?' · YOU':'')+'</strong><small>'+solved.toLocaleString('en-IN')+' / '+questionTarget.toLocaleString('en-IN')+' QUESTIONS</small></div><b>'+percent+'%</b></div><div class="flow-comeback-member-track"><i style="width:'+percent+'%"></i></div>'+(own?'<div class="flow-comeback-question-controls"><button type="button" data-checklist-action="question-add" data-add="1">+1</button><button type="button" data-checklist-action="question-add" data-add="5">+5</button><button type="button" data-checklist-action="question-add" data-add="10">+10 QUESTIONS</button><label><span>SET TOTAL</span><input type="number" min="0" max="100000" value="'+solved+'" data-checklist-question-count aria-label="Set your total practice questions for today"></label></div>':'')+'</article>';
+ }).join('')+'</div></section>';
+ out+='<div class="flow-comeback-main-grid"><section class="flow-checklist-card flow-comeback-task-card"><div class="flow-checklist-card-head"><div><span class="pro-eyebrow">THE ASSIGNED WORK</span><h3>Today’s checklist</h3><p>Tick a task only after completing it. Your friend sees the update, but cannot change your box.</p></div><span class="flow-checklist-count">'+mine+'/'+total+' DONE BY YOU</span></div>';
+ if(!dayItems.length)out+='<div class="flow-checklist-no-items">No tasks have loaded for this date. Use SYNC NOW to refresh the shared plan.</div>';
  out+='<div class="flow-checklist-items">'+dayItems.map(item=>{
   const done=flowChecklistIsDone(item.id,cloudUser.id),completed=members.filter(m=>flowChecklistIsDone(item.id,m.user_id));
   const chips=members.map(m=>'<span class="flow-checklist-person '+(flowChecklistIsDone(item.id,m.user_id)?'done':'')+'" title="'+escapeHtml(m.display_name||'Student')+'">'+escapeHtml(flowRoomInitials(m.display_name))+'</span>').join('');
-  return '<article class="flow-checklist-item '+(done?'is-done':'')+'"><button type="button" class="flow-checklist-check '+(done?'done':'')+'" data-checklist-action="toggle" data-item-id="'+escapeHtml(item.id)+'" data-done="'+(done?'false':'true')+'" aria-label="'+(done?'Mark incomplete':'Mark complete')+'">'+(done?'✓':'')+'</button><div class="flow-checklist-item-copy"><strong>'+escapeHtml(item.title)+'</strong><div><span>'+escapeHtml(item.subject)+'</span><span>'+escapeHtml(item.kind)+'</span><span>'+Math.max(0,Number(item.minutes)||0)+' MIN</span><span class="priority-'+escapeHtml(item.priority)+'">'+escapeHtml(String(item.priority||'normal').toUpperCase())+'</span></div><small>'+completed.length+' / '+members.length+' completed · '+(item.created_by===cloudUser.id?'Added by you':'Added by '+escapeHtml(flowChecklistMemberName(item.created_by)))+'</small></div><div class="flow-checklist-people">'+chips+'</div>'+(item.created_by===cloudUser.id?'<button type="button" class="flow-checklist-remove" data-checklist-action="delete" data-item-id="'+escapeHtml(item.id)+'" aria-label="Remove task">×</button>':'')+'</article>';
+  const challengeTask=item.challenge_key===FLOW_COMEBACK_CHALLENGE_KEY;
+  return '<article class="flow-checklist-item '+(done?'is-done':'')+'"><button type="button" class="flow-checklist-check '+(done?'done':'')+'" data-checklist-action="toggle" data-item-id="'+escapeHtml(item.id)+'" data-done="'+(done?'false':'true')+'" aria-label="'+(done?'Mark incomplete':'Mark complete')+'">'+(done?'✓':'')+'</button><div class="flow-checklist-item-copy"><strong>'+escapeHtml(item.title)+'</strong><div><span>'+(challengeTask?'DAY '+String(item.challenge_day).padStart(2,'0')+' · TASK '+item.challenge_order:escapeHtml(item.subject))+'</span><span>'+escapeHtml(item.kind)+'</span>'+(Number(item.question_target)>0?'<span>'+Number(item.question_target)+' QUESTIONS</span>':'')+'</div><small>'+completed.length+' / '+members.length+' completed · '+(item.created_by===cloudUser.id?'Added by you':'Added by '+escapeHtml(flowChecklistMemberName(item.created_by)))+'</small></div><div class="flow-checklist-people">'+chips+'</div>'+(item.created_by===cloudUser.id&&!challengeTask?'<button type="button" class="flow-checklist-remove" data-checklist-action="delete" data-item-id="'+escapeHtml(item.id)+'" aria-label="Remove extra shared task">×</button>':'')+'</article>';
  }).join('')+'</div>';
- out+='<form class="flow-checklist-add" data-checklist-form="item"><div class="flow-checklist-add-head"><span class="pro-eyebrow">ADD TO EVERYONE’S PLAN</span><span>Only room members can see this schedule.</span></div><div class="flow-checklist-add-row"><input name="title" maxlength="180" placeholder="Task · e.g. Complete 35 Electrostatics PYQs" required><input name="scheduled_date" type="date" value="'+escapeHtml(date)+'" required><select name="subject"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>Exam</option></select><select name="kind"><option>Study</option><option>Lecture</option><option>PYQs</option><option>Revision</option><option>Mock test</option><option>NCERT</option></select><select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select><input name="minutes" type="number" min="0" max="1440" value="60" aria-label="Estimated minutes"><button type="submit" class="pro-button">ADD TASK ↗</button></div></form>';
- const personal=(state.tasks||[]).filter(t=>String(t.date||'')===date&&!t.done&&!flowChecklistItems.some(x=>x.source_task_id&&String(x.source_task_id)===String(t.id)));
- if(personal.length)out+='<div class="flow-checklist-import"><span>YOUR PERSONAL TASKS</span>'+personal.slice(0,5).map(t=>'<button type="button" data-checklist-action="import" data-task-id="'+escapeHtml(t.id)+'">＋ '+escapeHtml(t.title)+'</button>').join('')+'</div>';
- out+='</section><section class="flow-checklist-card flow-checklist-pyq-card"><div class="flow-checklist-card-head"><div><span class="pro-eyebrow">DAILY QUESTION VOLUME</span><h3>PYQ scoreboard</h3></div><span class="flow-checklist-count">'+escapeHtml(fmtDate(date,{month:'short',day:'numeric'}).toUpperCase())+'</span></div>';
- out+='<p class="flow-checklist-muted">Targets and solved counts are individual. The room sees everyone’s daily totals; one student cannot edit another student’s numbers.</p>';
- out+='<div class="flow-checklist-pyq-subjects">'+['Physics','Chemistry','Maths'].map(subject=>{
+ out+='<details class="flow-comeback-extra"><summary>ADD AN EXTRA SHARED TASK <span>Optional · not part of the fixed challenge</span></summary><form class="flow-checklist-add" data-checklist-form="item"><div class="flow-checklist-add-row"><input name="title" maxlength="180" placeholder="Optional extra task for both students" required><input name="scheduled_date" type="date" value="'+escapeHtml(date)+'" min="'+FLOW_COMEBACK_START+'" max="'+FLOW_COMEBACK_END+'" required><select name="subject"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>Exam</option></select><select name="kind"><option>Study</option><option>Lecture</option><option>PYQs</option><option>Revision</option><option>Mock test</option><option>NCERT</option></select><select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select><input name="minutes" type="number" min="0" max="1440" value="60" aria-label="Estimated minutes"><button type="submit" class="pro-button">ADD EXTRA ↗</button></div></form></details>';
+ out+='</section><section class="flow-checklist-card flow-comeback-subject-card"><details><summary><span><span class="pro-eyebrow">OPTIONAL DETAIL</span><h3>Subject-wise PYQ breakdown</h3></span><span class="flow-checklist-count">PHYSICS · CHEMISTRY · MATHS</span></summary><p class="flow-checklist-muted">The daily total above is the official 150 / 50 challenge counter. Use this section when you also want to split your work by subject.</p><div class="flow-checklist-pyq-subjects">'+['Physics','Chemistry','Maths'].map(subject=>{
   const rows=members.map(m=>flowChecklistPyqRow(subject,m)).join('');
   const totalSolved=flowChecklistPyqs.filter(x=>x.subject===subject).reduce((n,x)=>n+(Number(x.solved)||0),0);
   return '<section class="flow-checklist-pyq-subject"><header><strong>'+subject+'</strong><span>'+totalSolved.toLocaleString()+' ROOM SOLVED</span></header>'+rows+'</section>';
- }).join('')+'</div></section></div>';
+ }).join('')+'</div></details></section></div>';
+ out+='<p class="flow-comeback-closing">NO BACKLOG. NO EXCUSES. JUST EXECUTION.</p>';
  if(flowChecklistError)out+='<p class="flow-checklist-error" role="status">'+escapeHtml(flowChecklistError)+'</p>';
  out+='</section>';
  return out;
@@ -10455,7 +10521,7 @@ function renderProMode(view,keepScroll=false){
   const renderers={checklist:proRenderChecklist,today:proRenderToday,roadmap:proRenderRoadmap,planner:proRenderPlanner,focus:proRenderFocus,library:proRenderLibrary,calendar:proRenderCalendar,syllabus:proRenderSyllabus,challenge:proRenderChallenge,customize:proRenderCustomize};
   if(!renderers[proView])proView='checklist';
   pageLabel=String(proView);
-  const titles={checklist:'Shared study checklist',today:'Today command centre',roadmap:'Roadmap',planner:'Adaptive planner',focus:'Flow',library:'Study library',calendar:'Calendar',syllabus:'Syllabus',challenge:'Challenge',customize:'Workspace settings'};
+  const titles={checklist:'20-Day Comeback Challenge',today:'20-Day Comeback Challenge',roadmap:'20-Day Comeback Challenge',planner:'Adaptive planner',focus:'Flow',library:'Study library',calendar:'20-Day Comeback Challenge',syllabus:'Syllabus',challenge:'Question bank',customize:'Workspace settings'};
   const active=proView==='planner'?'roadmap':proView;
   document.querySelectorAll('#mergedClassicPages .pro-nav [data-pro-view]').forEach(b=>{const on=b.dataset.proView===active;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const title=document.getElementById('proTopTitle');if(title)title.textContent=titles[proView]||'Pro workspace';
@@ -12227,6 +12293,139 @@ body{
 .pro-focus-session-readout{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px auto 7px;padding:8px 14px;border:1px solid color-mix(in srgb,var(--pro-accent) 22%,var(--pro-border));border-radius:10px;background:color-mix(in srgb,var(--pro-accent) 5%,transparent)}
 .pro-focus-session-readout span{color:var(--pro-muted);font:9px ui-monospace,monospace;letter-spacing:1.2px}
 .pro-focus-session-readout strong{color:var(--pro-accent);font:600 16px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+/* 20-Day Comeback Challenge — the checklist is the primary workspace. */
+#mergedClassicPages .flow-comeback-hero{
+ display:grid;grid-template-columns:minmax(0,1.12fr) minmax(280px,.88fr);gap:24px;
+ margin:0 0 18px;padding:clamp(22px,3vw,34px);border:1px solid rgba(221,181,120,.2);
+ border-radius:22px;background:radial-gradient(520px 260px at 6% 0%,rgba(207,158,91,.13),transparent 72%),
+ linear-gradient(145deg,rgba(29,27,24,.98),rgba(13,17,20,.98) 66%,rgba(13,18,22,.98));
+ box-shadow:0 22px 58px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035);
+}
+#mergedClassicPages .flow-comeback-hero-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+#mergedClassicPages .flow-comeback-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#e5c18c;font:850 9px ui-monospace,monospace;letter-spacing:1.25px}
+#mergedClassicPages .flow-comeback-eyebrow i{width:7px;height:7px;border-radius:50%;background:#d8ac6e;box-shadow:0 0 12px rgba(216,172,110,.7)}
+#mergedClassicPages .flow-comeback-hero h1{margin:0;color:#f1eee8;font:750 clamp(28px,4vw,46px)/.98 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-2px}
+#mergedClassicPages .flow-comeback-hero h1 em{color:#dfb678;font-style:normal}
+#mergedClassicPages .flow-comeback-hero-copy>p{max-width:620px;margin:0;color:#a9a59d;font-size:12px;line-height:1.7}
+#mergedClassicPages .flow-comeback-rules{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+#mergedClassicPages .flow-comeback-rules strong{width:100%;color:#d6b17d;font:850 8px ui-monospace,monospace;letter-spacing:1.1px}
+#mergedClassicPages .flow-comeback-rules span{padding:6px 8px;border:1px solid rgba(228,207,173,.12);border-radius:7px;background:rgba(255,255,255,.025);color:#c2c0b9;font-size:9px;line-height:1.35}
+#mergedClassicPages .flow-comeback-hero-side{display:flex;flex-direction:column;justify-content:center;gap:16px;min-width:0}
+#mergedClassicPages .flow-comeback-overall{padding:15px 16px;border:1px solid rgba(228,194,145,.14);border-radius:14px;background:rgba(5,9,12,.33)}
+#mergedClassicPages .flow-comeback-overall>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#mergedClassicPages .flow-comeback-overall span{color:#a8a59e;font:850 8px ui-monospace,monospace;letter-spacing:.75px}
+#mergedClassicPages .flow-comeback-overall strong{color:#f2e8d7;font:800 24px ui-monospace,monospace}
+#mergedClassicPages .flow-comeback-overall strong small{color:#858b8b;font-size:12px}
+#mergedClassicPages .flow-comeback-overall-track{height:7px;margin:10px 0 7px;border-radius:20px;background:rgba(255,255,255,.08);overflow:hidden}
+#mergedClassicPages .flow-comeback-overall-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#b7884d,#e7c58b);box-shadow:0 0 14px rgba(218,174,111,.27)}
+#mergedClassicPages .flow-comeback-overall>small{color:#89918e;font-size:9px}
+#mergedClassicPages .flow-comeback-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#mergedClassicPages .flow-comeback-kpis article{min-width:0;padding:10px 8px;border:1px solid rgba(225,204,172,.1);border-radius:10px;background:rgba(255,255,255,.025)}
+#mergedClassicPages .flow-comeback-kpis strong{display:block;color:#eee4d3;font:800 21px ui-monospace,monospace;letter-spacing:-1px}
+#mergedClassicPages .flow-comeback-kpis span{display:block;margin-top:3px;color:#8f9692;font:800 7px/1.3 ui-monospace,monospace;letter-spacing:.45px}
+#mergedClassicPages .flow-comeback-room-strip{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 0 15px;padding:13px 16px;border:1px solid var(--pro-border);border-radius:13px;background:linear-gradient(110deg,rgba(255,255,255,.035),rgba(255,255,255,.012))}
+#mergedClassicPages .flow-comeback-room-strip>div:first-child{display:grid;gap:4px;min-width:0}
+#mergedClassicPages .flow-comeback-room-strip strong{color:var(--pro-text);font-size:13px}
+#mergedClassicPages .flow-comeback-room-strip small{color:var(--pro-muted);font-size:10px;line-height:1.5}
+#mergedClassicPages .flow-comeback-room-actions{display:flex;gap:7px;flex-wrap:wrap}
+#mergedClassicPages .flow-comeback-dayrail-wrap{margin:0 0 14px;padding:15px;border:1px solid var(--pro-border);border-radius:15px;background:rgba(255,255,255,.018)}
+#mergedClassicPages .flow-comeback-section-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-bottom:11px}
+#mergedClassicPages .flow-comeback-section-head h2{margin:3px 0 0;color:var(--pro-text);font-size:18px;letter-spacing:-.5px}
+#mergedClassicPages .flow-comeback-legend{color:var(--pro-muted);font:750 8px ui-monospace,monospace;letter-spacing:.4px}
+#mergedClassicPages .flow-comeback-dayrail{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+#mergedClassicPages .flow-comeback-day{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:9px 8px 8px;border:1px solid rgba(255,255,255,.07);border-radius:9px;background:rgba(255,255,255,.018);color:var(--pro-muted);text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+#mergedClassicPages .flow-comeback-day:hover{border-color:rgba(220,181,123,.35);background:rgba(220,181,123,.05);transform:translateY(-1px)}
+#mergedClassicPages .flow-comeback-day.is-current{border-color:rgba(222,181,119,.65);background:linear-gradient(145deg,rgba(207,158,91,.15),rgba(255,255,255,.025));box-shadow:inset 0 0 0 1px rgba(222,181,119,.11)}
+#mergedClassicPages .flow-comeback-day.is-complete{border-color:rgba(116,175,139,.28)}
+#mergedClassicPages .flow-comeback-day>span{color:#7f8a86;font:800 7px ui-monospace,monospace;letter-spacing:.4px}
+#mergedClassicPages .flow-comeback-day strong{color:#e9e6df;font:800 18px ui-monospace,monospace}
+#mergedClassicPages .flow-comeback-day small{overflow:hidden;max-width:100%;color:#929a95;font:750 7px ui-monospace,monospace;letter-spacing:.1px;text-overflow:ellipsis;white-space:nowrap}
+#mergedClassicPages .flow-comeback-day>i{display:block;width:100%;height:3px;margin-top:2px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+#mergedClassicPages .flow-comeback-day>i b{display:block;height:100%;border-radius:10px;background:#c49a64}
+#mergedClassicPages .flow-comeback-day.is-complete>i b{background:#77b58e}
+#mergedClassicPages .flow-comeback-student-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 14px}
+#mergedClassicPages .flow-comeback-member{min-width:0;padding:12px 14px;border:1px solid var(--pro-border);border-radius:12px;background:linear-gradient(125deg,rgba(255,255,255,.035),rgba(255,255,255,.012))}
+#mergedClassicPages .flow-comeback-member.is-own{border-color:rgba(218,176,116,.25)}
+#mergedClassicPages .flow-comeback-member-top{display:flex;align-items:center;gap:9px}
+#mergedClassicPages .flow-comeback-avatar{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid rgba(222,181,119,.22);border-radius:9px;background:rgba(210,165,99,.1);color:#e5c48e;font:850 9px ui-monospace,monospace}
+#mergedClassicPages .flow-comeback-member-top>div{flex:1;min-width:0}
+#mergedClassicPages .flow-comeback-member-top strong{display:block;overflow:hidden;color:var(--pro-text);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+#mergedClassicPages .flow-comeback-member-top small{display:block;margin-top:2px;color:var(--pro-muted);font:750 7px ui-monospace,monospace;letter-spacing:.5px}
+#mergedClassicPages .flow-comeback-member-top>b{color:#dfbd87;font:850 12px ui-monospace,monospace}
+#mergedClassicPages .flow-comeback-member-track{height:5px;margin-top:10px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+#mergedClassicPages .flow-comeback-member-track i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#9e774b,#dfbd87)}
+#mergedClassicPages .flow-comeback-datebar{margin:0 0 12px}
+#mergedClassicPages .flow-comeback-datebar input{min-width:145px}
+#mergedClassicPages .flow-comeback-datebar button:disabled{opacity:.28;cursor:not-allowed}
+#mergedClassicPages .flow-comeback-day-focus{margin:0 0 13px;padding:18px 19px;border:1px solid rgba(219,178,117,.2);border-radius:15px;background:linear-gradient(115deg,rgba(204,154,89,.085),rgba(255,255,255,.015) 50%),rgba(13,17,20,.72)}
+#mergedClassicPages .flow-comeback-day-focus-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#mergedClassicPages .flow-comeback-day-focus h2{margin:4px 0 5px;color:var(--pro-text);font-size:21px;letter-spacing:-.7px}
+#mergedClassicPages .flow-comeback-day-focus p{margin:0;color:var(--pro-muted);font-size:10px;line-height:1.55}
+#mergedClassicPages .flow-comeback-day-badge{flex:none;padding:8px 10px;border:1px solid rgba(222,181,119,.3);border-radius:8px;background:rgba(217,177,117,.08);color:#e6c38e;font:850 8px ui-monospace,monospace;letter-spacing:.65px}
+#mergedClassicPages .flow-comeback-day-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:15px}
+#mergedClassicPages .flow-comeback-day-stats article{min-width:0;padding:10px 11px;border:1px solid rgba(255,255,255,.07);border-radius:9px;background:rgba(6,10,13,.3)}
+#mergedClassicPages .flow-comeback-day-stats article>span{display:block;color:#929b96;font:800 7px ui-monospace,monospace;letter-spacing:.55px}
+#mergedClassicPages .flow-comeback-day-stats article>strong{display:block;margin-top:5px;color:#eee8dd;font:850 19px ui-monospace,monospace}
+#mergedClassicPages .flow-comeback-day-stats article>strong small{color:#929b96;font-size:10px}
+#mergedClassicPages .flow-comeback-day-stats article>small{display:block;margin-top:3px;color:#89938f;font-size:8px;line-height:1.4}
+#mergedClassicPages .flow-comeback-day-stats article>i{display:block;height:3px;margin-top:7px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+#mergedClassicPages .flow-comeback-day-stats article>i b{display:block;height:100%;border-radius:10px;background:#c8a06a}
+#mergedClassicPages .flow-comeback-question-card{margin:0 0 14px;padding:17px 18px;border:1px solid rgba(221,181,120,.2);border-radius:15px;background:linear-gradient(145deg,rgba(202,153,90,.065),rgba(255,255,255,.018) 58%),rgba(13,17,20,.8)}
+#mergedClassicPages .flow-comeback-question-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+#mergedClassicPages .flow-comeback-question-head h2{margin:3px 0 4px;color:var(--pro-text);font-size:18px;letter-spacing:-.5px}
+#mergedClassicPages .flow-comeback-question-head p{max-width:700px;margin:0;color:var(--pro-muted);font-size:10px;line-height:1.55}
+#mergedClassicPages .flow-comeback-question-target{flex:none;display:grid;place-items:center;min-width:76px;min-height:62px;padding:8px;border:1px solid rgba(222,181,119,.28);border-radius:11px;background:rgba(217,177,117,.075);color:#e7c58f;font:850 21px ui-monospace,monospace}
+#mergedClassicPages .flow-comeback-question-target small{color:#a99a82;font:800 7px ui-monospace,monospace;letter-spacing:1px}
+#mergedClassicPages .flow-comeback-question-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#mergedClassicPages .flow-comeback-question-member{min-width:0;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(3,8,11,.27)}
+#mergedClassicPages .flow-comeback-question-member.is-own{border-color:rgba(220,178,118,.24)}
+#mergedClassicPages .flow-comeback-question-member-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#mergedClassicPages .flow-comeback-question-member-top strong{display:block;color:var(--pro-text);font-size:10px}
+#mergedClassicPages .flow-comeback-question-member-top small{display:block;margin-top:3px;color:var(--pro-muted);font:750 8px ui-monospace,monospace;letter-spacing:.3px}
+#mergedClassicPages .flow-comeback-question-member-top>b{color:#e1bd83;font:850 11px ui-monospace,monospace}
+#mergedClassicPages .flow-comeback-question-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+#mergedClassicPages .flow-comeback-question-controls button{min-height:31px;padding:6px 9px;border:1px solid rgba(221,181,120,.21);border-radius:7px;background:rgba(211,170,111,.07);color:#e3c18d;font:850 8px ui-monospace,monospace;cursor:pointer}
+#mergedClassicPages .flow-comeback-question-controls button:hover{background:rgba(211,170,111,.15);border-color:rgba(221,181,120,.4)}
+#mergedClassicPages .flow-comeback-question-controls label{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--pro-muted);font:800 7px ui-monospace,monospace}
+#mergedClassicPages .flow-comeback-question-controls input{width:72px;min-height:30px;padding:5px 7px;border:1px solid var(--pro-border);border-radius:6px;background:#0c1115;color:var(--pro-text);font:800 10px ui-monospace,monospace}
+#mergedClassicPages .flow-comeback-main-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:13px;align-items:start}
+#mergedClassicPages .flow-comeback-main-grid>*{min-width:0}
+#mergedClassicPages .flow-comeback-task-card{padding:16px}
+#mergedClassicPages .flow-comeback-task-card .flow-checklist-card-head p{margin:4px 0 0;color:var(--pro-muted);font-size:9px;line-height:1.5}
+#mergedClassicPages .flow-comeback-extra{margin-top:15px;padding-top:12px;border-top:1px solid var(--pro-border)}
+#mergedClassicPages .flow-comeback-extra>summary,#mergedClassicPages .flow-comeback-subject-card details>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;color:var(--pro-soft);font:850 8px ui-monospace,monospace;letter-spacing:.6px}
+#mergedClassicPages .flow-comeback-extra>summary::-webkit-details-marker,#mergedClassicPages .flow-comeback-subject-card details>summary::-webkit-details-marker{display:none}
+#mergedClassicPages .flow-comeback-extra>summary span{color:var(--pro-muted);font:500 9px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:0}
+#mergedClassicPages .flow-comeback-extra[open]>summary{margin-bottom:10px}
+#mergedClassicPages .flow-comeback-subject-card{padding:15px}
+#mergedClassicPages .flow-comeback-subject-card details>summary{align-items:flex-start}
+#mergedClassicPages .flow-comeback-subject-card details>summary h3{margin:3px 0 0;color:var(--pro-text);font:650 16px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.35px}
+#mergedClassicPages .flow-comeback-subject-card details>summary .flow-checklist-count{flex:none}
+#mergedClassicPages .flow-comeback-subject-card details[open]>summary{margin-bottom:10px}
+#mergedClassicPages .flow-comeback-subject-card .flow-checklist-muted{color:var(--pro-muted);font-size:9px;line-height:1.6}
+#mergedClassicPages .flow-comeback-closing{margin:15px 0 0;color:#c8aa7e;text-align:center;font:850 9px ui-monospace,monospace;letter-spacing:1.25px}
+@media(max-width:980px){
+ #mergedClassicPages .flow-comeback-hero{grid-template-columns:1fr}
+ #mergedClassicPages .flow-comeback-hero-side{gap:11px}
+ #mergedClassicPages .flow-comeback-main-grid{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+ #mergedClassicPages .flow-comeback-dayrail{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #mergedClassicPages .flow-comeback-student-grid,#mergedClassicPages .flow-comeback-question-members{grid-template-columns:1fr}
+ #mergedClassicPages .flow-comeback-day-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #mergedClassicPages .flow-comeback-room-strip{align-items:flex-start;flex-direction:column}
+ #mergedClassicPages .flow-comeback-day-focus-top{align-items:flex-start;flex-direction:column}
+ #mergedClassicPages .flow-comeback-question-head{align-items:flex-start}
+ #mergedClassicPages .flow-comeback-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:460px){
+ #mergedClassicPages .flow-comeback-hero h1{font-size:28px}
+ #mergedClassicPages .flow-comeback-hero{padding:18px}
+ #mergedClassicPages .flow-comeback-question-controls label{width:100%;margin:3px 0 0}
+ #mergedClassicPages .flow-comeback-dayrail{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #mergedClassicPages .flow-comeback-legend{display:none}
+}
 </style>
 
 </body>
