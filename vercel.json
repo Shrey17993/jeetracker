@@ -16,7 +16,7 @@
       ]
     },
     {
-      "source": "/((?!discord-activity\\.html$).*)",
+      "source": "/((?!discord-activity(?:\\.html)?$).*)",
       "headers": [
         {
           "key": "X-Frame-Options",
