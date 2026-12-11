@@ -30,26 +30,246 @@ h1{margin:7px 0 4px;font:600 clamp(27px,5vw,42px)/1.02 Georgia,serif;letter-spac
 [hidden]{display:none!important}
 @media(max-width:700px){.grid{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.shell{padding-top:12px}}
 </style>
+
+<style id="activity-full-workspace-redesign-v2">
+:root{color-scheme:dark;--act-bg:#080b10;--act-panel:#111820;--act-panel-2:#151e28;--act-line:rgba(224,233,241,.12);--act-text:#f0f3f6;--act-muted:#a1adba;--act-soft:#c9d3de;--act-amber:#e8bd7b;--act-mint:#9bd2ad}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden;background:var(--act-bg);color:var(--act-text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+[hidden]{display:none!important}
+.activity-root{display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;min-height:0;background:radial-gradient(1100px 500px at 12% -18%,rgba(222,174,104,.11),transparent 69%),radial-gradient(950px 450px at 95% 100%,rgba(86,132,171,.08),transparent 70%),#080b10}
+.activity-topbar{flex:0 0 auto;min-height:76px;padding:0 clamp(18px,2.6vw,44px);display:grid;grid-template-columns:minmax(200px,1fr) auto minmax(160px,1fr);align-items:center;gap:22px;border-bottom:1px solid var(--act-line);background:rgba(8,12,17,.92);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);z-index:10}
+.activity-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.activity-mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(232,189,123,.36);border-radius:13px;background:linear-gradient(145deg,rgba(232,189,123,.16),rgba(232,189,123,.035));color:var(--act-amber);font-size:21px;box-shadow:0 0 25px rgba(232,189,123,.08)}
+.activity-brand strong,.activity-brand small{display:block}
+.activity-brand strong{font:700 19px/1.05 Georgia,serif;letter-spacing:-.3px}
+.activity-brand small{margin-top:5px;color:#9ca9b8;font:10px ui-monospace,monospace;letter-spacing:1.3px}
+.activity-mode-tabs{display:flex;align-items:center;gap:6px;padding:5px;border:1px solid rgba(255,255,255,.07);border-radius:13px;background:rgba(255,255,255,.025)}
+.activity-mode-tabs button{display:flex;align-items:center;gap:10px;min-height:43px;padding:0 18px;border:1px solid transparent;border-radius:9px;background:transparent;color:#a9b4c0;font:800 12px ui-monospace,monospace;letter-spacing:.75px;transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease}
+.activity-mode-tabs button span{color:#758391;font-size:10px}
+.activity-mode-tabs button:hover{background:rgba(255,255,255,.045);color:#fff}
+.activity-mode-tabs button.active{border-color:rgba(232,189,123,.25);background:linear-gradient(135deg,rgba(232,189,123,.16),rgba(232,189,123,.06));color:#f5e2c4;box-shadow:inset 0 0 0 1px rgba(232,189,123,.045)}
+.activity-mode-tabs button.active span{color:var(--act-amber)}
+.activity-status{display:flex;justify-content:flex-end;align-items:center;gap:9px}
+.activity-status>i{width:8px;height:8px;border-radius:50%;background:#7eab8a;box-shadow:0 0 12px rgba(126,171,138,.55)}
+.pill{padding:8px 12px;border:1px solid rgba(224,233,241,.13);border-radius:99px;background:rgba(255,255,255,.025);color:#c2cbd5;font:800 10px ui-monospace,monospace;letter-spacing:.7px;white-space:nowrap}
+.activity-main{flex:1;min-height:0;position:relative}
+.activity-view{width:100%;height:100%;min-height:0}
+.workspace-view{display:flex;flex-direction:column}
+.workspace-heading{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px clamp(20px,3vw,48px);border-bottom:1px solid rgba(224,233,241,.08);background:linear-gradient(100deg,rgba(232,189,123,.055),transparent 56%)}
+.workspace-heading h1{margin:3px 0 2px;font:600 clamp(21px,2vw,28px)/1.12 Georgia,serif;letter-spacing:-.7px}
+.workspace-heading h1 em{color:var(--act-amber);font-style:normal}
+.workspace-heading p{margin:4px 0 0;color:var(--act-muted);font-size:13px;line-height:1.5}
+.workspace-sync-note{display:inline-flex;flex:none;align-items:center;gap:9px;padding:10px 13px;border:1px solid rgba(139,191,157,.2);border-radius:9px;background:rgba(115,178,138,.07);color:#c4e4cd;font:800 10px ui-monospace,monospace;letter-spacing:.65px;white-space:nowrap}
+.workspace-sync-note i{width:7px;height:7px;border-radius:50%;background:#85c798;box-shadow:0 0 10px rgba(133,199,152,.65)}
+.workspace-frame-wrap{flex:1;min-height:0;position:relative;background:#090d12}
+#trackerFrame{display:block;width:100%;height:100%;border:0;background:#090d12}
+.room-view{overflow:auto;overscroll-behavior:contain}
+.room-shell{width:100%;max-width:1680px;margin:0 auto;padding:clamp(22px,3vw,42px) clamp(20px,3.2vw,54px) 56px}
+.room-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.4fr);align-items:end;gap:34px;margin:4px 0 24px;padding:0 0 23px;border-bottom:1px solid var(--act-line)}
+.room-hero h1{margin:10px 0 9px;font:600 clamp(38px,4.5vw,58px)/1.02 Georgia,serif;letter-spacing:-1.4px}
+.room-hero h1 em{color:var(--act-amber);font-style:normal}
+.room-intro{max-width:760px;margin:0;color:var(--act-muted);font-size:16px;line-height:1.65}
+.room-hero-side{display:grid;justify-items:start;gap:8px;padding:17px 19px;border:1px solid rgba(232,189,123,.17);border-radius:14px;background:linear-gradient(145deg,rgba(232,189,123,.075),rgba(255,255,255,.018))}
+.room-live-mark{display:flex;align-items:center;gap:8px;color:#b7dbbf;font:800 10px ui-monospace,monospace;letter-spacing:1px}
+.room-live-mark i{width:7px;height:7px;border-radius:50%;background:#80bd91;box-shadow:0 0 11px #80bd91}
+.room-hero-side strong{font:600 21px/1.2 Georgia,serif;color:#eee8dd}
+.room-hero-side small{color:var(--act-muted);font-size:13px;line-height:1.5}
+.panel{min-width:0;padding:22px;border:1px solid var(--act-line);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.026),transparent 62%),var(--act-panel);box-shadow:0 18px 50px rgba(0,0,0,.12)}
+.setup-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.7fr);gap:clamp(24px,4vw,56px);align-items:center;padding:clamp(24px,3vw,38px);border-color:rgba(232,189,123,.19);background:linear-gradient(110deg,rgba(232,189,123,.055),transparent 60%),#111820}
+.setup-copy h2{margin:8px 0 8px;font:600 clamp(27px,2.5vw,35px)/1.1 Georgia,serif;letter-spacing:-.6px}
+.setup-copy>p{max-width:740px;margin:0;color:#b3bec8;font-size:15px;line-height:1.75}
+.setup-security{display:flex;align-items:flex-start;gap:10px;max-width:700px;margin-top:17px;color:#9fb6a6;font-size:13px;line-height:1.6}
+.setup-security i{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1px solid rgba(137,199,151,.25);border-radius:50%;font-style:normal;font-weight:800}
+.setup-actions{display:grid;gap:12px;min-width:0}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:49px;padding:0 18px;border:1px solid rgba(232,189,123,.3);border-radius:10px;background:rgba(232,189,123,.09);color:#f0d6ae;font:800 12px ui-monospace,monospace;letter-spacing:.7px;transition:transform .18s ease,background .18s ease,border-color .18s ease}
+.button:hover{transform:translateY(-1px);background:rgba(232,189,123,.15);border-color:rgba(232,189,123,.5)}
+.button.primary{background:linear-gradient(135deg,#f0cc94,#d7aa6b);border-color:#e8bd7b;color:#20180e;box-shadow:0 8px 25px rgba(210,164,98,.15)}
+.button.primary:hover{background:linear-gradient(135deg,#f5d9ae,#e3b77c)}
+.field{display:grid;gap:8px}
+.field label{color:#c2b08f;font:800 10px ui-monospace,monospace;letter-spacing:1px}
+.field input{width:100%;min-width:0;min-height:49px;padding:0 15px;border:1px solid rgba(224,233,241,.14);border-radius:9px;background:#090f14;color:var(--act-text);font-size:15px;outline:none}
+.field input:focus{border-color:rgba(232,189,123,.55);box-shadow:0 0 0 3px rgba(232,189,123,.09)}
+.link-room{width:100%;background:rgba(255,255,255,.035);border-color:rgba(224,233,241,.14);color:#e5eaf0}
+.link-room span{color:var(--act-amber)}
+.status{margin:3px 0 0;color:var(--act-muted);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.status.error{color:#e7a798}.status.success{color:#a9d7b5}
+#app{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,.75fr);gap:16px}
+#app .datebar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.selected-date{margin-top:5px;font:600 26px/1.15 Georgia,serif;color:#f2eee7}
+.datebar>div:first-child>small{display:block;margin-top:6px;color:var(--act-muted);font-size:12px}
+.datebar-actions{display:flex;align-items:center;gap:13px}
+.datebar input{min-height:43px;padding:0 12px;border:1px solid var(--act-line);border-radius:8px;background:#0a1117;color:#edf1f4;color-scheme:dark;font-size:14px}
+.member-count{padding:8px 11px;border:1px solid rgba(232,189,123,.2);border-radius:8px;color:var(--act-amber);font:800 10px ui-monospace,monospace;letter-spacing:.7px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:11px 0 2px}
+.section-head h2{margin:3px 0 0;font:600 24px/1.16 Georgia,serif;letter-spacing:-.4px}
+.section-head>small{color:var(--act-muted);font:800 10px ui-monospace,monospace;letter-spacing:.7px;text-align:right}
+.room-tasks-head,#tasks{grid-column:1}
+.room-questions-head,#questions{grid-column:1}
+.room-members-head,#members{grid-column:2}
+.room-pyqs-head,#pyqs{grid-column:2}
+.tasks-panel{padding:12px 24px}
+.task{display:grid;grid-template-columns:24px minmax(0,1fr);gap:13px;padding:18px 0;border-bottom:1px solid rgba(255,255,255,.065);cursor:pointer}
+.task:last-child{border-bottom:0}
+.task input{width:20px;height:20px;margin:3px 0 0;accent-color:#d8b27c}
+.task strong{display:block;font-size:16px;font-weight:650;line-height:1.5;color:#edf1f3}
+.task.done strong{color:#98a49f;text-decoration:line-through}
+.meta{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:7px;color:#aab5c0;font:800 10px ui-monospace,monospace;letter-spacing:.4px}
+.meta span{padding:4px 7px;border:1px solid rgba(255,255,255,.075);border-radius:5px;background:rgba(255,255,255,.035)}
+.members-panel{display:grid;gap:16px}
+.member{display:flex;align-items:center;gap:12px}
+.avatar{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border:1px solid rgba(232,189,123,.2);border-radius:12px;background:rgba(232,189,123,.09);color:#f0d3a4;font:800 12px ui-monospace,monospace}
+.member strong{flex:1;min-width:0;font-size:15px;font-weight:650}
+.member b{color:#f0cd9a;font:800 14px ui-monospace,monospace}
+.track{height:7px;margin:9px 0 2px;border-radius:8px;background:rgba(255,255,255,.09);overflow:hidden}
+.track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#b88954,#e8c18a);transition:width .45s ease}
+.pyq{display:grid;gap:12px}
+.pyq-row{display:grid;gap:8px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.065)}
+.pyq-row:last-child{border:0}
+.pyq-head{display:flex;align-items:center;gap:10px}
+.pyq-head strong{flex:1;font-size:14px;font-weight:650}
+.pyq-head b{color:#f0cd9a;font:800 13px ui-monospace,monospace}
+.controls{display:flex;justify-content:space-between;align-items:end;gap:9px;margin-top:7px}
+.controls label{display:grid;gap:5px;color:var(--act-muted);font:800 10px ui-monospace,monospace}
+.controls input{width:86px;min-height:36px;padding:0 8px;border:1px solid var(--act-line);border-radius:7px;background:#090f14;color:var(--act-text);font-size:14px}
+.deltas{display:flex;gap:6px}
+.deltas button{min-height:35px;padding:0 12px;border:1px solid var(--act-line);border-radius:7px;background:var(--act-panel-2);color:#dfe6ed;font:800 11px ui-monospace,monospace;transition:background .15s ease,border-color .15s ease}
+.deltas button:hover{border-color:rgba(232,189,123,.4);background:rgba(232,189,123,.08)}
+.deltas button:last-child{border-color:rgba(232,189,123,.25);color:var(--act-amber)}
+.empty{padding:28px 12px;text-align:center;color:var(--act-muted);font-size:14px}
+#appStatus{grid-column:1/-1}
+@media(max-width:1100px){
+ .activity-topbar{grid-template-columns:auto 1fr auto;gap:12px}
+ .activity-brand small{display:none}
+ .room-hero{grid-template-columns:1fr}
+ .room-hero-side{display:none}
+ #app{grid-template-columns:minmax(0,1fr)}
+ .room-tasks-head,#tasks,.room-questions-head,#questions,.room-members-head,#members,.room-pyqs-head,#pyqs{grid-column:1}
+}
+@media(max-width:720px){
+ .activity-topbar{min-height:66px;padding:0 12px;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .activity-brand{gap:8px}.activity-mark{width:35px;height:35px}.activity-brand strong{font-size:16px}
+ .activity-mode-tabs{grid-column:1/-1;grid-row:2;justify-self:stretch;justify-content:center;margin:0 0 8px}
+ .activity-topbar{padding-top:8px;padding-bottom:0}
+ .activity-mode-tabs button{flex:1;justify-content:center;min-height:39px;font-size:10px}
+ .activity-status{grid-column:2;grid-row:1}
+ .activity-main{min-height:0}
+ .workspace-heading{align-items:flex-start;flex-direction:column;gap:8px;padding:13px 14px}
+ .workspace-heading p{font-size:12px}
+ .workspace-sync-note{font-size:9px;padding:7px 9px}
+ .room-shell{padding:21px 14px 36px}
+ .room-hero{margin:0 0 16px;padding-bottom:17px}
+ .room-hero h1{font-size:37px}
+ .room-intro{font-size:14px}
+ .setup-panel{grid-template-columns:1fr;gap:22px;padding:20px}
+ .setup-copy h2{font-size:27px}.setup-copy>p{font-size:14px}
+ .panel{padding:17px}
+ .section-head{align-items:flex-start;flex-direction:column;gap:4px;margin-top:17px}
+ .section-head h2{font-size:22px}.section-head>small{text-align:left}
+ #app .datebar{align-items:flex-start;flex-direction:column}
+ .datebar-actions{width:100%;justify-content:space-between}
+ .datebar input{max-width:170px}
+ .tasks-panel{padding:8px 17px}
+ .task{padding:15px 0}.task strong{font-size:15px}
+ .meta{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+</style>
+
 </head>
+
 <body>
-<div class="shell">
-<header><div class="brand"><span class="mark">✦</span><span>JEE Tracker <small style="display:block;color:var(--muted);font-size:8px;letter-spacing:1px">STUDY ROOM ACTIVITY</small></span></div><span class="pill" id="connection">CONNECTING</span></header>
-<section class="hero"><div><span class="eyebrow">JEE 2027 · DISCORD ACTIVITY</span><h1>Study together.<br><em>Stay accountable.</em></h1><p class="subtitle" id="roomName">Your shared dated checklist, member progress and daily PYQ scoreboard.</p></div></section>
-<section class="panel stack" id="connectPanel"><div><span class="eyebrow">FIRST-TIME SETUP</span><h2 style="margin:5px 0;font:600 22px Georgia,serif">Connect your Discord account</h2><p class="subtitle">Authorize this Activity, then paste the private room pass generated inside JEE Tracker → Flow → Discord Study Call. To link an alternate Discord login to the same student, authorize that Discord account too and claim a pass generated by the same signed-in JEE Tracker student.</p>
-<p class="subtitle">Developer Portal → Activities → URL Mappings: keep only the root mapping <b>/ → jeetracker-fawn.vercel.app</b>. The Discord handshake and SDK now run from files hosted on the same site; no external SDK proxy mapping is needed.</p></div><button class="button primary" id="connectDiscord">CONNECT DISCORD</button><div class="field"><label for="roomPass">ONE-TIME JEE TRACKER ROOM PASS</label><input id="roomPass" autocomplete="off" placeholder="Paste the private code from JEE Tracker"></div><button class="button" id="claimRoom">LINK THIS ROOM</button><p class="status" id="connectStatus"></p></section>
-<section id="app" hidden>
-<div class="panel datebar"><div><span class="eyebrow">YOUR SHARED PLAN</span><div style="font:600 17px Georgia,serif" id="selectedDateLabel">Today</div></div><input type="date" id="studyDate" min="2026-12-12" max="2026-12-31"></div>
-<div class="section-head"><h2>Study floor</h2><small id="memberCount">0 MEMBERS</small></div>
-<section class="panel stack" id="members"></section>
-<div class="section-head"><h2>Scheduled work</h2><small>YOUR TICKS · SHARED VISIBILITY</small></div>
-<section class="panel" id="tasks"></section>
-<div class="section-head"><h2>Daily practice questions</h2><small id="questionTargetLabel">150 / 50 TARGET</small></div>
-<section class="grid" id="questions"></section>
-<div class="section-head"><h2>Subject-wise PYQs</h2><small>PERSONAL TARGETS · ROOM VISIBLE</small></div>
-<section class="grid" id="pyqs"></section>
-<p class="status" id="appStatus"></p>
-</section>
+<div class="activity-root">
+ <header class="activity-topbar">
+  <div class="activity-brand">
+   <span class="activity-mark">✦</span>
+   <span><strong>JEE Tracker</strong><small>YOUR COMPLETE STUDY WORKSPACE</small></span>
+  </div>
+  <nav class="activity-mode-tabs" aria-label="Activity views">
+   <button type="button" class="active" data-activity-view="workspace"><span>01</span> WORKSPACE</button>
+   <button type="button" data-activity-view="room"><span>02</span> SHARED ROOM</button>
+  </nav>
+  <div class="activity-status"><i></i><span class="pill" id="connection">CONNECTING</span></div>
+ </header>
+ <main class="activity-main">
+  <section class="activity-view workspace-view active" id="workspaceView">
+   <div class="workspace-heading">
+    <div><span class="eyebrow">JEE MAIN + ADVANCED · 2027</span><h1>Your entire tracker. <em>Inside Discord.</em></h1>
+     <p>One workspace on every screen. Tasks, Flow, syllabus, challenge, library and settings use the same cloud-backed tracker as the website.</p>
+    </div>
+    <span class="workspace-sync-note"><i></i> SAME TRACKER · SAME CLOUD DATA</span>
+   </div>
+   <div class="workspace-frame-wrap">
+    <iframe id="trackerFrame" title="Full JEE Tracker workspace" src="/tracker/?activity_embed=1" loading="eager" allow="clipboard-read; clipboard-write; fullscreen; autoplay; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+   </div>
+  </section>
+
+  <section class="activity-view room-view" id="roomView" hidden>
+   <div class="room-shell">
+    <div class="room-hero">
+     <div><span class="eyebrow">DISCORD VOICE ACTIVITY · JEE 2027</span>
+      <h1>Study together.<br><em>Stay accountable.</em></h1>
+      <p class="room-intro" id="roomName">Your shared dated checklist, member progress and daily PYQ scoreboard.</p>
+     </div>
+     <div class="room-hero-side"><span class="room-live-mark"><i></i> LIVE SHARED ROOM</span><strong>One room.<br>Two personal checklists.</strong><small>Every student sees the other's progress while ticking their own tasks.</small></div>
+    </div>
+
+    <section class="panel setup-panel" id="connectPanel">
+     <div class="setup-copy">
+      <span class="eyebrow">ONE-TIME LINK</span>
+      <h2>Connect your Discord account</h2>
+      <p>Authorize this Activity, then paste the private room pass generated from your signed-in JEE Tracker account. Your Discord identity is securely linked to that student. Your friend's alternate Discord login can link to the same student using a pass from the same account.</p>
+      <div class="setup-security"><i>✓</i><span>The room pass is private. It is stored as a hash on the server and is never shown to other room members.</span></div>
+     </div>
+     <div class="setup-actions">
+      <button class="button primary" id="connectDiscord">CONNECT DISCORD</button>
+      <div class="field"><label for="roomPass">ONE-TIME ROOM PASS</label><input id="roomPass" autocomplete="off" placeholder="Paste your private JEE Tracker room pass"></div>
+      <button class="button link-room" id="claimRoom">LINK THIS ROOM <span>↗</span></button>
+      <p class="status" id="connectStatus" role="status" aria-live="polite"></p>
+     </div>
+    </section>
+
+    <section id="app" hidden>
+     <div class="panel datebar">
+      <div><span class="eyebrow">YOUR SHARED PLAN</span><div class="selected-date" id="selectedDateLabel">Today</div><small>Choose any challenge date to see both students' progress.</small></div>
+      <div class="datebar-actions"><span id="memberCount" class="member-count">0 MEMBERS</span><input type="date" id="studyDate" min="2026-12-12" max="2026-12-31"></div>
+     </div>
+     <div class="section-head room-tasks-head"><div><span class="eyebrow">EXECUTION CHECKLIST</span><h2>Scheduled work</h2></div><small>YOUR TICKS · SHARED VISIBILITY</small></div>
+     <section class="panel tasks-panel" id="tasks"></section>
+     <div class="section-head room-questions-head"><div><span class="eyebrow">DAILY TARGET</span><h2>Practice questions</h2></div><small id="questionTargetLabel">150 / 50 TARGET</small></div>
+     <section class="grid questions-grid" id="questions"></section>
+     <div class="section-head room-members-head"><div><span class="eyebrow">ACCOUNTABILITY</span><h2>Study floor</h2></div><small>LIVE MEMBER PROGRESS</small></div>
+     <section class="panel members-panel" id="members"></section>
+     <div class="section-head room-pyqs-head"><div><span class="eyebrow">SUBJECT BREAKDOWN</span><h2>Subject-wise PYQs</h2></div><small>PERSONAL TARGETS · ROOM VISIBLE</small></div>
+     <section class="grid pyqs-grid" id="pyqs"></section>
+     <p class="status" id="appStatus" role="status" aria-live="polite"></p>
+    </section>
+   </div>
+  </section>
+ </main>
 </div>
+<script>
+(function(){
+ const views={workspace:document.getElementById('workspaceView'),room:document.getElementById('roomView')};
+ const buttons=[...document.querySelectorAll('[data-activity-view]')];
+ window.setActivityView=function(name){
+  if(!views[name])name='workspace';
+  Object.entries(views).forEach(([key,el])=>{el.hidden=key!==name;el.classList.toggle('active',key===name)});
+  buttons.forEach(button=>{const active=button.dataset.activityView===name;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
+  try{localStorage.setItem('jee-tracker-activity-view',name)}catch(error){}
+  if(name==='workspace'){
+   const frame=document.getElementById('trackerFrame');
+   try{frame?.contentWindow?.focus()}catch(error){}
+  }
+ };
+ buttons.forEach(button=>button.addEventListener('click',()=>window.setActivityView(button.dataset.activityView)));
+ window.setActivityView('workspace');
+})();
+</script>
 <script>
 document.getElementById('connection').textContent='LOADING SDK';
 </script>
@@ -99,6 +319,7 @@ async function claimPass(){
  localStorage.setItem(cacheKey,pass);activityToken=pass;
  await refresh();
  $('connectPanel').hidden=true;$('app').hidden=false;
+ window.setActivityView?.('room');
 }
 async function refresh(){
  const date=$('studyDate').value||dateInIndia();
@@ -183,9 +404,10 @@ $('pyqs').addEventListener('change',async e=>{const input=e.target.closest('[dat
    ]);
   }finally{clearTimeout(timeoutId)}
   $('connection').textContent='DISCORD READY';
+  try{if(localStorage.getItem('jee-tracker-activity-view')==='room')window.setActivityView?.('room')}catch(error){}
   const cached=localStorage.getItem(cacheKey);
   if(cached){
-   try{await connectDiscord();activityToken=cached;await refresh();$('connectPanel').hidden=true;$('app').hidden=false;return}
+   try{await connectDiscord();activityToken=cached;await refresh();$('connectPanel').hidden=true;$('app').hidden=false;window.setActivityView?.('room');return}
    catch(e){localStorage.removeItem(cacheKey)}
   }
  }catch(e){setStatus('connectStatus',e.message,true);$('connection').textContent='SETUP REQUIRED'}
