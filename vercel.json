@@ -27,6 +27,26 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "frame_id"
+        }
+      ],
+      "destination": "/activity/"
+    },
+    {
+      "source": "/",
+      "missing": [
+        {
+          "type": "query",
+          "key": "frame_id"
+        }
+      ],
+      "destination": "/tracker/"
+    },
+    {
       "source": "/db/:path*",
       "destination": "https://jvdqndgupmgjktqqscdc.supabase.co/rest/v1/:path*"
     }
