@@ -27,16 +27,6 @@
   ],
   "rewrites": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "frame_id"
-        }
-      ],
-      "destination": "/discord-activity?room=fb42705e-31a1-4b8c-8463-8e8631fce8d3"
-    },
-    {
       "source": "/db/:path*",
       "destination": "https://jvdqndgupmgjktqqscdc.supabase.co/rest/v1/:path*"
     }
