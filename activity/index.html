@@ -49,8 +49,11 @@ h1{margin:7px 0 4px;font:600 clamp(27px,5vw,42px)/1.02 Georgia,serif;letter-spac
 <p class="status" id="appStatus"></p>
 </section>
 </div>
+<script>
+document.getElementById('connection').textContent='LOADING SDK';
+</script>
 <script type="module">
-import { DiscordSDK } from "https://esm.sh/@discord/embedded-app-sdk@2.5.0";
+import { DiscordSDK } from "/sdk/@discord/embedded-app-sdk@2.5.0?bundle";
 const $=id=>document.getElementById(id);
 const roomId=new URLSearchParams(location.search).get('room');
 const cacheKey='jee-tracker-discord-room-pass:'+String(roomId||'');
