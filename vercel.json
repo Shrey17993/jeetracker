@@ -19,5 +19,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/db/:path*",
+      "destination": "https://jvdqndgupmgjktqqscdc.supabase.co/rest/v1/:path*"
+    }
   ]
 }
