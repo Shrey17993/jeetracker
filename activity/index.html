@@ -279,7 +279,7 @@ import { DiscordSDK } from "/activity/discord-sdk.js";
 const $=id=>document.getElementById(id);
 const roomId=new URLSearchParams(location.search).get('room')||'fb42705e-31a1-4b8c-8463-8e8631fce8d3';
 const cacheKey='jee-tracker-discord-room-pass:'+String(roomId||'');
-let sdk=null,discordUser=null,activityToken='',config=null,cloud=null,snapshot=null,busy=false;
+let sdk=null,discordUser=null,activityToken='',config=null,cloud=null,snapshot=null,busy=false,roomRefreshBusy=false;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dateInIndia=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const challengeDayTypes=['practice','main_mock','practice','extra_mock','practice','main_mock','practice','practice','main_mock','practice','extra_mock','practice','main_mock','practice','extra_mock','main_mock','practice','extra_mock','practice','main_mock'];
@@ -323,9 +323,13 @@ async function claimPass(){
  window.setActivityView?.('room');
 }
 async function refresh(){
- const date=$('studyDate').value||dateInIndia();
- snapshot=await rpc('flow_room_activity_snapshot',{p_room_id:roomId,p_activity_token:activityToken,p_discord_user_id:discordUser.id,p_study_date:date});
- render();
+ if(roomRefreshBusy||!activityToken||!discordUser)return;
+ roomRefreshBusy=true;
+ try{
+  const date=$('studyDate').value||dateInIndia();
+  snapshot=await rpc('flow_room_activity_snapshot',{p_room_id:roomId,p_activity_token:activityToken,p_discord_user_id:discordUser.id,p_study_date:date});
+  render();
+ }finally{roomRefreshBusy=false}
 }
 function render(){
  $('roomName').textContent=snapshot.room_name||'Shared JEE study room';
@@ -379,6 +383,15 @@ async function saveQuestions(solved){
 }
 $('connectDiscord').addEventListener('click',async()=>{try{await connectDiscord()}catch(e){setStatus('connectStatus',e.message,true)}});
 $('claimRoom').addEventListener('click',async()=>{try{$('claimRoom').disabled=true;await claimPass()}catch(e){setStatus('connectStatus',e.message,true)}finally{$('claimRoom').disabled=false}});
+window.setInterval(()=>{
+ if(document.hidden||$('roomView').hidden||!activityToken||!discordUser||roomRefreshBusy)return;
+ refresh().catch(error=>setStatus('appStatus','Live refresh paused: '+error.message,true));
+},12000);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&!$('roomView').hidden&&activityToken&&discordUser&&!roomRefreshBusy){
+  refresh().catch(error=>setStatus('appStatus','Live refresh paused: '+error.message,true));
+ }
+});
 $('studyDate').value=dateInIndia();
 $('studyDate').addEventListener('change',async()=>{try{await refresh()}catch(e){setStatus('appStatus',e.message,true)}});
 $('tasks').addEventListener('change',async e=>{const input=e.target.closest('[data-toggle]');if(!input)return;input.disabled=true;try{await saveToggle(input.dataset.toggle,input.checked)}catch(e){setStatus('appStatus',e.message,true)}finally{input.disabled=false}});
