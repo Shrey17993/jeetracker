@@ -7299,6 +7299,11 @@ header.topbar,
     <p data-email-auth-status role="status" aria-live="polite">A one-time verification link will be sent to your inbox.</p>
    </form>
    <div class="cloud-sync-actions">
+    <button class="secondary" id="cloudSyncNow" type="button" disabled>SYNC NOW</button>
+    <button class="secondary" id="cloudRestoreBackup" type="button" disabled>RESTORE CLOUD BACKUP</button>
+    <button class="ghost" id="cloudUploadLocal" type="button" disabled>UPLOAD THIS DEVICE</button>
+    <button class="ghost" id="cloudSignOut" type="button" disabled>SIGN OUT</button>
+   </div>
    <div class="cloud-sync-status" id="cloudSyncStatus" role="status" aria-live="polite">Checking the website cloud configuration…</div>
    <div class="settings-help">Automatic backup runs after changes and at least every 3 minutes while signed in. It includes tasks, revisions, Flow logs, Challenge question progress, the JEE Main chapter checklist, full-test checklists, watched lecture progress, sound preferences and recent searches. Restoring first downloads a safety copy of this device.</div>
    <div class="settings-help cloud-security-note">SECURITY · The site uses a public Supabase publishable key delivered through a same-origin Vercel Function. Publishable keys are designed to be public; Row Level Security isolates each account’s backup. Never place a Supabase secret or service-role key in browser code or the function response. One-time setup is documented in INSTALL.txt.</div>
@@ -10498,7 +10503,7 @@ function proRenderSharedSpace(){
    out+='<section class="flow-room-account-card"><h3>'+(temporary?'Link an email to keep this student profile':'Connect your account')+'</h3><p>'+(temporary?'Your current room identity and membership will be kept when you verify this email.':'Use one verified email for the website and Discord. Personal tasks and study history stay private.')+'</p>'+emailAuthFormMarkup()+'</section>';
    if(!cloudUser)return out;
   }
-  out+='<section class="flow-room-lobby"><div class="flow-room-lobby-hero"><span class="eyebrow">YOUR SHARED STUDY ROOM</span><h2>One room. Everyone on their own clock.</h2><p>Join an existing study room with one tap, or create a new room for your group. No codes to enter.</p></div><div class="flow-room-lobby-create"><section class="flow-room-lobby-card"><h3>Create a room</h3><p>Your Google profile supplies your display name automatically.</p><form class="flow-room-form" data-flow-room-form="create"><input name="roomName" maxlength="60" placeholder="Room name · e.g. JEE Evening Squad" required/><button type="submit" class="primary" '+(flowRoomBusy?'disabled':'')+'>'+(flowRoomBusy?'PLEASE WAIT…':'CREATE ROOM ↗')+'</button></form></section></div></section>';
+  out+='<section class="flow-room-lobby"><div class="flow-room-lobby-hero"><span class="eyebrow">YOUR SHARED STUDY ROOM</span><h2>One room. Everyone on their own clock.</h2><p>Join an existing study room with one tap, or create a new room for your group. No codes to enter.</p></div><div class="flow-room-lobby-create"><section class="flow-room-lobby-card"><h3>Create a room</h3><p>Your verified email supplies your display name automatically.</p><form class="flow-room-form" data-flow-room-form="create"><input name="roomName" maxlength="60" placeholder="Room name · e.g. JEE Evening Squad" required/><button type="submit" class="primary" '+(flowRoomBusy?'disabled':'')+'>'+(flowRoomBusy?'PLEASE WAIT…':'CREATE ROOM ↗')+'</button></form></section></div></section>';
   out+='<section class="flow-room-lobby-card flow-room-directory-panel"><div class="flow-room-widget-head"><div><strong>FIND A STUDY ROOM</strong><small>JOIN ANY ROOM THAT HAS SPACE</small></div><button type="button" class="flow-room-action" data-flow-room-action="refresh-rooms">REFRESH</button></div>'+flowRoomRenderLobbyRooms()+'<p class="flow-room-status">'+escapeHtml(flowRoomStatus||'Available rooms appear here automatically.')+'</p></section>';
   return out;
  }
