@@ -9273,7 +9273,12 @@ async function connectGoogleFromDiscordActivity(){
 
  const handoff=makeGoogleHandoffToken();
  const {data:created,error:createError}=await cloudClient.rpc('create_jee_activity_auth_handoff',{p_handoff_token:handoff});
- if(createError){const detail=createError.message||'Unknown Supabase error';throw new Error(/failed to fetch|networkerror|load failed/i.test(detail)?'Discord blocked the Supabase network request. Add the Activity URL Mapping /supabase-api → jvdqndgupmgjktqqscdc.supabase.co in Developer Portal, then relaunch the Activity.':'Could not prepare a secure Google sign-in handoff: '+detail)}
+ if(createError){
+  const detail=createError.message||'Unknown Supabase error';
+  throw new Error(/failed to fetch|networkerror|load failed/i.test(detail)
+   ?'Supabase request failed from Discord. Check the Discord Activities URL Mapping /supabase-api → jvdqndgupmgjktqqscdc.supabase.co.'
+   :'Could not prepare a secure Google sign-in handoff: '+detail);
+ }
  if(!created)throw new Error('Could not reserve a sign-in handoff. Please retry.');
 
  const authUrl=new URL('/',GOOGLE_ACTIVITY_ORIGIN);
@@ -9288,19 +9293,26 @@ async function connectGoogleFromDiscordActivity(){
    error?reject(error):resolve(value);
   };
   const onMessage=event=>{
-   if(event.origin!==window.location.origin||event.source!==window.parent)return;
-   if(event.data?.type!=='JEE_TRACKER_GOOGLE_AUTH_LAUNCHED'||event.data?.handoff!==handoff)return;
+   if(event.source!==window.parent)return;
+   if(event.data?.handoff!==handoff)return;
+   if(event.data?.type==='JEE_TRACKER_GOOGLE_AUTH_PROMPT_READY'){
+    setGoogleConnectFeedback('A Google sign-in prompt is open in Discord. Click OPEN GOOGLE SIGN-IN above the workspace, then approve the Discord confirmation.');
+    return;
+   }
+   if(event.data?.type!=='JEE_TRACKER_GOOGLE_AUTH_LAUNCHED')return;
    if(event.data.ok)finish(null,true);
    else finish(new Error(event.data.error||'Discord could not open the Google sign-in page.'));
   };
-  const timeout=setTimeout(()=>finish(new Error('Discord did not open the Google sign-in page. Try again from the Activity.')),15000);
+  const timeout=setTimeout(()=>finish(new Error('The Discord Google sign-in prompt was not completed. Click Continue with Google and approve the prompt in the Activity.')),180000);
   window.addEventListener('message',onMessage);
-  setGoogleConnectFeedback('Asking Discord to open Google sign-in…');
-  window.parent.postMessage({type:'JEE_TRACKER_OPEN_GOOGLE_AUTH',url:authUrl.href,handoff},window.location.origin);
+  setGoogleConnectFeedback('Requesting a secure Google sign-in prompt from Discord…');
+  window.parent.postMessage({type:'JEE_TRACKER_OPEN_GOOGLE_AUTH',url:authUrl.href,handoff},'*');
  });
  if(!launchResult)throw new Error('Google sign-in was not opened.');
 
  updateCloudSyncUi('Google sign-in opened in your browser. Complete it there, then return to this Activity…');
+ setGoogleConnectFeedback('Google sign-in opened. Complete it in your browser, then return to Discord…');
+
  const deadline=Date.now()+5*60*1000;
  while(Date.now()<deadline){
   const {data:handoffData,error:redeemError}=await cloudClient.rpc('redeem_jee_activity_auth_handoff',{p_handoff_token:handoff});
@@ -9318,8 +9330,9 @@ async function connectGoogleFromDiscordActivity(){
   }
   await sleepForGoogleHandoff(1800);
  }
- throw new Error('Google sign-in was not completed within five minutes. Return to Discord and try again.');
+ throw new Error('Google sign-in was opened, but it was not completed within five minutes. Return to Discord and try again.');
 }
+
 let googleAuthLastError='',googleConnectFeedbackElement=null;
 function setGoogleConnectFeedback(message,isError=false){
  if(!googleConnectFeedbackElement||!googleConnectFeedbackElement.isConnected)return;
