@@ -364,7 +364,13 @@ async function launchPendingGoogleAuth() {
   } catch (error) {
     const message = error?.message || 'Discord could not open Google sign-in.';
     console.error('JEE Tracker Google sign-in launch failed:', error);
-    request.reject(new Error(message));
+    if (typeof request.reject === 'function') request.reject(new Error(message));
+    else trackerReply(request.targetOrigin, {
+      type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',
+      handoff: request.handoff,
+      ok: false,
+      error: message
+    });
     status.textContent = message;
     status.classList.add('error');
     button.disabled = false;
@@ -386,7 +392,20 @@ async function handleTrackerMessage(event) {
       if (!isTrustedGoogleAuthRequest(url, handoff)) {
         throw new Error('The Google sign-in request could not be verified. Start sign-in again.');
       }
-      showGoogleAuthPrompt({ url: url.href, handoff, targetOrigin: event.origin });
+      showGoogleAuthPrompt({
+        url: url.href,
+        handoff,
+        targetOrigin: event.origin,
+        resolve: () => trackerReply(event.origin, {
+          type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED', handoff, ok: true
+        }),
+        reject: error => trackerReply(event.origin, {
+          type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',
+          handoff,
+          ok: false,
+          error: error?.message || 'Discord could not open the Google sign-in page.'
+        })
+      });
       trackerReply(event.origin, {
         type: 'JEE_TRACKER_GOOGLE_AUTH_PROMPT_READY',
         handoff
@@ -469,7 +488,13 @@ async function bootActivity() {
     $('activityAuthCancel')?.addEventListener('click', () => {
       const request = pendingGoogleAuthRequest;
       if (request) {
-        request.reject(new Error('Google sign-in was cancelled. Click Continue with Google to try again.'));
+        if (typeof request.reject === 'function') request.reject(new Error('Google sign-in was cancelled. Click Continue with Google to try again.'));
+        else trackerReply(request.targetOrigin, {
+          type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',
+          handoff: request.handoff,
+          ok: false,
+          error: 'Google sign-in was cancelled. Click Continue with Google to try again.'
+        });
       }
       closeGoogleAuthPrompt();
     });
