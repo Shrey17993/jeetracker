@@ -428,6 +428,19 @@ $('pyqs').addEventListener('change',async e=>{const input=e.target.closest('[dat
   window.addEventListener('message',async event=>{
    const frame=$('trackerFrame');
    if(event.origin!==window.location.origin||event.source!==frame?.contentWindow)return;
+   if(event.data?.type==='JEE_TRACKER_OPEN_GOOGLE_AUTH'){
+    const handoff=String(event.data.handoff||'');
+    try{
+     const url=new URL(event.data.url);
+     if(url.origin!=='https://jeetracker-fawn.vercel.app'||url.pathname!=='/'||url.searchParams.get('activity_auth_start')!=='1'||! /^[A-Za-z0-9_-]{43}$/.test(handoff)||url.searchParams.get('handoff')!==handoff)throw new Error('The Google sign-in request was not valid.');
+     await sdk.commands.openExternalLink({url:url.href});
+     frame.contentWindow?.postMessage({type:'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',handoff,ok:true},event.origin);
+    }catch(error){
+     console.error('Discord could not open Google sign-in.',error);
+     frame.contentWindow?.postMessage({type:'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',handoff,ok:false,error:error.message},event.origin);
+    }
+    return;
+   }
    if(event.data?.type!=='JEE_TRACKER_OPEN_EXTERNAL_LINK')return;
    try{
     const url=new URL(event.data.url);
