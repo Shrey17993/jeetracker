@@ -7445,6 +7445,7 @@ const STORE_KEY='jee2027-tracker-v1';
 const HAD_LOCAL_STATE_AT_START=(()=>{try{return !!localStorage.getItem(STORE_KEY)}catch(e){return false}})();
 const CLOUD_DIRTY_KEY='jee2027-cloud-dirty-v1';
 let cloudClient=null,cloudSdkPromise=null,cloudUser=null,cloudBaseUpdatedAt=null,cloudReady=false,cloudNeedsChoice=false,cloudConflict=false,cloudBusy=false,cloudSuppressAutosave=false,cloudSaveTimeout=null,cloudSyncInterval=null,cloudSessionHandling=false,cloudPendingSession=null,cloudRealtimeChannel=null,cloudRealtimeUserId=null,cloudLocalDirty=false,cloudApplyingRemote=false;
+let activityEmailCallbackMode=false;
 let cloudPushSubscriptionCount=0,backgroundPushThisDeviceEnabled=false,backgroundPushStatusText='',backgroundPushScheduleTimeout=null,backgroundPushStatusInterval=null;
 let questionBank=null,questionBankPromise=null;
 // Initialize the active merged workspace before any startup callbacks can reference it.
@@ -9063,7 +9064,7 @@ async function initCloudSync(force=false){
   const createClient=await loadSupabaseSdk();
   if(!cloudClient||force){
    cloudClient=createClient(cloudConfig.url,cloudConfig.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:isDiscordEmbeddedWorkspace()?'implicit':'pkce'}});
-   cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT'){cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved and your local tracker data is unchanged.')}else if(event==='SIGNED_IN'||event==='INITIAL_SESSION'){handleCloudSession(session).catch(err=>{console.error(err);setCloudStatus(err.message,'error')})}else if(event==='TOKEN_REFRESHED'){cloudUser=session?.user||cloudUser;updateCloudSyncUi()}},0)});
+   cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT'){cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved and your local tracker data is unchanged.')}else if(activityEmailCallbackMode){cloudUser=session?.user||cloudUser;updateCloudSyncUi('Email verified in this browser. Return to Discord to finish connecting, then reload this website to sync the same account.','connected')}else if(event==='SIGNED_IN'||event==='INITIAL_SESSION'){handleCloudSession(session).catch(err=>{console.error(err);setCloudStatus(err.message,'error')})}else if(event==='TOKEN_REFRESHED'){cloudUser=session?.user||cloudUser;updateCloudSyncUi()}},0)});
   }
   // A Discord email link is completed in the user's normal browser. The
   // verified session is returned to the waiting Activity through the existing
@@ -9071,6 +9072,10 @@ async function initCloudSync(force=false){
   const activityEmailCallback=callbackUrl.searchParams.get('activity_email_callback')==='1';
   const activityEmailHandoff=callbackUrl.searchParams.get('handoff')||'';
   if(activityEmailCallback){
+   // Do not let this external-browser callback create an empty backup before
+   // the embedded Activity has received the same verified session and its local
+   // student data. The browser session is persisted; it will sync on reload.
+   activityEmailCallbackMode=true;
    const callbackTokens=new URLSearchParams(callbackUrl.hash.replace(/^#/,''));
    const callbackError=callbackTokens.get('error_description')||callbackUrl.searchParams.get('error_description')||callbackTokens.get('error');
    if(callbackError)throw new Error('Email verification was not completed: '+callbackError);
@@ -9095,9 +9100,9 @@ async function initCloudSync(force=false){
    });
    if(emailHandoffError)throw new Error('Email verified, but the secure Discord handoff failed: '+emailHandoffError.message);
    if(!emailHandoffComplete)throw new Error('This Discord sign-in request expired. Return to Discord and request a fresh email link.');
-   await handleCloudSession(refreshedEmailAuth.session);
+   cloudUser=refreshedEmailAuth.session.user||verifiedUserData.user;
    completeEmailGuide();
-   updateCloudSyncUi('Email verified. Return to Discord; the same account is now being connected there.','connected');
+   updateCloudSyncUi('Email verified in this browser. Return to Discord to finish connecting, then reload this website to sync the same account.','connected');
    return;
   }
   // Discord opens this canonical-origin page through the external-link command.
