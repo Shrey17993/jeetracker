@@ -106,10 +106,21 @@ export class DiscordSDK {
       : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 
     return new Promise((resolve, reject) => {
-      this.pending.set(nonce, { command, resolve, reject });
+      const timeout = setTimeout(() => {
+        const pending = this.pending.get(nonce);
+        if (!pending) return;
+        this.pending.delete(nonce);
+        reject(new Error('Discord did not respond to the ' + command + ' command. Close and reopen the Activity, then try again.'));
+      }, 90000);
+      this.pending.set(nonce, {
+        command,
+        resolve: value => { clearTimeout(timeout); resolve(value); },
+        reject: error => { clearTimeout(timeout); reject(error); }
+      });
       try {
         this.source.postMessage([OPCODE.FRAME, { cmd: command, args, nonce }], this.sourceOrigin);
       } catch (error) {
+        clearTimeout(timeout);
         this.pending.delete(nonce);
         reject(error);
       }
