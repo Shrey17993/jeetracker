@@ -10956,7 +10956,7 @@ function proMountChallenge(){
 
 
 function flowChecklistChallengeStart(){
- const dates=flowChecklistItems.filter(x=>x.challenge_key===FLOW_COMEBACK_CHALLENGE_KEY&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.scheduled_date||''))).map(x=>String(x.scheduled_date)).sort();
+ const dates=flowChecklistItems.filter(x=>x.challenge_key===FLOW_COMEBACK_CHALLENGE_KEY&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.scheduled_date||''))).map(x=>String(x.scheduled_date)).sort();
  return dates[0]||FLOW_COMEBACK_START;
 }
 function flowChecklistChallengeInfo(date){
