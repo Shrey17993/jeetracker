@@ -6878,6 +6878,20 @@ header.topbar,
 }
 </style>
 
+<style id="email-auth-styles">
+.email-auth-form{display:grid;gap:10px;width:100%;margin:10px 0 0}
+.email-auth-form label{display:grid;gap:7px;color:#c7b38f;font:800 10px ui-monospace,monospace;letter-spacing:.8px}
+.email-auth-form input[type=email]{width:100%;min-width:0;min-height:48px;padding:0 14px;border:1px solid rgba(224,233,241,.16);border-radius:9px;background:#090f14;color:#edf1f4;font:500 15px Inter,ui-sans-serif,system-ui,sans-serif;outline:none}
+.email-auth-form input[type=email]:focus{border-color:rgba(232,189,123,.65);box-shadow:0 0 0 3px rgba(232,189,123,.1)}
+.email-auth-form button{min-height:44px;padding:0 15px;border:1px solid #e8bd7b;border-radius:9px;background:linear-gradient(135deg,#f0cc94,#d7aa6b);color:#20180e;font:800 11px ui-monospace,monospace;letter-spacing:.7px}
+.email-auth-form button:disabled{opacity:.55;cursor:wait}
+.email-auth-form [data-email-auth-status]{min-height:1.4em;margin:0;color:#a1adba;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.email-auth-form [data-email-auth-status].error{color:#e7a798}
+.email-auth-form [data-email-auth-status].success{color:#a9d7b5}
+.flow-room-account-card{margin:12px 0;padding:18px;border:1px solid rgba(232,189,123,.18);border-radius:13px;background:rgba(232,189,123,.045)}
+.flow-room-account-card h3{margin:0 0 6px;color:#f0eee8;font:600 21px Georgia,serif}
+.flow-room-account-card>p{margin:0;color:#aeb9c4;font-size:13px;line-height:1.55}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -7243,7 +7257,7 @@ header.topbar,
    <div class="background-push-panel" id="backgroundPushPanel">
     <div class="background-push-heading"><strong>Background notifications</strong><span class="background-push-badge" id="backgroundPushBadge">NOT SET UP</span></div>
     <p>Receive accountability reminders even when this tracker tab is closed. Enable notifications separately on each browser or device.</p>
-    <div class="background-push-status" id="backgroundPushStatus" aria-live="polite">Connect your Google account, then enable notifications on this device.</div>
+    <div class="background-push-status" id="backgroundPushStatus" aria-live="polite">Connect your email account, then enable notifications on this device.</div>
     <div class="background-push-actions">
      <button class="primary" id="enableBackgroundPush" type="button">ENABLE ON THIS DEVICE</button>
      <button class="ghost" id="testBackgroundPush" type="button" hidden>TEST NOTIFICATION</button>
@@ -7271,21 +7285,20 @@ header.topbar,
    <div class="data-health" id="dataHealth" aria-live="polite"></div>
    <div class="settings-fields"><div class="settings-field"><label for="settingBackupReminder">Backup reminder</label><select class="select" id="settingBackupReminder"><option value="7">Every 7 days</option><option value="14">Every 14 days</option><option value="30">Every 30 days</option><option value="0">Never remind me</option></select></div></div>
    <div class="settings-help" id="backupReminderStatus">Backups include tasks, dates, completion, revision cycles, Flow logs, question notes and statuses, JEE Main chapter checklist, full-test progress, preferences and watched Physics lectures. Restore validates the file and downloads a safety copy before replacing anything.</div>
-   <div class="settings-help local-only-note">DEVICE STORAGE · Your tracker always keeps a local copy. Google account backup adds a separate cloud copy so you can restore your progress on another browser or after an update.</div>
+   <div class="settings-help local-only-note">DEVICE STORAGE · Your tracker always keeps a local copy. Email account backup adds a separate cloud copy so you can restore your progress on another browser or after an update.</div>
   </section>
   <section class="settings-card cloud-sync-card" aria-labelledby="cloudSyncTitle">
-   <div class="cloud-sync-heading"><div><span class="eyebrow">CROSS-DEVICE PROTECTION</span><h2 id="cloudSyncTitle">Google account backup</h2><p>Sign in with Google to back up your tracker data to your private Supabase account. Local saving continues even when the internet is unavailable.</p></div><span class="cloud-sync-indicator" id="cloudSyncIndicator">NOT CONNECTED</span></div>
+   <div class="cloud-sync-heading"><div><span class="eyebrow">CROSS-DEVICE PROTECTION</span><h2 id="cloudSyncTitle">Email account sync</h2><p>Use the same verified email on the website and inside Discord. Your tracker progress is backed up to your private account and restored across devices.</p></div><span class="cloud-sync-indicator" id="cloudSyncIndicator">NOT CONNECTED</span></div>
    <div class="cloud-site-config-note" id="cloudSiteConfigNote">
     <span class="cloud-site-config-label">ONE-TIME SITE SETUP</span>
-    <p>The website owner configures the cloud project once. Everyone else only needs to sign in with Google — no project URL or API key to copy or paste.</p>
+    <p>The site handles account verification and cloud setup. Enter your email and follow the secure sign-in link; no project URL or API key is needed.</p>
    </div>
+   <form class="email-auth-form" id="cloudEmailAuthForm" data-email-auth-form>
+    <label>EMAIL ADDRESS<input name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="254" required/></label>
+    <button type="submit">SEND SECURE SIGN-IN LINK</button>
+    <p data-email-auth-status role="status" aria-live="polite">A one-time verification link will be sent to your inbox.</p>
+   </form>
    <div class="cloud-sync-actions">
-    <button class="primary" id="connectGoogleCloud" type="button" disabled>CONTINUE WITH GOOGLE</button>
-    <button class="secondary" id="cloudSyncNow" type="button" disabled>SYNC NOW</button>
-    <button class="secondary" id="cloudRestoreBackup" type="button" disabled>RESTORE CLOUD BACKUP</button>
-    <button class="ghost" id="cloudUploadLocal" type="button" disabled>UPLOAD THIS DEVICE</button>
-    <button class="ghost" id="cloudSignOut" type="button" disabled>SIGN OUT</button>
-   </div>
    <div class="cloud-sync-status" id="cloudSyncStatus" role="status" aria-live="polite">Checking the website cloud configuration…</div>
    <div class="settings-help">Automatic backup runs after changes and at least every 3 minutes while signed in. It includes tasks, revisions, Flow logs, Challenge question progress, the JEE Main chapter checklist, full-test checklists, watched lecture progress, sound preferences and recent searches. Restoring first downloads a safety copy of this device.</div>
    <div class="settings-help cloud-security-note">SECURITY · The site uses a public Supabase publishable key delivered through a same-origin Vercel Function. Publishable keys are designed to be public; Row Level Security isolates each account’s backup. Never place a Supabase secret or service-role key in browser code or the function response. One-time setup is documented in INSTALL.txt.</div>
@@ -7312,17 +7325,21 @@ header.topbar,
   <div class="google-guide-mark" aria-hidden="true">✦</div>
   <span class="eyebrow">KEEP YOUR PROGRESS SAFE</span>
   <h2 id="googleGuideTitle">Take your study progress with you.</h2>
-  <p class="google-guide-intro" id="googleGuideDescription">Connect your Google account once. Your tracker will then back up your progress automatically, so you can continue from another browser or device.</p>
+  <p class="google-guide-intro" id="googleGuideDescription">Enter your email once. After you verify the one-time sign-in link, the same account will sync your tracker between the website and Discord.</p>
   <div class="google-guide-steps">
-   <div class="google-guide-step"><span>01</span><div><strong>Connect your Google account</strong><p>Choose the Google account you want to use for your private study backup.</p></div></div>
-   <div class="google-guide-step"><span>02</span><div><strong>Let backups run automatically</strong><p>Tasks, study sessions, revision progress and preferences are backed up as you work.</p></div></div>
-   <div class="google-guide-step"><span>03</span><div><strong>Continue on another device</strong><p>Open the tracker elsewhere and sign in with the same Google account to restore your progress.</p></div></div>
+   <div class="google-guide-step"><span>01</span><div><strong>Enter your email address</strong><p>Use an inbox you can open on the device where you are signing in.</p></div></div>
+   <div class="google-guide-step"><span>02</span><div><strong>Verify the sign-in link</strong><p>The link confirms that you own the email address. Temporary study-room profiles are linked in place.</p></div></div>
+   <div class="google-guide-step"><span>03</span><div><strong>Keep studying across devices</strong><p>Tasks, study sessions, revision progress and preferences sync through the same private account.</p></div></div>
   </div>
+  <form class="email-auth-form" data-email-auth-form>
+   <label>EMAIL ADDRESS<input name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="254" required/></label>
+   <button type="submit">SEND SECURE SIGN-IN LINK</button>
+   <p data-email-auth-status role="status" aria-live="polite">We will never sign you in based on an unverified email address.</p>
+  </form>
   <div class="google-guide-actions">
-   <button class="primary" id="googleGuideConnect" type="button">CONNECT WITH GOOGLE</button>
    <button class="ghost" id="googleGuideLater" type="button">DO THIS LATER</button>
   </div>
-  <p class="google-guide-note">Your tracker still works when you skip this. Progress will remain saved in this browser until you connect an account.</p>
+  <p class="google-guide-note">Your tracker still works when you skip this. Progress remains saved locally until you connect an email account.</p>
   <p class="google-guide-status" id="googleGuideStatus" role="status" aria-live="polite" hidden></p>
  </div>
 </dialog>
@@ -8607,19 +8624,16 @@ document.getElementById('desktopPairButton').addEventListener('click',createDesk
 // Google-account cloud backup (Supabase Auth + per-user RLS-protected snapshot).
 const CLOUD_CONFIG_KEY='jee2027-supabase-config-v1';
 const CLOUD_META_KEY='jee2027-cloud-sync-meta-v1';
-const GOOGLE_GUIDE_COMPLETE_KEY='jee2027-google-guide-complete-v1';
-const GOOGLE_GUIDE_DISMISSED_KEY='jee2027-google-guide-dismissed-v1';
-function isGoogleAccount(user){
- const meta=user?.app_metadata||{};
- return meta.provider==='google'||(Array.isArray(meta.providers)&&meta.providers.includes('google'))||(Array.isArray(user?.identities)&&user.identities.some(identity=>identity?.provider==='google'));
-}
-function completeGoogleGuide(){
- try{localStorage.setItem(GOOGLE_GUIDE_COMPLETE_KEY,'1')}catch(e){}
- try{sessionStorage.removeItem(GOOGLE_GUIDE_DISMISSED_KEY)}catch(e){}
+const EMAIL_GUIDE_COMPLETE_KEY='jee2027-email-guide-complete-v1';
+const EMAIL_GUIDE_DISMISSED_KEY='jee2027-email-guide-dismissed-v1';
+function isPermanentCloudAccount(user){return !!user&&user.is_anonymous!==true}
+function completeEmailGuide(){
+ try{localStorage.setItem(EMAIL_GUIDE_COMPLETE_KEY,'1')}catch(e){}
+ try{sessionStorage.removeItem(EMAIL_GUIDE_DISMISSED_KEY)}catch(e){}
  const dialog=document.getElementById('googleGuideDialog');
  if(dialog?.open)dialog.close('connected');
 }
-async function maybeShowGoogleGuide(){
+async function maybeShowEmailGuide(){
  const dialog=document.getElementById('googleGuideDialog');
  if(!dialog||!cloudConfig.url||!cloudConfig.key)return;
  // Re-read the persisted Supabase session before deciding to show onboarding.
@@ -8636,7 +8650,7 @@ async function maybeShowGoogleGuide(){
      const {data:userData}=await cloudClient.auth.getUser();
      if(userData?.user)cloudUser=userData.user;
     }catch(e){}
-    if(isGoogleAccount(cloudUser))completeGoogleGuide();
+    if(isPermanentCloudAccount(cloudUser))completeEmailGuide();
     return;
    }
   }catch(error){
@@ -8644,23 +8658,23 @@ async function maybeShowGoogleGuide(){
    return;
   }
  }
- if(cloudUser){if(isGoogleAccount(cloudUser))completeGoogleGuide();return}
+ if(cloudUser){if(isPermanentCloudAccount(cloudUser))completeEmailGuide();return}
  // A saved cloud timestamp proves this browser has completed setup before.
  // Do not show first-time onboarding again just because this page has not yet
  // restored its auth session; the Settings sign-in button remains available.
  const savedCloud=cloudMeta();
- if(savedCloud?.userId&&savedCloud?.updatedAt){completeGoogleGuide();return}
- try{if(localStorage.getItem(GOOGLE_GUIDE_COMPLETE_KEY)==='1'||sessionStorage.getItem(GOOGLE_GUIDE_DISMISSED_KEY)==='1')return}catch(e){}
+ if(savedCloud?.userId&&savedCloud?.updatedAt){completeEmailGuide();return}
+ try{if(localStorage.getItem(EMAIL_GUIDE_COMPLETE_KEY)==='1'||sessionStorage.getItem(EMAIL_GUIDE_DISMISSED_KEY)==='1')return}catch(e){}
  if(typeof dialog.show==='function'&&!dialog.open)dialog.show();
 }
 function deferGoogleGuide(){
- try{sessionStorage.setItem(GOOGLE_GUIDE_DISMISSED_KEY,'1')}catch(e){}
+ try{sessionStorage.setItem(EMAIL_GUIDE_DISMISSED_KEY,'1')}catch(e){}
  const dialog=document.getElementById('googleGuideDialog');
  if(dialog?.open)dialog.close('later');
 }
 // Cloud credentials are server-managed. Do not revive a stale per-browser
 // Supabase URL/key: an obsolete project can be deleted while this browser's
-// localStorage survives, sending Google sign-in to a dead hostname.
+// localStorage survives, sending Email sign-in to a dead hostname.
 let cloudConfig={url:'',key:'',vapidPublicKey:''};
 let cloudConfigSource='missing';
 let cloudConfigPromise=null;
@@ -8698,7 +8712,7 @@ function isBackgroundPushSupported(){
  return !!(window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);
 }
 async function pushAction(action,payload={}){
- if(!cloudClient||!cloudUser)throw new Error('Connect your Google account first.');
+ if(!cloudClient||!cloudUser)throw new Error('Connect your email account first.');
  const {data,error}=await cloudClient.functions.invoke('jee-tracker-push',{body:{action,...payload}});
  if(error)throw new Error(error.message||'The push service could not be reached.');
  if(data?.error)throw new Error(data.error);
@@ -8710,7 +8724,7 @@ function renderBackgroundPushStatus(){
  if(!status||!badge||!enable||!test||!disable)return;
  const permission=typeof Notification!=='undefined'?Notification.permission:'unsupported';
  if(!cloudUser){
-  status.textContent='Connect your Google account in Cross-device Protection before enabling background notifications.';
+  status.textContent='Connect your email account in Cross-device Protection before enabling background notifications.';
   badge.textContent='SIGN IN REQUIRED';enable.disabled=true;enable.hidden=false;test.hidden=true;disable.hidden=true;return;
  }
  enable.disabled=false;
@@ -8752,7 +8766,7 @@ async function refreshBackgroundPushStatus(){
     save();if(typeof renderAccountability==='function')renderAccountability();
    }
   }
-  if(backgroundPushThisDeviceEnabled)backgroundPushStatusText=`This browser is subscribed. Notifications are enabled on ${cloudPushSubscriptionCount} device(s) for this Google account.`;
+  if(backgroundPushThisDeviceEnabled)backgroundPushStatusText=`This browser is subscribed. Notifications are enabled on ${cloudPushSubscriptionCount} device(s) for this email account.`;
   else backgroundPushStatusText=permissionText();
  }catch(error){
   backgroundPushStatusText=`Could not check background notification status: ${error.message}`;
@@ -8766,7 +8780,7 @@ function permissionText(){
  return Notification.permission==='granted'?'Permission is granted. Click ENABLE ON THIS DEVICE to finish setup.':'Enable browser notifications to receive reminders when the tracker tab is closed.';
 }
 async function enableBackgroundPush(){
- if(!cloudUser){toast('Connect your Google account first.');return}
+ if(!cloudUser){toast('Connect your email account first.');return}
  if(!isBackgroundPushSupported()){toast('This browser does not support background push notifications.');return}
  const button=document.getElementById('enableBackgroundPush');if(button)button.disabled=true;
  try{
@@ -8799,7 +8813,7 @@ async function enableBackgroundPush(){
   const response=await pushAction('register',{subscription:subscription.toJSON()});
   cloudPushSubscriptionCount=Number(response.subscriptionCount)||0;
   backgroundPushThisDeviceEnabled=true;
-  backgroundPushStatusText=`Notifications are enabled on this browser. ${cloudPushSubscriptionCount} device(s) are registered for this Google account.`;
+  backgroundPushStatusText=`Notifications are enabled on this browser. ${cloudPushSubscriptionCount} device(s) are registered for this email account.`;
   await syncBackgroundAlarmSchedule();
   renderBackgroundPushStatus();
   toast('Background notifications enabled on this device. Use TEST NOTIFICATION to verify delivery.');
@@ -8843,7 +8857,7 @@ async function testBackgroundPush(){
 
 async function createDesktopPairCode(){
  const button=document.getElementById('desktopPairButton'),status=document.getElementById('desktopPairStatus'),box=document.getElementById('desktopPairCodeBox'),codeEl=document.getElementById('desktopPairCode'),expiry=document.getElementById('desktopPairExpiry');
- if(!cloudUser||!cloudClient){if(status)status.textContent='Connect your Google account first.';return}
+ if(!cloudUser||!cloudClient){if(status)status.textContent='Connect your email account first.';return}
  if(button)button.disabled=true;
  if(status)status.textContent='Creating a secure one-time pairing code…';
  if(box)box.hidden=true;
@@ -8916,20 +8930,26 @@ function setCloudStatus(message,stateName='neutral'){
  if(status){status.textContent=message;status.dataset.state=stateName}
  if(indicator){indicator.textContent=stateName==='connected'?'CLOUD CONNECTED':stateName==='warning'?'ACTION NEEDED':stateName==='error'?'SYNC ERROR':cloudUser?'SIGNED IN':'NOT CONNECTED';indicator.className='cloud-sync-indicator '+(stateName==='connected'?'connected':stateName==='warning'?'warning':stateName==='error'?'error':'')}
 }
+function emailAuthFormMarkup(){
+ return '<form class="email-auth-form" data-email-auth-form><label>EMAIL ADDRESS<input name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="254" required/></label><button type="submit">SEND SECURE SIGN-IN LINK</button><p data-email-auth-status role="status" aria-live="polite">Use an inbox you can open on this device.</p></form>';
+}
 function updateCloudSyncUi(message=null,stateName=null){
  const connected=!!cloudUser,configured=!!(cloudConfig.url&&cloudConfig.key);
- const connect=document.getElementById('connectGoogleCloud'),sync=document.getElementById('cloudSyncNow'),restore=document.getElementById('cloudRestoreBackup'),upload=document.getElementById('cloudUploadLocal'),signout=document.getElementById('cloudSignOut');
- if(connect)connect.disabled=!configured||connected;
+ const emailForm=document.getElementById('cloudEmailAuthForm');
+ const emailSubmit=emailForm?.querySelector('button[type="submit"]');
+ const sync=document.getElementById('cloudSyncNow'),restore=document.getElementById('cloudRestoreBackup'),upload=document.getElementById('cloudUploadLocal'),signout=document.getElementById('cloudSignOut');
+ if(emailSubmit)emailSubmit.disabled=!configured||!!(cloudUser&&!cloudUser.is_anonymous);
  if(sync)sync.disabled=!connected||!cloudReady||cloudNeedsChoice||cloudConflict||cloudBusy;
  if(restore)restore.disabled=!connected||!cloudNeedsChoice&&!cloudConflict;
  if(upload)upload.disabled=!connected||!cloudNeedsChoice&&!cloudConflict;
  if(signout)signout.disabled=!connected;
  if(message){setCloudStatus(message,stateName||'neutral');return}
- if(!configured){setCloudStatus(cloudConfigLoadError?'The website cloud setup could not be loaded. The site owner needs to configure the shared Vercel settings. Your local study data is still saving normally.':'The site owner has not finished the one-time cloud setup yet. Once configured, everyone can sign in with Google — no keys or project URL need to be entered here.');return}
- if(!connected){setCloudStatus('Cloud project configured. Connect with Google to enable automatic backups.');return}
+ if(!configured){setCloudStatus(cloudConfigLoadError?'The website cloud setup could not be loaded. Your local study data is still saving normally.':'The site owner has not finished the one-time cloud setup yet. Your local tracker data continues to save.');return}
+ if(!connected){setCloudStatus('Cloud project configured. Enter your email and verify the sign-in link to enable automatic backups.');return}
+ if(cloudUser.is_anonymous){setCloudStatus('Temporary student profile active. Link a verified email to keep this profile and sync it across devices.','warning');return}
  if(cloudNeedsChoice||cloudConflict){setCloudStatus('A cloud backup already exists or changed on another device. Restore it to this browser, or explicitly upload this device to replace the cloud copy. Automatic sync is paused to prevent overwriting newer progress.','warning');return}
- if(cloudReady){const meta=cloudMeta();setCloudStatus(`Connected as ${cloudUser.email||'Google account'}. Automatic backup is active every 3 minutes and after changes. Last cloud save: ${cloudTimestamp(meta?.updatedAt)}.`,'connected');return}
- setCloudStatus(`Signed in as ${cloudUser.email||'Google account'}. Checking your cloud backup…`);
+ if(cloudReady){const meta=cloudMeta();setCloudStatus(`Connected as ${cloudUser.email||'email account'}. Automatic backup is active every 3 minutes and after changes. Last cloud save: ${cloudTimestamp(meta?.updatedAt)}.`,'connected');return}
+ setCloudStatus(`Signed in as ${cloudUser.email||'email account'}. Checking your cloud backup…`);
 }
 function isDiscordEmbeddedWorkspace(){
  try{return window.parent!==window&&new URLSearchParams(window.parent.location.search).has('frame_id')}catch(error){return false}
@@ -9037,13 +9057,46 @@ async function initCloudSync(force=false){
  try{
   const createClient=await loadSupabaseSdk();
   if(!cloudClient||force){
-   cloudClient=createClient(cloudConfig.url,cloudConfig.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}});
+   cloudClient=createClient(cloudConfig.url,cloudConfig.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:isDiscordEmbeddedWorkspace()?'implicit':'pkce'}});
    cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT'){cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved and your local tracker data is unchanged.')}else if(event==='SIGNED_IN'||event==='INITIAL_SESSION'){handleCloudSession(session).catch(err=>{console.error(err);setCloudStatus(err.message,'error')})}else if(event==='TOKEN_REFRESHED'){cloudUser=session?.user||cloudUser;updateCloudSyncUi()}},0)});
   }
-  // Discord opens this canonical-origin page through its external-link command.
+  // A Discord email link is completed in the user's normal browser. The
+  // verified session is returned to the waiting Activity through the existing
+  // single-use database handoff; raw tokens are never put into Activity URLs.
+  const activityEmailCallback=callbackUrl.searchParams.get('activity_email_callback')==='1';
+  const activityEmailHandoff=callbackUrl.searchParams.get('handoff')||'';
+  if(activityEmailCallback){
+   const callbackTokens=new URLSearchParams(callbackUrl.hash.replace(/^#/,''));
+   const callbackError=callbackTokens.get('error_description')||callbackUrl.searchParams.get('error_description')||callbackTokens.get('error');
+   if(callbackError)throw new Error('Email verification was not completed: '+callbackError);
+   const accessToken=callbackTokens.get('access_token'),refreshToken=callbackTokens.get('refresh_token');
+   if(!/^[A-Za-z0-9_-]{43}$/.test(activityEmailHandoff))throw new Error('The email sign-in handoff is invalid. Return to Discord and request a new link.');
+   if(!accessToken||!refreshToken)throw new Error('The email link did not return a verified session. Open the newest sign-in link in the same browser, then retry.');
+   const {data:emailSessionData,error:emailSessionError}=await cloudClient.auth.setSession({access_token:accessToken,refresh_token:refreshToken});
+   if(emailSessionError)throw new Error('The email was verified, but the website could not establish your session: '+emailSessionError.message);
+   const {data:verifiedUserData,error:verifiedUserError}=await cloudClient.auth.getUser();
+   if(verifiedUserError||!verifiedUserData?.user)throw new Error('The email sign-in could not be verified. Request a new link.');
+   const {data:refreshedEmailAuth,error:emailRefreshError}=await cloudClient.auth.refreshSession();
+   if(emailRefreshError||!refreshedEmailAuth?.session)throw new Error('The email was verified, but the account session could not be refreshed. '+(emailRefreshError?.message||''));
+   const {data:emailHandoffComplete,error:emailHandoffError}=await cloudClient.rpc('complete_jee_activity_auth_handoff',{
+    p_handoff_token:activityEmailHandoff,
+    p_access_token:refreshedEmailAuth.session.access_token,
+    p_refresh_token:refreshedEmailAuth.session.refresh_token
+   });
+   if(emailHandoffError)throw new Error('Email verified, but the secure Discord handoff failed: '+emailHandoffError.message);
+   if(!emailHandoffComplete)throw new Error('This Discord sign-in request expired. Return to Discord and request a fresh email link.');
+   ['activity_email_callback','handoff','error','error_description'].forEach(key=>callbackUrl.searchParams.delete(key));
+   callbackUrl.hash='';
+   window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search);
+   await handleCloudSession(refreshedEmailAuth.session);
+   completeEmailGuide();
+   updateCloudSyncUi('Email verified. Return to Discord; the same account is now being connected there.','connected');
+   return;
+  }
+  // Discord opens this canonical-origin page through the external-link command.
   // PKCE is therefore stored in the normal browser origin, never in a blocked popup.
   if(activityAuthStart){
-   if(!/^[A-Za-z0-9_-]{43}$/.test(activityHandoff))throw new Error('The Discord sign-in handoff is invalid. Start Google sign-in again from the Activity.');
+   if(!/^[A-Za-z0-9_-]{43}$/.test(activityHandoff))throw new Error('The Discord sign-in handoff is invalid. Start Email sign-in again from the Activity.');
    // Store the one-time handoff in the canonical website origin. Redirect to
    // the already-approved root URL so no additional Supabase allowlist entry is needed.
    localStorage.setItem(activityHandoffStorageKey,JSON.stringify({token:activityHandoff,startedAt:Date.now()}));
@@ -9062,10 +9115,10 @@ async function initCloudSync(force=false){
     localStorage.removeItem(activityHandoffStorageKey);
     const message=String(oauthStartError.message||'');
     if(/manual.*link|link.*disabled|identity.*linking/i.test(message)){
-     throw new Error('Google account linking is disabled in Supabase. Enable Authentication → Settings → Allow manual linking, then retry. Your room membership is unchanged.');
+     throw new Error('email account linking is disabled in Supabase. Enable Authentication → Settings → Allow manual linking, then retry. Your room membership is unchanged.');
     }
     if(/already.*(linked|registered|exists)|identity.*already/i.test(message)){
-     throw new Error('This Google account is already linked to a different JEE Tracker account. Sign in with the Google account already linked to this student, or use another Google account.');
+     throw new Error('This email account is already linked to a different JEE Tracker account. Sign in with the email account already linked to this student, or use another email account.');
     }
     throw oauthStartError;
    }
@@ -9083,10 +9136,10 @@ async function initCloudSync(force=false){
    }catch(error){}
    ['error','error_code','error_description','state'].forEach(key=>callbackUrl.searchParams.delete(key));
    window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
-   throw new Error('Google sign-in was not completed: '+oauthError);
+   throw new Error('Email sign-in was not completed: '+oauthError);
   }
   if(oauthCode){
-   updateCloudSyncUi('Finishing Google sign-in…');
+   updateCloudSyncUi('Finishing Email sign-in…');
    const {error:exchangeError}=await cloudClient.auth.exchangeCodeForSession(oauthCode);
    if(exchangeError)throw new Error('Google returned successfully, but the session could not be completed: '+exchangeError.message);
    // Identity linking makes the user permanent immediately, but the JWT held
@@ -9106,9 +9159,9 @@ async function initCloudSync(force=false){
     const {data:sessionResult,error:sessionError}=await cloudClient.auth.getSession();
     if(sessionError)throw sessionError;
     const session=sessionResult?.session;
-    if(!session?.access_token||!session?.refresh_token)throw new Error('Google sign-in completed, but no session was available to return to Discord.');
+    if(!session?.access_token||!session?.refresh_token)throw new Error('Email sign-in completed, but no session was available to return to Discord.');
     const {data:userResult,error:userError}=await cloudClient.auth.getUser();
-    if(userError||!userResult?.user)throw new Error('Google sign-in could not be verified. Please retry from Discord.');
+    if(userError||!userResult?.user)throw new Error('Email sign-in could not be verified. Please retry from Discord.');
     const {data:handoffComplete,error:handoffError}=await cloudClient.rpc('complete_jee_activity_auth_handoff',{
      p_handoff_token:pendingHandoff,
      p_access_token:session.access_token,
@@ -9116,13 +9169,13 @@ async function initCloudSync(force=false){
     });
     if(handoffError)throw new Error('Google is connected in this browser, but the secure Discord handoff failed: '+handoffError.message);
     if(!handoffComplete)throw new Error('This Discord sign-in request expired. Return to Discord and try again.');
-    updateCloudSyncUi('Google sign-in complete. Return to Discord; the Activity is connecting your account.','connected');
+    updateCloudSyncUi('Email sign-in complete. Return to Discord; the Activity is connecting your account.','connected');
    }
    ['code','state','iss','activity_auth_start','handoff'].forEach(key=>callbackUrl.searchParams.delete(key));
    window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
   }
   const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
-  await handleCloudSession(data?.session||null);if(isGoogleAccount(data?.session?.user))completeGoogleGuide();else maybeShowGoogleGuide();
+  await handleCloudSession(data?.session||null);if(isPermanentCloudAccount(data?.session?.user))completeEmailGuide();else maybeShowEmailGuide();
  }catch(error){console.error(error);updateCloudSyncUi(error.message,'error')}
 }
 // Read the same lecture-progress key used by the Library and lecture checklist.
@@ -9138,7 +9191,7 @@ function readLectureProgress(){
 }
 function makeCloudBackupPayload(){return {format:'jee2027-tracker-cloud-backup',version:1,exportedAt:new Date().toISOString(),state:JSON.parse(JSON.stringify(state)),lectureProgress:readLectureProgress(),searchHistory:(()=>{try{const v=JSON.parse(localStorage.getItem('jee2027-search-history-v1')||'[]');return Array.isArray(v)?v.slice(0,8):[]}catch(e){return []}})()}}
 async function fetchCloudBackupRow(){
- if(!cloudClient||!cloudUser)throw new Error('Connect your Google account first.');
+ if(!cloudClient||!cloudUser)throw new Error('Connect your email account first.');
  const {data,error}=await cloudClient.from('jee_tracker_backups').select('payload,updated_at,revision').eq('user_id',cloudUser.id).maybeSingle();
  if(error)throw error;return data||null;
 }
@@ -9179,9 +9232,9 @@ async function handleCloudSession(session){
  if(cloudSessionHandling){cloudPendingSession=session;return}
  cloudSessionHandling=true;
  try{
-  cloudUser=session?.user||null;if(isGoogleAccount(cloudUser))completeGoogleGuide();cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;
+  cloudUser=session?.user||null;if(isPermanentCloudAccount(cloudUser))completeEmailGuide();cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;
   if(!cloudUser){if(cloudRealtimeChannel){try{await cloudClient?.removeChannel(cloudRealtimeChannel)}catch(e){}cloudRealtimeChannel=null;cloudRealtimeUserId=null}updateCloudSyncUi();return}
-  await ensureCloudRealtimeSubscription();updateCloudSyncUi(`Signed in as ${cloudUser.email||'Google account'}. Checking cloud backup…`);
+  await ensureCloudRealtimeSubscription();updateCloudSyncUi(`Signed in as ${cloudUser.email||'email account'}. Checking cloud backup…`);
   const row=await fetchCloudBackupRow();
   if(!row){cloudBaseUpdatedAt=null;cloudReady=true;clearCloudDirty();await writeCloudBackup(null);return}
   cloudBaseUpdatedAt=row.updated_at||null;const meta=cloudMeta(),sameUser=meta?.userId===cloudUser.id;
@@ -9189,13 +9242,13 @@ async function handleCloudSession(session){
   if(sameRevision){
    cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;
    if(localDirty){markCloudDirty();updateCloudSyncUi('Local changes are waiting to sync. The cloud copy has not changed, so these edits can be backed up safely.');scheduleCloudSync()}
-   else updateCloudSyncUi(`Connected as ${cloudUser.email||'Google account'}. This browser is up to date with the cloud copy from ${cloudTimestamp(cloudBaseUpdatedAt)}.`,'connected');
+   else updateCloudSyncUi(`Connected as ${cloudUser.email||'email account'}. This browser is up to date with the cloud copy from ${cloudTimestamp(cloudBaseUpdatedAt)}.`,'connected');
    return;
   }
   const firstUseOnThisDevice=!HAD_LOCAL_STATE_AT_START&&!meta&&!localStorage.getItem(CLOUD_DIRTY_KEY);
   const safeToFastForward=firstUseOnThisDevice||(sameUser&&!localDirty);
   if(safeToFastForward){await applyRemoteCloudRow(row,firstUseOnThisDevice?'Your Google backup was restored automatically on this new device.':'Your other device’s latest changes were restored automatically.')}
-  else{cloudReady=false;cloudNeedsChoice=true;cloudConflict=sameUser;updateCloudSyncUi(`A cloud backup from ${cloudTimestamp(cloudBaseUpdatedAt)} was found for ${cloudUser.email||'this Google account'}. This device also has local data that may be newer, so nothing was overwritten. Choose RESTORE CLOUD BACKUP or UPLOAD THIS DEVICE after reviewing the copies.`,'warning')}
+  else{cloudReady=false;cloudNeedsChoice=true;cloudConflict=sameUser;updateCloudSyncUi(`A cloud backup from ${cloudTimestamp(cloudBaseUpdatedAt)} was found for ${cloudUser.email||'this email account'}. This device also has local data that may be newer, so nothing was overwritten. Choose RESTORE CLOUD BACKUP or UPLOAD THIS DEVICE after reviewing the copies.`,'warning')}
  }finally{
   cloudSessionHandling=false;
   if(cloudUser&&cloudReady)setTimeout(()=>refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(error=>console.warn('Push initialization failed',error)),500);
@@ -9203,11 +9256,11 @@ async function handleCloudSession(session){
  }
 }
 async function writeCloudBackup(expectedUpdatedAt){
- if(!cloudClient||!cloudUser)throw new Error('Google account is not connected.');
+ if(!cloudClient||!cloudUser)throw new Error('email account is not connected.');
  const payload=makeCloudBackupPayload();
  const {data,error}=await cloudClient.rpc('save_jee_tracker_backup',{p_payload:payload,p_expected_updated_at:expectedUpdatedAt||null});
  if(error){if(String(error.message||'').includes('CLOUD_VERSION_CONFLICT')){cloudConflict=true;cloudNeedsChoice=true;cloudReady=false;updateCloudSyncUi('The cloud copy changed on another device. Restore the latest cloud backup or explicitly upload this device. Your local data is safe.','warning');return false}throw error}
- const row=Array.isArray(data)?data[0]:data;const stamp=row?.updated_at||new Date().toISOString();cloudBaseUpdatedAt=stamp;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;clearCloudDirty();setCloudMeta(stamp);updateCloudSyncUi(`Cloud backup saved for ${cloudUser.email||'your Google account'} · ${cloudTimestamp(stamp)}.`,'connected');return true;
+ const row=Array.isArray(data)?data[0]:data;const stamp=row?.updated_at||new Date().toISOString();cloudBaseUpdatedAt=stamp;cloudReady=true;cloudNeedsChoice=false;cloudConflict=false;clearCloudDirty();setCloudMeta(stamp);updateCloudSyncUi(`Cloud backup saved for ${cloudUser.email||'your email account'} · ${cloudTimestamp(stamp)}.`,'connected');return true;
 }
 async function syncCloudNow(options={}){
  if(!cloudUser||!cloudClient||cloudBusy||cloudSuppressAutosave)return false;
@@ -9232,9 +9285,9 @@ function scheduleCloudSync(){
 }
 async function uploadThisDeviceToCloud(){
  if(!cloudUser)return;
- if(!confirm('Upload this browser’s current tracker data and replace the cloud backup for this Google account? Your local data will not be changed.'))return;
+ if(!confirm('Upload this browser’s current tracker data and replace the cloud backup for this email account? Your local data will not be changed.'))return;
  cloudBusy=true;updateCloudSyncUi('Preparing a new cloud backup…');
- try{const row=await fetchCloudBackupRow();cloudBaseUpdatedAt=row?.updated_at||null;cloudNeedsChoice=false;cloudConflict=false;const ok=await writeCloudBackup(cloudBaseUpdatedAt);if(ok)toast('This device is now backed up to your Google account.')}
+ try{const row=await fetchCloudBackupRow();cloudBaseUpdatedAt=row?.updated_at||null;cloudNeedsChoice=false;cloudConflict=false;const ok=await writeCloudBackup(cloudBaseUpdatedAt);if(ok)toast('This device is now backed up to your email account.')}
  catch(error){console.error(error);updateCloudSyncUi(`Could not upload: ${error.message}`,'error')}
  finally{cloudBusy=false;updateCloudSyncUi()}
 }
@@ -9290,7 +9343,7 @@ function makeGoogleHandoffToken(){
 async function connectGoogleFromDiscordActivity(){
  setGoogleConnectFeedback('Preparing a secure sign-in request…');
  await loadSharedCloudConfig();
- if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
+ if(!cloudConfig.url||!cloudConfig.key)throw new Error('Email account sync is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
  if(!cloudClient)await initCloudSync(true);
  if(!cloudClient)throw new Error('Supabase is not configured.');
 
@@ -9300,7 +9353,7 @@ async function connectGoogleFromDiscordActivity(){
   const detail=createError.message||'Unknown Supabase error';
   throw new Error(/failed to fetch|networkerror|load failed/i.test(detail)
    ?'Supabase request failed from Discord. Check the Discord Activities URL Mapping /supabase-api → jvdqndgupmgjktqqscdc.supabase.co.'
-   :'Could not prepare a secure Google sign-in handoff: '+detail);
+   :'Could not prepare a secure Email sign-in handoff: '+detail);
  }
  if(!created)throw new Error('Could not reserve a sign-in handoff. Please retry.');
 
@@ -9311,7 +9364,7 @@ async function connectGoogleFromDiscordActivity(){
  let bridge=null;
  try{bridge=window.parent?.JEE_TRACKER_ACTIVITY_BRIDGE||null}catch(error){}
  let launchResult=null;
- setGoogleConnectFeedback('Opening the secure Google sign-in prompt…');
+ setGoogleConnectFeedback('Opening the secure Email sign-in prompt…');
  if(typeof bridge?.requestGoogleAuth==='function'){
   launchResult=await bridge.requestGoogleAuth({url:authUrl.href,handoff},window);
  }else{
@@ -9341,26 +9394,26 @@ async function connectGoogleFromDiscordActivity(){
     }
     if(payload.type!=='JEE_TRACKER_GOOGLE_AUTH_LAUNCHED')return;
     if(payload.ok)finish(null,{opened:true});
-    else finish(new Error(payload.error||'Discord could not open the Google sign-in page.'));
+    else finish(new Error(payload.error||'Discord could not open the Email sign-in page.'));
    };
    window.addEventListener('message',onMessage);
-   promptTimeoutId=setTimeout(()=>finish(new Error('Discord did not receive the Google sign-in request. Close and reopen the Activity, then try again.')),15000);
-   timeoutId=setTimeout(()=>finish(new Error('Google sign-in was not opened. Close and reopen the Activity, then try again.')),180000);
-   setGoogleConnectFeedback('Requesting a secure Google sign-in prompt from Discord…');
+   promptTimeoutId=setTimeout(()=>finish(new Error('Discord did not receive the Email sign-in request. Close and reopen the Activity, then try again.')),15000);
+   timeoutId=setTimeout(()=>finish(new Error('Email sign-in was not opened. Close and reopen the Activity, then try again.')),180000);
+   setGoogleConnectFeedback('Requesting a secure Email sign-in prompt from Discord…');
    try{
     window.parent.postMessage({type:'JEE_TRACKER_OPEN_GOOGLE_AUTH',url:authUrl.href,handoff},'*');
    }catch(error){finish(error)}
   });
  }
- if(!launchResult?.opened)throw new Error('Discord did not confirm that Google sign-in opened.');
+ if(!launchResult?.opened)throw new Error('Discord did not confirm that Email sign-in opened.');
 
- updateCloudSyncUi('Google sign-in opened in your browser. Complete it there, then return to this Activity…');
- setGoogleConnectFeedback('Google sign-in opened. Complete it in your browser, then return to Discord…');
+ updateCloudSyncUi('Email sign-in opened in your browser. Complete it there, then return to this Activity…');
+ setGoogleConnectFeedback('Email sign-in opened. Complete it in your browser, then return to Discord…');
 
  const deadline=Date.now()+5*60*1000;
  while(Date.now()<deadline){
   const {data:handoffData,error:redeemError}=await cloudClient.rpc('redeem_jee_activity_auth_handoff',{p_handoff_token:handoff});
-  if(redeemError)throw new Error('Could not receive your Google sign-in: '+redeemError.message);
+  if(redeemError)throw new Error('Could not receive your Email sign-in: '+redeemError.message);
   if(handoffData?.access_token&&handoffData?.refresh_token){
    const {data:sessionData,error:sessionError}=await cloudClient.auth.setSession({
     access_token:handoffData.access_token,
@@ -9368,13 +9421,13 @@ async function connectGoogleFromDiscordActivity(){
    });
    if(sessionError)throw new Error('Google authenticated successfully, but Discord could not establish the tracker session: '+sessionError.message);
    await handleCloudSession(sessionData?.session||null);
-   updateCloudSyncUi('Google account connected. The Activity is now syncing with the same cloud backup as the website.','connected');
-   toast('Google account connected. Discord and the website now share this account.');
+   updateCloudSyncUi('email account connected. The Activity is now syncing with the same cloud backup as the website.','connected');
+   toast('email account connected. Discord and the website now share this account.');
    return;
   }
   await sleepForGoogleHandoff(1800);
  }
- throw new Error('Google sign-in was opened, but it was not completed within five minutes. Return to Discord and try again.');
+ throw new Error('Email sign-in was opened, but it was not completed within five minutes. Return to Discord and try again.');
 }
 
 let googleAuthLastError='',googleConnectFeedbackElement=null;
@@ -9401,15 +9454,15 @@ async function startGoogleConnect(button){
   button.insertAdjacentElement('afterend',feedback);
  }
  googleConnectFeedbackElement=feedback;
- setGoogleConnectFeedback('Starting secure Google sign-in…');
+ setGoogleConnectFeedback('Starting secure Email sign-in…');
  try{
   const started=await connectGoogleCloud();
-  if(started===false)setGoogleConnectFeedback(googleAuthLastError||'Google sign-in could not start. Please try again.',true);
-  else if(!isDiscordEmbeddedWorkspace())setGoogleConnectFeedback('Opening Google sign-in…');
+  if(started===false)setGoogleConnectFeedback(googleAuthLastError||'Email sign-in could not start. Please try again.',true);
+  else if(!isDiscordEmbeddedWorkspace())setGoogleConnectFeedback('Opening Email sign-in…');
  }catch(error){
-  googleAuthLastError=error?.message||'Google sign-in failed.';
+  googleAuthLastError=error?.message||'Email sign-in failed.';
   setGoogleConnectFeedback(googleAuthLastError,true);
-  console.error('Google sign-in click failed:',error);
+  console.error('Email sign-in click failed:',error);
  }finally{
   button.disabled=false;
   button.dataset.googleBusy='0';
@@ -9418,7 +9471,7 @@ async function startGoogleConnect(button){
  }
 }
 async function connectGoogleCloud(){
- if(googleAuthAttemptActive){googleAuthLastError='A Google sign-in attempt is already running. Please wait or reload the Activity.';setGoogleConnectFeedback(googleAuthLastError,true);return false}
+ if(googleAuthAttemptActive){googleAuthLastError='A Email sign-in attempt is already running. Please wait or reload the Activity.';setGoogleConnectFeedback(googleAuthLastError,true);return false}
  googleAuthAttemptActive=true;googleAuthLastError='';
  try{
   setGoogleConnectFeedback('Checking the cloud connection…');
@@ -9430,7 +9483,7 @@ async function connectGoogleCloud(){
    return true;
   }
   await loadSharedCloudConfig();
-  if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
+  if(!cloudConfig.url||!cloudConfig.key)throw new Error('Email account sync is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
   if(!cloudClient)await initCloudSync(true);
   if(!cloudClient)throw new Error('Supabase is not configured.');
   const redirectTo='https://jeetracker-fawn.vercel.app/';
@@ -9445,32 +9498,130 @@ async function connectGoogleCloud(){
   if(authResult.error){
    const message=String(authResult.error.message||'');
    if(currentUser?.is_anonymous&&/manual.*link|link.*disabled|identity.*linking/i.test(message)){
-    throw new Error('Google account linking is disabled in Supabase. Enable Authentication → Settings → Allow manual linking, then retry. Your room membership is unchanged.');
+    throw new Error('email account linking is disabled in Supabase. Enable Authentication → Settings → Allow manual linking, then retry. Your room membership is unchanged.');
    }
    if(/already.*(linked|registered|exists)|identity.*already/i.test(message)){
-    throw new Error('This Google account is already linked to a different JEE Tracker account. Sign in with the Google account already linked to this student, or use another Google account.');
+    throw new Error('This email account is already linked to a different JEE Tracker account. Sign in with the email account already linked to this student, or use another email account.');
    }
    throw authResult.error;
   }
   return true;
  }catch(error){
-  googleAuthLastError=error?.message||'Google sign-in could not start.';
+  googleAuthLastError=error?.message||'Email sign-in could not start.';
   console.error(error);
-  updateCloudSyncUi(`Google sign-in could not start: ${googleAuthLastError}`,'error');
+  updateCloudSyncUi(`Email sign-in could not start: ${googleAuthLastError}`,'error');
   setGoogleConnectFeedback(googleAuthLastError,true);
   const guideStatus=document.getElementById('googleGuideStatus');
   if(guideStatus&&document.getElementById('googleGuideDialog')?.open){guideStatus.textContent=googleAuthLastError;guideStatus.hidden=false}
-  toast('Google sign-in: '+googleAuthLastError);
+  toast('Email sign-in: '+googleAuthLastError);
   return false;
  }finally{googleAuthAttemptActive=false}
 }
 async function signOutCloud(){if(!cloudClient)return;try{const {error}=await cloudClient.auth.signOut();if(error)throw error;if(cloudRealtimeChannel){try{await cloudClient.removeChannel(cloudRealtimeChannel)}catch(e){}cloudRealtimeChannel=null;cloudRealtimeUserId=null}cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved; local tracker data is unchanged.')}catch(error){updateCloudSyncUi(`Sign-out failed: ${error.message}`,'error')}}
 function queueCloudSync(){if(!cloudSuppressAutosave)scheduleCloudSync()}
-document.getElementById('connectGoogleCloud').addEventListener('click',event=>startGoogleConnect(event.currentTarget));
-document.getElementById('googleGuideConnect').addEventListener('click',event=>startGoogleConnect(event.currentTarget));
+let emailAuthAttemptActive=false;
+const TRACKER_CANONICAL_ORIGIN='https://jeetracker-fawn.vercel.app';
+function emailAuthErrorMessage(error){
+ const message=String(error?.message||'Could not send the sign-in link.');
+ if(/manual.*link|link.*disabled|identity.*linking/i.test(message))return 'Email linking is disabled in Supabase. Enable Authentication → Sign-in / Providers → Allow manual linking. Your temporary student profile and room membership have not been changed.';
+ if(/already.*(registered|exists|linked)|email.*(already|in use)|user.*already/i.test(message))return 'This email already belongs to another account. To keep this temporary room profile, use an email that is not already registered. Your current profile and room membership remain unchanged.';
+ if(/email_address_not_authorized|email address.*not authorized|recipient.*not authorized|over_email_send_rate_limit|rate limit/i.test(message))return 'Supabase email delivery is not ready for general student sign-in. Configure custom SMTP or a Send Email Hook in Supabase, then retry. Your local progress is safe.';
+ return message;
+}
+async function connectEmailFromDiscordActivity(email,currentUser){
+ const handoff=makeGoogleHandoffToken();
+ const {data:created,error:createError}=await cloudClient.rpc('create_jee_activity_auth_handoff',{p_handoff_token:handoff});
+ if(createError)throw new Error('Could not prepare a secure sign-in handoff: '+createError.message);
+ if(!created)throw new Error('Could not reserve a sign-in handoff. Please try again.');
+ const redirectUrl=new URL('/',TRACKER_CANONICAL_ORIGIN);
+ redirectUrl.searchParams.set('activity_email_callback','1');
+ redirectUrl.searchParams.set('handoff',handoff);
+ let authResult;
+ if(currentUser?.is_anonymous){
+  authResult=await cloudClient.auth.updateUser({email},{emailRedirectTo:redirectUrl.href});
+ }else{
+  authResult=await cloudClient.auth.signInWithOtp({email,options:{emailRedirectTo:redirectUrl.href,shouldCreateUser:true}});
+ }
+ if(authResult.error)throw new Error(emailAuthErrorMessage(authResult.error));
+ setCloudStatus('A secure sign-in link was sent to '+email+'. Open it in your email app, then return to Discord.','neutral');
+ const deadline=Date.now()+10*60*1000;
+ while(Date.now()<deadline){
+  const {data:handoffData,error:redeemError}=await cloudClient.rpc('redeem_jee_activity_auth_handoff',{p_handoff_token:handoff});
+  if(redeemError)throw new Error('Could not receive the verified email session: '+redeemError.message);
+  if(handoffData?.access_token&&handoffData?.refresh_token){
+   const {data:sessionData,error:sessionError}=await cloudClient.auth.setSession({access_token:handoffData.access_token,refresh_token:handoffData.refresh_token});
+   if(sessionError)throw new Error('Email verified, but Discord could not establish the tracker session: '+sessionError.message);
+   const {data:userResult,error:userError}=await cloudClient.auth.getUser();
+   if(userError||!userResult?.user)throw new Error('The email session could not be verified in Discord. Please retry.');
+   if(String(userResult.user.email||'').toLowerCase()!==email.toLowerCase())throw new Error('The verified email does not match the address requested. Start again with the correct email.');
+   const {data:refreshed,error:refreshError}=await cloudClient.auth.refreshSession();
+   if(refreshError||!refreshed?.session)throw new Error('Your email was verified, but the Activity session could not be refreshed. '+(refreshError?.message||''));
+   await handleCloudSession(refreshed.session);
+   completeEmailGuide();
+   updateCloudSyncUi('Email account connected. Discord and the website now use the same account and cloud backup.','connected');
+   try{renderProMode(proView||'focus',true)}catch(e){}
+   toast('Email verified. Discord and the website are now synced.');
+   return;
+  }
+  await sleepForGoogleHandoff(1800);
+ }
+ throw new Error('The sign-in link has not been completed yet. Open the newest email link, return to Discord, and submit the email again if needed.');
+}
+async function handleEmailAuthForm(form){
+ if(emailAuthAttemptActive)return;
+ const input=form.querySelector('input[name="email"]');
+ const status=form.querySelector('[data-email-auth-status]');
+ const button=form.querySelector('button[type="submit"]');
+ const email=String(input?.value||'').trim().toLowerCase();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  if(status){status.textContent='Enter a valid email address.';status.className='error'}
+  input?.focus();return;
+ }
+ emailAuthAttemptActive=true;
+ if(button){button.disabled=true;button.textContent='SENDING…'}
+ if(status){status.textContent='Preparing secure email verification…';status.className=''}
+ try{
+  await loadSharedCloudConfig();
+  if(!cloudConfig.url||!cloudConfig.key)throw new Error('The site owner has not completed the cloud setup. Your local tracker data is still saved.');
+  if(!cloudClient)await initCloudSync(true);
+  if(!cloudClient)throw new Error('The secure account service could not be initialized. Reload and try again.');
+  const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  const currentUser=sessionData?.session?.user||cloudUser||null;
+  if(isDiscordEmbeddedWorkspace()){
+   if(status){status.textContent='A secure sign-in link is on its way. Open the email link in your browser, then return to this Discord Activity.';status.className='success'}
+   await connectEmailFromDiscordActivity(email,currentUser);
+   if(status){status.textContent='Email verified. Your website and Discord Activity are connected to the same account.';status.className='success'}
+  }else{
+   let authResult;
+   const redirectTo=TRACKER_CANONICAL_ORIGIN+'/';
+   if(currentUser?.is_anonymous){
+    authResult=await cloudClient.auth.updateUser({email},{emailRedirectTo:redirectTo});
+   }else{
+    authResult=await cloudClient.auth.signInWithOtp({email,options:{emailRedirectTo:redirectTo,shouldCreateUser:true}});
+   }
+   if(authResult.error)throw new Error(emailAuthErrorMessage(authResult.error));
+   if(status){status.textContent='We sent a one-time sign-in link to '+email+'. Open it in this same browser to finish connecting and sync your tracker.';status.className='success'}
+  }
+ }catch(error){
+  const message=emailAuthErrorMessage(error);
+  if(status){status.textContent=message;status.className='error'}
+  console.error('Email account sign-in failed:',error);
+  if(!status)toast(message);
+ }finally{
+  emailAuthAttemptActive=false;
+  if(button){button.disabled=false;button.textContent='SEND SECURE SIGN-IN LINK'}
+ }
+}
+document.addEventListener('submit',event=>{
+ const form=event.target?.closest?.('form[data-email-auth-form]');
+ if(!form)return;
+ event.preventDefault();
+ handleEmailAuthForm(form);
+});
 document.getElementById('googleGuideLater').addEventListener('click',deferGoogleGuide);
 document.getElementById('googleGuideClose').addEventListener('click',deferGoogleGuide);
-document.getElementById('googleGuideDialog').addEventListener('cancel',()=>{try{sessionStorage.setItem(GOOGLE_GUIDE_DISMISSED_KEY,'1')}catch(e){}});
+document.getElementById('googleGuideDialog').addEventListener('cancel',()=>{try{sessionStorage.setItem(EMAIL_GUIDE_DISMISSED_KEY,'1')}catch(e){}});
 document.getElementById('cloudSyncNow').addEventListener('click',()=>syncCloudNow());
 document.getElementById('cloudRestoreBackup').addEventListener('click',restoreCloudToThisDevice);
 document.getElementById('cloudUploadLocal').addEventListener('click',uploadThisDeviceToCloud);
@@ -9494,7 +9645,7 @@ function buildGlobalSearchIndex(){
   const cleanTitle=String(title||''),cleanDetail=String(detail||'');
   items.push({type,title:cleanTitle,detail:cleanDetail,...meta,searchTitle:cleanTitle.toLowerCase(),searchText:(cleanTitle+' '+cleanDetail).toLowerCase()});
  };
- const pages=[['today','Today','Daily plan, date-aware tasks and revision queue'],['roadmap','Roadmap','JEE Main must-do chapter checklist and full-length tests'],['calendar','Calendar','Planned tasks and actual study time'],['flow','Flow','Timer, breaks, sessions and manual time'],['syllabus','Syllabus','Physics, Chemistry and Maths weightage-ranked chapter coverage'],['challenge','Challenge','Physics PYQ practice and question status'],['library','Library','PDF resources and Vinay Uppal lectures'],['settings','Settings','Personalisation, local and Google account backups']];
+ const pages=[['today','Today','Daily plan, date-aware tasks and revision queue'],['roadmap','Roadmap','JEE Main must-do chapter checklist and full-length tests'],['calendar','Calendar','Planned tasks and actual study time'],['flow','Flow','Timer, breaks, sessions and manual time'],['syllabus','Syllabus','Physics, Chemistry and Maths weightage-ranked chapter coverage'],['challenge','Challenge','Physics PYQ practice and question status'],['library','Library','PDF resources and Vinay Uppal lectures'],['settings','Settings','Personalisation, local and Email account backups']];
  pages.forEach(x=>add('page',x[1],x[2],{page:x[0]}));
  state.tasks.forEach(t=>add('task',t.title,String(t.subject||'Other')+' · '+fmtDate(t.date,{month:'short',day:'numeric'})+' · '+(t.done?'Done':'Open')+(t.notes?' · '+t.notes:''),{taskId:t.id,date:t.date}));
  Object.entries(chapters).forEach(([subject,list])=>list.forEach(name=>add('chapter',name,subject+' · Syllabus chapter',{subject,chapter:name})));
@@ -10342,9 +10493,10 @@ function proRenderSharedSpace(){
  let out=proRenderHead('FLOW · STUDY TOGETHER','Shared Flow space','Study alongside your group with independent Flow timers, live presence, and room chat.','<div class="pro-date-chip">12 SEATS · LIVE ROOM</div>');
  out+=flowRoomModeSwitch('shared');
  if(!flowRoomCurrent){
-  if(!cloudUser){
-   out+='<section class="flow-room-lobby"><div class="flow-room-lobby-hero"><span class="eyebrow">STUDY TOGETHER · FLOW ROOMS</span><h2>Make focus feel less lonely.</h2><p>Create a room for your study group. Everyone keeps their own Flow timer; the room shares live study status and chat. Personal logs and tasks stay private.</p></div><div class="flow-room-lobby-forms"><section class="flow-room-lobby-card"><h3>Connect your account</h3><p>Shared rooms use your existing Google sign-in. Personal tasks and study history stay private.</p><button type="button" class="flow-room-action primary" data-flow-room-action="connect-google">CONTINUE WITH GOOGLE ↗</button><p class="flow-room-status">'+escapeHtml(flowRoomStatus||'Sign in once to create or join a room.')+'</p></section></div></section>';
-   return out;
+  if(!cloudUser||cloudUser.is_anonymous){
+   const temporary=!!cloudUser?.is_anonymous;
+   out+='<section class="flow-room-account-card"><h3>'+(temporary?'Link an email to keep this student profile':'Connect your account')+'</h3><p>'+(temporary?'Your current room identity and membership will be kept when you verify this email.':'Use one verified email for the website and Discord. Personal tasks and study history stay private.')+'</p>'+emailAuthFormMarkup()+'</section>';
+   if(!cloudUser)return out;
   }
   out+='<section class="flow-room-lobby"><div class="flow-room-lobby-hero"><span class="eyebrow">YOUR SHARED STUDY ROOM</span><h2>One room. Everyone on their own clock.</h2><p>Join an existing study room with one tap, or create a new room for your group. No codes to enter.</p></div><div class="flow-room-lobby-create"><section class="flow-room-lobby-card"><h3>Create a room</h3><p>Your Google profile supplies your display name automatically.</p><form class="flow-room-form" data-flow-room-form="create"><input name="roomName" maxlength="60" placeholder="Room name · e.g. JEE Evening Squad" required/><button type="submit" class="primary" '+(flowRoomBusy?'disabled':'')+'>'+(flowRoomBusy?'PLEASE WAIT…':'CREATE ROOM ↗')+'</button></form></section></div></section>';
   out+='<section class="flow-room-lobby-card flow-room-directory-panel"><div class="flow-room-widget-head"><div><strong>FIND A STUDY ROOM</strong><small>JOIN ANY ROOM THAT HAS SPACE</small></div><button type="button" class="flow-room-action" data-flow-room-action="refresh-rooms">REFRESH</button></div>'+flowRoomRenderLobbyRooms()+'<p class="flow-room-status">'+escapeHtml(flowRoomStatus||'Available rooms appear here automatically.')+'</p></section>';
@@ -10550,7 +10702,7 @@ async function flowRoomCloseRealtime(){
  flowRoomPresence=[];flowRoomPresenceLastSentAt=0;flowRoomAudioResetRoom();
 }
 async function flowRoomOpen(roomId,roomData=null){
- const user=await flowRoomEnsureSession();if(!user)throw new Error('Sign in with Google before opening a shared room.');
+ const user=await flowRoomEnsureSession();if(!user)throw new Error('Sign in with your email before opening a shared room.');
  await flowRoomCloseRealtime();let room=roomData;
  if(!room||room.id!==roomId){const result=await cloudClient.from('flow_rooms').select('id,name,owner_id,created_at').eq('id',roomId).single();if(result.error)throw result.error;room=result.data}
  if(flowRoomCurrent?.id!==room.id){flowRoomDiscordPassValue='';flowRoomDiscordPassRoomId='';flowRoomDiscordStatus=''}
@@ -10989,7 +11141,7 @@ async function flowChecklistSavePyq(subject,target,solved){
 }
 async function flowChecklistSaveQuestionProgress(solved){
  if(!flowRoomCurrent||!cloudUser?.id)throw new Error('Sign in to update your daily question total.');
- if(cloudUser.is_anonymous)throw new Error('Link a Google account to this student profile before updating the shared PYQ counter. Your existing room membership will be kept.');
+ if(cloudUser.is_anonymous)throw new Error('Link a email account to this student profile before updating the shared PYQ counter. Your existing room membership will be kept.');
  const row={room_id:flowRoomCurrent.id,user_id:cloudUser.id,study_date:flowChecklistDate,solved:Math.max(0,Math.min(100000,Math.floor(Number(solved)||0))),updated_at:new Date().toISOString()};
  const {error}=await cloudClient.from('flow_room_daily_question_progress').upsert(row,{onConflict:'room_id,user_id,study_date'});
  if(error)throw error;
@@ -11022,7 +11174,7 @@ function proRenderChecklist(){
  let out='';
  if(!cloudUser||cloudUser.is_anonymous){
   const isTemporary=!!cloudUser?.is_anonymous;
-  out+='<section class="flow-checklist-shell"><div class="flow-checklist-empty"><span class="pro-eyebrow">SHARED CHALLENGE · PERSONAL ACCOUNT</span><h2>'+(isTemporary?'Connect Google to unlock your checklist.':'Sign in to join the shared challenge.')+'</h2><p>'+(isTemporary?'This room profile is temporary. Link your Google account to keep this same student identity, retain room membership, and unlock your personal checklist and daily PYQ counter.':'Each student has an independent checklist. Both students can see the other person’s completion and daily question totals.')+'</p><button type="button" class="flow-room-action primary" data-flow-room-action="connect-google">'+(isTemporary?'LINK GOOGLE & KEEP THIS STUDENT ↗':'CONTINUE WITH GOOGLE ↗')+'</button></div></section>';
+  out+='<section class="flow-checklist-shell"><div class="flow-checklist-empty"><span class="pro-eyebrow">SHARED CHALLENGE · PERSONAL ACCOUNT</span><h2>'+(isTemporary?'Link an email to keep your checklist.':'Sign in to join the shared challenge.')+'</h2><p>'+(isTemporary?'Verify your email to keep this exact student identity and room membership, then access the shared checklist and daily PYQ counter on any device.':'Each student has an independent checklist. Both students can see the other person’s completion and daily question totals.')+'</p>'+emailAuthFormMarkup()+'</div></section>';
   return out;
  }
  if(!flowRoomCurrent){
@@ -11453,7 +11605,6 @@ if(proContent){
   if(mode){flowRoomViewMode=mode.dataset.flowRoomMode==='shared'?'shared':'personal';try{localStorage.setItem('jee-flow-room-view',flowRoomViewMode)}catch(err){}renderProMode('focus');if(flowRoomViewMode==='shared')await flowRoomRefreshLobby();return}
   const button=e.target.closest('[data-flow-room-action]');if(!button)return;const action=button.dataset.flowRoomAction;
   try{
-   if(action==='connect-google'){try{localStorage.setItem('jee-flow-room-view','shared')}catch(err){}await startGoogleConnect(button);return}
    if(action==='refresh-rooms'){await flowRoomRefreshLobby();return}
    if(action==='open'){await flowRoomOpen(button.dataset.roomId);return}
    if(action==='back-to-rooms'){await flowRoomBackToLobby();return}
