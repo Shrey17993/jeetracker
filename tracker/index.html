@@ -9462,6 +9462,14 @@ document.addEventListener('submit',async event=>{
  finally{if(submit)submit.disabled=false}
 });
 
+// Initialize shared challenge state before the initial checklist render.
+// Keep this above renderProMode('checklist') to avoid a temporal-dead-zone on Activity startup.
+const FLOW_COMEBACK_CHALLENGE_KEY='mathongo-20-day-comeback-2026';
+const FLOW_COMEBACK_START='2026-12-12';
+const FLOW_COMEBACK_END='2026-12-31';
+const FLOW_COMEBACK_DAY_TYPES=['practice','main_mock','practice','extra_mock','practice','main_mock','practice','practice','main_mock','practice','extra_mock','practice','main_mock','practice','extra_mock','main_mock','practice','extra_mock','practice','main_mock'];
+const FLOW_COMEBACK_MOCK_NUMBERS=[null,1,null,2,null,3,null,null,4,null,5,null,6,null,7,8,null,9,null,10];
+let flowChecklistDate=flowChecklistClampDate(todayKey()),flowChecklistItems=[],flowChecklistProgress=[],flowChecklistPyqs=[],flowChecklistQuestionProgress=[],flowChecklistBusy=false,flowChecklistError='',flowChecklistBooting=false,flowChecklistLastRoomId='';
 // Initialize the active application without invoking retired Classic renderers.
 // The visible Today page remains its existing Classic markup; the six merged
 // workspaces are rendered on demand by renderProMode().
@@ -10760,11 +10768,6 @@ function proMountChallenge(){
 }
 
 
-const FLOW_COMEBACK_CHALLENGE_KEY='mathongo-20-day-comeback-2026';
-const FLOW_COMEBACK_START='2026-12-12';
-const FLOW_COMEBACK_END='2026-12-31';
-const FLOW_COMEBACK_DAY_TYPES=['practice','main_mock','practice','extra_mock','practice','main_mock','practice','practice','main_mock','practice','extra_mock','practice','main_mock','practice','extra_mock','main_mock','practice','extra_mock','practice','main_mock'];
-const FLOW_COMEBACK_MOCK_NUMBERS=[null,1,null,2,null,3,null,null,4,null,5,null,6,null,7,8,null,9,null,10];
 function flowChecklistChallengeInfo(date){
  const day= Math.round((Date.parse(String(date)+'T00:00:00Z')-Date.parse(FLOW_COMEBACK_START+'T00:00:00Z'))/86400000)+1;
  if(!Number.isInteger(day)||day<1||day>20)return null;
@@ -10779,7 +10782,7 @@ function flowChecklistClampDate(date){
  const value=String(date||FLOW_COMEBACK_START);
  return value<FLOW_COMEBACK_START?FLOW_COMEBACK_START:value>FLOW_COMEBACK_END?FLOW_COMEBACK_END:value;
 }
-let flowChecklistDate=flowChecklistClampDate(todayKey()),flowChecklistItems=[],flowChecklistProgress=[],flowChecklistPyqs=[],flowChecklistQuestionProgress=[],flowChecklistBusy=false,flowChecklistError='',flowChecklistBooting=false,flowChecklistLastRoomId='';
+
 function flowChecklistDateShift(offset){
  const d=new Date(flowChecklistDate+'T12:00:00');d.setDate(d.getDate()+Number(offset||0));
  const candidate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
