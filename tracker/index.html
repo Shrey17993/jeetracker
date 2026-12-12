@@ -9285,37 +9285,13 @@ async function connectGoogleFromDiscordActivity(){
  authUrl.searchParams.set('activity_auth_start','1');
  authUrl.searchParams.set('handoff',handoff);
 
- const launchResult=await new Promise((resolve,reject)=>{
-  let settled=false;
-  let timeout=null;
-  let promptTimeout=null;
-  const finish=(error,value)=>{
-   if(settled)return;
-   settled=true;
-   clearTimeout(timeout);
-   clearTimeout(promptTimeout);
-   window.removeEventListener('message',onMessage);
-   error?reject(error):resolve(value);
-  };
-  const onMessage=event=>{
-   if(event.source!==window.parent)return;
-   if(event.data?.handoff!==handoff)return;
-   if(event.data?.type==='JEE_TRACKER_GOOGLE_AUTH_PROMPT_READY'){
-    clearTimeout(promptTimeout);
-    setGoogleConnectFeedback('A Google sign-in prompt is open in Discord. Click OPEN GOOGLE SIGN-IN above the workspace, then approve the Discord confirmation.');
-    return;
-   }
-   if(event.data?.type!=='JEE_TRACKER_GOOGLE_AUTH_LAUNCHED')return;
-   if(event.data.ok)finish(null,true);
-   else finish(new Error(event.data.error||'Discord could not open the Google sign-in page.'));
-  };
-  window.addEventListener('message',onMessage);
-  promptTimeout=setTimeout(()=>finish(new Error('Discord did not receive the Google sign-in request. Close and reopen the Activity, then try again.')),12000);
-  timeout=setTimeout(()=>finish(new Error('Google sign-in was not opened. Close the Activity and try again.')),180000);
-  setGoogleConnectFeedback('Requesting a secure Google sign-in prompt from Discord…');
-  window.parent.postMessage({type:'JEE_TRACKER_OPEN_GOOGLE_AUTH',url:authUrl.href,handoff},'*');
- });
- if(!launchResult)throw new Error('Google sign-in was not opened.');
+ const bridge=window.parent?.JEE_TRACKER_ACTIVITY_BRIDGE;
+ if(typeof bridge?.requestGoogleAuth!=='function'){
+  throw new Error('The Discord sign-in bridge is unavailable. Reload the Activity once, then try again.');
+ }
+ setGoogleConnectFeedback('Opening the secure Google sign-in prompt…');
+ const launchResult=await bridge.requestGoogleAuth({url:authUrl.href,handoff},window);
+ if(!launchResult?.opened)throw new Error('Discord did not confirm that Google sign-in opened.');
 
  updateCloudSyncUi('Google sign-in opened in your browser. Complete it there, then return to this Activity…');
  setGoogleConnectFeedback('Google sign-in opened. Complete it in your browser, then return to Discord…');
