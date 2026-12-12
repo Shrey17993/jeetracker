@@ -9379,6 +9379,9 @@ async function connectGoogleCloud(){
  try{
   setGoogleConnectFeedback('Checking the cloud connection…');
   if(isDiscordEmbeddedWorkspace()){
+   if(cloudUser?.is_anonymous){
+    throw new Error('To keep this temporary student profile and its room membership, link Google from the JEE Tracker website in a normal browser first. Open the website outside Discord, return to the shared challenge, and choose LINK GOOGLE & KEEP THIS STUDENT. Then reopen the Activity.');
+   }
    await connectGoogleFromDiscordActivity();
    return true;
   }
