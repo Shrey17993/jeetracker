@@ -12868,5 +12868,435 @@ body{
 }
 </style>
 
+<script id="discord-activity-readable-viewport">
+(function(){
+  try {
+    if (new URLSearchParams(window.location.search).get('activity_embed') === '1') {
+      document.documentElement.classList.add('discord-activity-view');
+    }
+  } catch (error) {}
+})();
+</script>
+<style id="discord-activity-readable-v3">
+/* Discord Activity-only readability and layout correction.
+   The standalone website keeps its existing styling. */
+html.discord-activity-view #page-merged,
+html.discord-activity-view #page-merged #mergedClassicPages{
+  width:100%!important;
+  max-width:none!important;
+}
+html.discord-activity-view #page-merged{
+  padding:18px clamp(16px,1.7vw,30px) 34px!important;
+}
+html.discord-activity-view #page-merged #mergedClassicPages .pro-content{
+  width:100%!important;
+  max-width:1900px!important;
+  margin-inline:auto!important;
+  padding:18px 0 48px!important;
+  font-size:16px!important;
+  line-height:1.65!important;
+}
+html.discord-activity-view #mergedClassicPages .pro-native-topbar{
+  min-height:76px!important;
+  gap:16px!important;
+}
+html.discord-activity-view #mergedClassicPages .pro-native-topbar .brand{
+  font-size:20px!important;
+}
+html.discord-activity-view #mergedClassicPages .pro-native-topbar .brand small{
+  font-size:11px!important;
+}
+html.discord-activity-view #mergedClassicPages .pro-native-topbar .nav{
+  gap:6px!important;
+}
+html.discord-activity-view #mergedClassicPages .pro-native-topbar .nav button{
+  min-height:52px!important;
+  padding:0 16px!important;
+  font-size:13px!important;
+  letter-spacing:.45px!important;
+}
+html.discord-activity-view #mergedClassicPages .pro-header-tools .pro-live-pill{
+  font-size:12px!important;
+  padding:10px 13px!important;
+}
+
+/* Clear hierarchy across the challenge workspace. */
+html.discord-activity-view #mergedClassicPages .pro-eyebrow,
+html.discord-activity-view #mergedClassicPages .pro-section-kicker{
+  font-size:12px!important;
+  line-height:1.5!important;
+  letter-spacing:1.15px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-section-head{
+  align-items:center!important;
+  margin-bottom:18px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-section-head h2{
+  font-size:27px!important;
+  line-height:1.25!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-legend{
+  font-size:11px!important;
+}
+
+/* 20-day selector: five readable columns instead of ten compressed columns. */
+html.discord-activity-view #mergedClassicPages .flow-comeback-dayrail-wrap{
+  padding:22px!important;
+  margin-bottom:18px!important;
+  border-radius:18px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-dayrail{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:12px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day{
+  min-height:118px!important;
+  padding:15px 16px 13px!important;
+  gap:8px!important;
+  border-radius:13px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day>span{
+  font-size:11px!important;
+  letter-spacing:.7px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day strong{
+  font-size:30px!important;
+  line-height:1.1!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day small{
+  font-size:11px!important;
+  line-height:1.35!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day>i{
+  height:5px!important;
+  margin-top:auto!important;
+}
+
+/* Student progress cards. */
+html.discord-activity-view #mergedClassicPages .flow-comeback-student-grid{
+  gap:14px!important;
+  margin-bottom:18px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-member{
+  padding:18px 20px!important;
+  border-radius:15px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-avatar{
+  flex-basis:42px!important;
+  width:42px!important;
+  height:42px!important;
+  font-size:13px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-member-top{
+  gap:12px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-member-top strong{
+  font-size:16px!important;
+  line-height:1.35!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-member-top small{
+  font-size:11px!important;
+  line-height:1.45!important;
+  letter-spacing:.5px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-member-top>b{
+  font-size:18px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-member-track{
+  height:7px!important;
+  margin-top:13px!important;
+}
+
+/* Date navigation. */
+html.discord-activity-view #mergedClassicPages .flow-comeback-datebar{
+  gap:10px!important;
+  padding:15px 18px!important;
+  margin-bottom:18px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-datebar button{
+  min-width:46px!important;
+  min-height:46px!important;
+  padding:0 14px!important;
+  font-size:14px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-datebar input{
+  min-width:175px!important;
+  min-height:46px!important;
+  padding:8px 13px!important;
+  font-size:15px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-datebar span{
+  font-size:15px!important;
+  line-height:1.5!important;
+}
+
+/* Daily overview and all four stat tiles. */
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-focus{
+  padding:25px 27px!important;
+  margin-bottom:18px!important;
+  border-radius:18px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-focus-top{
+  gap:20px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-focus h2{
+  font-size:31px!important;
+  line-height:1.2!important;
+  letter-spacing:-.7px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-focus p{
+  font-size:15px!important;
+  line-height:1.65!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-badge{
+  padding:12px 15px!important;
+  font-size:12px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-stats{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:13px!important;
+  margin-top:22px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-stats article{
+  padding:17px 18px!important;
+  border-radius:12px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-stats article>span{
+  font-size:11px!important;
+  line-height:1.45!important;
+  letter-spacing:.55px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-stats article>strong{
+  font-size:29px!important;
+  line-height:1.15!important;
+  margin-top:9px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-stats article>strong small{
+  font-size:16px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-day-stats article>small{
+  font-size:12px!important;
+  line-height:1.5!important;
+}
+
+/* Daily question counter. */
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-card{
+  padding:24px 26px!important;
+  margin-bottom:18px!important;
+  border-radius:18px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-head{
+  gap:20px!important;
+  margin-bottom:18px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-head h2{
+  font-size:27px!important;
+  line-height:1.25!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-head p{
+  font-size:14px!important;
+  line-height:1.65!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-target{
+  min-width:108px!important;
+  min-height:86px!important;
+  font-size:32px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-target small{
+  font-size:10px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-members{
+  gap:13px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-member{
+  padding:17px!important;
+  border-radius:13px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-member-top strong{
+  font-size:16px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-member-top small{
+  font-size:12px!important;
+  line-height:1.45!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-member-top>b{
+  font-size:17px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-controls{
+  gap:9px!important;
+  margin-top:14px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-controls button{
+  min-height:42px!important;
+  padding:0 14px!important;
+  font-size:13px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-controls label{
+  font-size:11px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-question-controls input{
+  width:96px!important;
+  min-height:42px!important;
+  font-size:15px!important;
+}
+
+/* Checklist and optional subject breakdown. */
+html.discord-activity-view #mergedClassicPages .flow-comeback-main-grid{
+  grid-template-columns:minmax(0,1.2fr) minmax(320px,.8fr)!important;
+  gap:18px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-task-card,
+html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card{
+  padding:23px!important;
+  border-radius:18px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-task-card .flow-checklist-card-head h3{
+  font-size:27px!important;
+  line-height:1.25!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-task-card .flow-checklist-card-head p{
+  font-size:14px!important;
+  line-height:1.6!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-task-card .flow-checklist-count{
+  font-size:12px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-task-card .flow-checklist-item{
+  grid-template-columns:32px minmax(0,1fr) auto 28px!important;
+  gap:14px!important;
+  padding:19px 0!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-task-card .flow-checklist-check{
+  width:29px!important;
+  height:29px!important;
+  font-size:16px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-task-card .flow-checklist-item-copy>strong{
+  font-size:17px!important;
+  line-height:1.5!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-task-card .flow-checklist-item-copy>div span{
+  font-size:12px!important;
+  line-height:1.4!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-task-card .flow-checklist-item-copy small{
+  font-size:13px!important;
+  line-height:1.5!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-task-card .flow-checklist-person{
+  width:30px!important;
+  height:30px!important;
+  font-size:11px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-extra>summary,
+html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card details>summary{
+  font-size:12px!important;
+  line-height:1.5!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-extra>summary span{
+  font-size:13px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card details>summary h3{
+  font-size:23px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card .flow-checklist-muted{
+  font-size:14px!important;
+  line-height:1.65!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card .flow-checklist-pyq-subject header strong{
+  font-size:17px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card .flow-checklist-pyq-subject header span{
+  font-size:12px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-closing{
+  font-size:12px!important;
+}
+
+/* Forms and buttons should be comfortable to use in the Activity. */
+html.discord-activity-view #mergedClassicPages .flow-checklist-add-row input,
+html.discord-activity-view #mergedClassicPages .flow-checklist-add-row select{
+  min-height:43px!important;
+  padding:9px 12px!important;
+  font-size:14px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-checklist-add-row button{
+  min-height:43px!important;
+  font-size:12px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card .flow-checklist-pyq-name{
+  font-size:13px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card .flow-checklist-pyq-member>strong{
+  font-size:16px!important;
+}
+html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card .flow-checklist-pyq-controls button,
+html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card .flow-checklist-pyq-controls input{
+  min-height:37px!important;
+  font-size:13px!important;
+}
+
+/* Tablet and narrow Activity windows: progressively fewer columns, no clipping. */
+@media(max-width:1200px){
+  html.discord-activity-view #mergedClassicPages .flow-comeback-dayrail{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-day-stats{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-main-grid{
+    grid-template-columns:1fr!important;
+  }
+}
+@media(max-width:760px){
+  html.discord-activity-view #page-merged{
+    padding:12px 12px 26px!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-dayrail{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:9px!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-day{
+    min-height:105px!important;
+    padding:12px!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-student-grid,
+  html.discord-activity-view #mergedClassicPages .flow-comeback-question-members{
+    grid-template-columns:1fr!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-day-focus{
+    padding:19px!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-question-card{
+    padding:19px!important;
+  }
+}
+@media(max-width:520px){
+  html.discord-activity-view #mergedClassicPages .flow-comeback-dayrail{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-day-stats{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-day-focus h2{
+    font-size:25px!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-question-head{
+    align-items:flex-start!important;
+    flex-direction:column!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-datebar span{
+    width:100%!important;
+    margin-left:0!important;
+  }
+  html.discord-activity-view #mergedClassicPages .flow-comeback-task-card,
+  html.discord-activity-view #mergedClassicPages .flow-comeback-subject-card{
+    padding:17px!important;
+  }
+}
+</style>
 </body>
 </html>
