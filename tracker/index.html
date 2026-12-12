@@ -9077,16 +9077,41 @@ async function initCloudSync(force=false){
    // student data. The browser session is persisted; it will sync on reload.
    activityEmailCallbackMode=true;
    const callbackTokens=new URLSearchParams(callbackUrl.hash.replace(/^#/,''));
-   const callbackError=callbackTokens.get('error_description')||callbackUrl.searchParams.get('error_description')||callbackTokens.get('error');
+   const callbackError=callbackTokens.get('error_description')||callbackUrl.searchParams.get('error_description')||callbackTokens.get('error')||callbackUrl.searchParams.get('error');
    if(callbackError)throw new Error('Email verification was not completed: '+callbackError);
-   const accessToken=callbackTokens.get('access_token'),refreshToken=callbackTokens.get('refresh_token');
    if(!/^[A-Za-z0-9_-]{43}$/.test(activityEmailHandoff))throw new Error('The email sign-in handoff is invalid. Return to Discord and request a new link.');
-   if(!accessToken||!refreshToken)throw new Error('The email link did not return a verified session. Open the newest sign-in link in the same browser, then retry.');
-   const {data:emailSessionData,error:emailSessionError}=await cloudClient.auth.setSession({access_token:accessToken,refresh_token:refreshToken});
-   if(emailSessionError)throw new Error('The email was verified, but the website could not establish your session: '+emailSessionError.message);
-   // The Supabase client has persisted the verified session; remove bearer
-   // tokens and the one-time handoff from the visible URL immediately.
-   ['activity_email_callback','handoff','error','error_description'].forEach(key=>callbackUrl.searchParams.delete(key));
+   const accessToken=callbackTokens.get('access_token')||callbackUrl.searchParams.get('access_token');
+   const refreshToken=callbackTokens.get('refresh_token')||callbackUrl.searchParams.get('refresh_token');
+   const tokenHash=callbackTokens.get('token_hash')||callbackUrl.searchParams.get('token_hash');
+   let emailSession=null;
+   if(accessToken&&refreshToken){
+    // Implicit-flow email confirmation returns the verified session in the URL.
+    const {data:emailSessionData,error:emailSessionError}=await cloudClient.auth.setSession({access_token:accessToken,refresh_token:refreshToken});
+    if(emailSessionError)throw new Error('The email was verified, but the website could not establish your session: '+emailSessionError.message);
+    emailSession=emailSessionData?.session||null;
+   }else if(tokenHash){
+    // Some Supabase email templates return a token hash instead of session
+    // tokens. Verify it explicitly so it can still be handed to Discord.
+    const rawType=callbackTokens.get('type')||callbackUrl.searchParams.get('type')||'magiclink';
+    const allowedTypes=new Set(['signup','invite','magiclink','recovery','email_change','email']);
+    const type=allowedTypes.has(rawType)?rawType:'magiclink';
+    const {data:verifiedOtp,error:verifyOtpError}=await cloudClient.auth.verifyOtp({token_hash:tokenHash,type});
+    if(verifyOtpError)throw new Error('The email link could not be verified: '+verifyOtpError.message);
+    emailSession=verifiedOtp?.session||null;
+   }else if(oauthCode){
+    // PKCE callbacks are supported where the originating browser has the
+    // matching verifier. Discord embeds use implicit flow to avoid relying on
+    // third-party iframe storage, but this keeps first-party redirects valid.
+    const {data:codeSession,error:codeExchangeError}=await cloudClient.auth.exchangeCodeForSession(oauthCode);
+    if(codeExchangeError)throw new Error('The email was verified, but the browser could not exchange the sign-in code: '+codeExchangeError.message);
+    emailSession=codeSession?.session||null;
+   }
+   if(!emailSession){
+    throw new Error('The email link opened the website, but Supabase did not return a usable session. Request a fresh email link and open the newest message.');
+   }
+   // Supabase has persisted the verified session; remove credentials and the
+   // one-time handoff from the visible URL immediately.
+   ['activity_email_callback','handoff','error','error_description','access_token','refresh_token','token_hash','type','code','state'].forEach(key=>callbackUrl.searchParams.delete(key));
    callbackUrl.hash='';
    window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search);
    const {data:verifiedUserData,error:verifiedUserError}=await cloudClient.auth.getUser();
@@ -9102,7 +9127,7 @@ async function initCloudSync(force=false){
    if(!emailHandoffComplete)throw new Error('This Discord sign-in request expired. Return to Discord and request a fresh email link.');
    cloudUser=refreshedEmailAuth.session.user||verifiedUserData.user;
    completeEmailGuide();
-   updateCloudSyncUi('Email verified in this browser. Return to Discord to finish connecting, then reload this website to sync the same account.','connected');
+   updateCloudSyncUi('Email verified. Return to your open Discord Activity; it will finish connecting this account automatically.','connected');
    return;
   }
   // Discord opens this canonical-origin page through the external-link command.
