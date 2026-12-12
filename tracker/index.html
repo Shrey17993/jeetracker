@@ -8934,6 +8934,19 @@ function updateCloudSyncUi(message=null,stateName=null){
 function isDiscordEmbeddedWorkspace(){
  try{return window.parent!==window&&new URLSearchParams(window.parent.location.search).has('frame_id')}catch(error){return false}
 }
+
+if(isDiscordEmbeddedWorkspace()){
+ document.addEventListener('click',event=>{
+  const target=event.target instanceof Element?event.target:null;
+  const link=target?.closest('a[href]');
+  if(!link||link.hasAttribute('download'))return;
+  let url;
+  try{url=new URL(link.href,window.location.href)}catch(error){return}
+  if(url.origin===window.location.origin||!['https:','http:'].includes(url.protocol))return;
+  event.preventDefault();
+  window.parent.postMessage({type:'JEE_TRACKER_OPEN_EXTERNAL_LINK',url:url.href},window.location.origin);
+ },true);
+}
 async function loadSupabaseSdk(){
  if(window.supabase?.createClient)return window.supabase.createClient;
  if(isDiscordEmbeddedWorkspace()){
@@ -8960,6 +8973,17 @@ async function loadSupabaseSdk(){
  return await cloudSdkPromise;
 }
 async function initCloudSync(force=false){
+ const callbackUrl=new URL(window.location.href);
+ const oauthError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');
+ const oauthCode=callbackUrl.searchParams.get('code');
+ // The Activity's OAuth popup returns here. Forward the code to the iframe,
+ // which owns the PKCE verifier and completes the exchange in its own storage.
+ if(window.opener&&(oauthCode||oauthError)){
+  try{window.opener.postMessage({type:'JEE_TRACKER_OAUTH_CALLBACK',code:oauthCode,error:oauthError},window.location.origin)}catch(error){console.error('Could not return Google sign-in to the Activity.',error)}
+  document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;background:#111214;color:#efeee9;font:16px system-ui;text-align:center;padding:24px">Google sign-in complete. Return to your JEE Tracker Activity.</main>';
+  window.close();
+  return;
+ }
  await loadSharedCloudConfig();
  if(!cloudConfig.url||!cloudConfig.key){updateCloudSyncUi();return}
  try{
@@ -8971,14 +8995,11 @@ async function initCloudSync(force=false){
   // Handle the PKCE callback explicitly. This keeps the Google return flow
   // deterministic on the canonical production hostname and surfaces failures
   // instead of silently leaving Settings at NOT CONNECTED.
-  const callbackUrl=new URL(window.location.href);
-  const oauthError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');
   if(oauthError){
    ['error','error_code','error_description','state'].forEach(key=>callbackUrl.searchParams.delete(key));
    window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
    throw new Error('Google sign-in was not completed: '+oauthError);
   }
-  const oauthCode=callbackUrl.searchParams.get('code');
   if(oauthCode){
    updateCloudSyncUi('Finishing Google sign-in…');
    const {error:exchangeError}=await cloudClient.auth.exchangeCodeForSession(oauthCode);
@@ -9144,9 +9165,70 @@ async function restoreCloudToThisDevice(){
   else updateCloudSyncUi();
  }
 }
+let googleAuthAttemptActive=false;
+let googleOAuthPopupHandler=null,googleOAuthPopupTimeout=null,googleOAuthPopupPoll=null;
+function clearGoogleOAuthPopupWait(){
+ if(googleOAuthPopupHandler)window.removeEventListener('message',googleOAuthPopupHandler);
+ if(googleOAuthPopupTimeout)clearTimeout(googleOAuthPopupTimeout);
+ if(googleOAuthPopupPoll)clearInterval(googleOAuthPopupPoll);
+ googleOAuthPopupHandler=null;googleOAuthPopupTimeout=null;googleOAuthPopupPoll=null;
+}
 async function connectGoogleCloud(){
- try{await loadSharedCloudConfig();if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured for this website yet. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel once. Students do not need to enter either value.');if(!cloudClient)await initCloudSync(true);if(!cloudClient)throw new Error('Supabase is not configured.');const redirectTo='https://jeetracker-fawn.vercel.app/';const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});if(error)throw error}
- catch(error){console.error(error);updateCloudSyncUi(`Google sign-in could not start: ${error.message}`,'error');const guideStatus=document.getElementById('googleGuideStatus');if(guideStatus&&document.getElementById('googleGuideDialog')?.open){guideStatus.textContent=error.message;guideStatus.hidden=false}}
+ if(googleAuthAttemptActive)return;
+ googleAuthAttemptActive=true;
+ const embedded=isDiscordEmbeddedWorkspace();
+ let popup=null;
+ try{
+  if(embedded){
+   popup=window.open('about:blank','jee-tracker-google-auth','popup,width=540,height=740');
+   if(!popup)throw new Error('Discord or your browser blocked the Google sign-in window. Allow pop-ups for Discord and try again.');
+  }
+  await loadSharedCloudConfig();
+  if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
+  if(!cloudClient)await initCloudSync(true);
+  if(!cloudClient)throw new Error('Supabase is not configured.');
+  const redirectTo='https://jeetracker-fawn.vercel.app/';
+  if(embedded){
+   const codePromise=new Promise((resolve,reject)=>{
+    googleOAuthPopupHandler=event=>{
+     if(event.origin!==window.location.origin||event.source!==popup||event.data?.type!=='JEE_TRACKER_OAUTH_CALLBACK')return;
+     const result=event.data;clearGoogleOAuthPopupWait();
+     if(result.error)reject(new Error('Google sign-in was not completed: '+result.error));
+     else if(result.code)resolve(result.code);
+     else reject(new Error('Google sign-in returned without an authorization code.'));
+    };
+    window.addEventListener('message',googleOAuthPopupHandler);
+    googleOAuthPopupTimeout=setTimeout(()=>{
+     clearGoogleOAuthPopupWait();
+     reject(new Error('Google sign-in timed out. Keep the sign-in window open until it returns to JEE Tracker.'));
+    },180000);
+    googleOAuthPopupPoll=setInterval(()=>{
+     if(popup?.closed){clearGoogleOAuthPopupWait();reject(new Error('The Google sign-in window was closed before sign-in finished.'))}
+    },700);
+   });
+   const {data,error}=await cloudClient.auth.signInWithOAuth({
+    provider:'google',
+    options:{redirectTo,queryParams:{prompt:'select_account'},skipBrowserRedirect:true}
+   });
+   if(error)throw error;
+   if(!data?.url)throw new Error('Supabase did not provide a Google authorization URL.');
+   popup.location.replace(data.url);
+   updateCloudSyncUi('Complete Google sign-in in the new window. This Activity will sync automatically…');
+   const code=await codePromise;
+   const {error:exchangeError}=await cloudClient.auth.exchangeCodeForSession(code);
+   if(exchangeError)throw new Error('Google returned successfully, but the Activity session could not be completed: '+exchangeError.message);
+   updateCloudSyncUi('Google account connected. Checking the shared cloud backup…');
+   return;
+  }
+  const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
+  if(error)throw error;
+ }catch(error){
+  console.error(error);clearGoogleOAuthPopupWait();
+  if(popup&&!popup.closed)try{popup.close()}catch(closeError){}
+  updateCloudSyncUi(`Google sign-in could not start: ${error.message}`,'error');
+  const guideStatus=document.getElementById('googleGuideStatus');
+  if(guideStatus&&document.getElementById('googleGuideDialog')?.open){guideStatus.textContent=error.message;guideStatus.hidden=false}
+ }finally{googleAuthAttemptActive=false}
 }
 async function signOutCloud(){if(!cloudClient)return;try{const {error}=await cloudClient.auth.signOut();if(error)throw error;if(cloudRealtimeChannel){try{await cloudClient.removeChannel(cloudRealtimeChannel)}catch(e){}cloudRealtimeChannel=null;cloudRealtimeUserId=null}cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved; local tracker data is unchanged.')}catch(error){updateCloudSyncUi(`Sign-out failed: ${error.message}`,'error')}}
 function queueCloudSync(){if(!cloudSuppressAutosave)scheduleCloudSync()}
