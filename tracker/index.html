@@ -9128,6 +9128,7 @@ async function initCloudSync(force=false){
    cloudUser=refreshedEmailAuth.session.user||verifiedUserData.user;
    completeEmailGuide();
    updateCloudSyncUi('Email verified. Return to your open Discord Activity; it will finish connecting this account automatically.','connected');
+   toast('Email verified. Switch back to Discord — your JEE Tracker Activity is connecting now.');
    return;
   }
   // Discord opens this canonical-origin page through the external-link command.
@@ -9447,7 +9448,7 @@ async function handleEmailAuthForm(form){
   if(sessionError)throw sessionError;
   const currentUser=sessionData?.session?.user||cloudUser||null;
   if(isDiscordEmbeddedWorkspace()){
-   if(status){status.textContent='A secure sign-in link is on its way. Open the email link in your browser, then return to this Discord Activity.';status.className='success'}
+   if(status){status.textContent='A secure sign-in link is on its way. Open it from your email app; the verification page will briefly open in your browser. Keep this Activity running, then switch back to Discord so it can receive the verified session.';status.className='success'}
    await connectEmailFromDiscordActivity(email,currentUser);
    if(status){status.textContent='Email verified. Your website and Discord Activity are connected to the same account.';status.className='success'}
   }else{
