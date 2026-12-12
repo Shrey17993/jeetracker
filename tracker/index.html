@@ -8979,7 +8979,7 @@ async function initCloudSync(force=false){
  // The Activity's OAuth popup returns here. Forward the code to the iframe,
  // which owns the PKCE verifier and completes the exchange in its own storage.
  if(window.opener&&(oauthCode||oauthError)){
-  try{window.opener.postMessage({type:'JEE_TRACKER_OAUTH_CALLBACK',code:oauthCode,error:oauthError},window.location.origin)}catch(error){console.error('Could not return Google sign-in to the Activity.',error)}
+  try{window.opener.postMessage({type:'JEE_TRACKER_OAUTH_CALLBACK',code:oauthCode,error:oauthError},'*')}catch(error){console.error('Could not return Google sign-in to the Activity.',error)}
   document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;background:#111214;color:#efeee9;font:16px system-ui;text-align:center;padding:24px">Google sign-in complete. Return to your JEE Tracker Activity.</main>';
   window.close();
   return;
@@ -9191,7 +9191,7 @@ async function connectGoogleCloud(){
   if(embedded){
    const codePromise=new Promise((resolve,reject)=>{
     googleOAuthPopupHandler=event=>{
-     if(event.origin!==window.location.origin||event.source!==popup||event.data?.type!=='JEE_TRACKER_OAUTH_CALLBACK')return;
+     if(event.origin!=='https://jeetracker-fawn.vercel.app'||event.source!==popup||event.data?.type!=='JEE_TRACKER_OAUTH_CALLBACK')return;
      const result=event.data;clearGoogleOAuthPopupWait();
      if(result.error)reject(new Error('Google sign-in was not completed: '+result.error));
      else if(result.code)resolve(result.code);
