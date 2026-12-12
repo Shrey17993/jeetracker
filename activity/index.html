@@ -307,6 +307,30 @@ function showGoogleAuthPrompt(request) {
   $('activityAuthOpen').focus();
 }
 
+// The tracker is a same-origin iframe. A direct parent bridge avoids losing
+// sign-in requests in postMessage timing/origin/source edge cases.
+function requestGoogleAuthFromTracker(payload, requesterWindow) {
+  if (!frame || requesterWindow !== frame.contentWindow) {
+    throw new Error('Google sign-in can only be requested by the embedded JEE Tracker workspace.');
+  }
+  const handoff = String(payload?.handoff || '');
+  const url = new URL(String(payload?.url || ''));
+  if (!isTrustedGoogleAuthRequest(url, handoff)) {
+    throw new Error('The Google sign-in request could not be verified. Start sign-in again.');
+  }
+  if (pendingGoogleAuthRequest) {
+    throw new Error('A Google sign-in request is already open. Complete or cancel that prompt first.');
+  }
+  return new Promise((resolve, reject) => {
+    showGoogleAuthPrompt({ url: url.href, handoff, resolve, reject });
+    setConnection('GOOGLE SIGN-IN REQUESTED');
+  });
+}
+
+window.JEE_TRACKER_ACTIVITY_BRIDGE = Object.freeze({
+  requestGoogleAuth: requestGoogleAuthFromTracker
+});
+
 function closeGoogleAuthPrompt() {
   $('activityAuthPrompt').hidden = true;
   pendingGoogleAuthRequest = null;
@@ -333,23 +357,14 @@ async function launchPendingGoogleAuth() {
     if (result?.opened === false) {
       throw new Error('Discord did not open the link. Choose Trust this Domain or allow the link, then try again.');
     }
-    trackerReply(request.targetOrigin, {
-      type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',
-      handoff: request.handoff,
-      ok: true
-    });
+    request.resolve({ opened: true });
     status.textContent = 'Google sign-in opened. Complete sign-in in your browser, then return to this Activity.';
     closeGoogleAuthPrompt();
     setConnection('GOOGLE SIGN-IN OPENED');
   } catch (error) {
     const message = error?.message || 'Discord could not open Google sign-in.';
     console.error('JEE Tracker Google sign-in launch failed:', error);
-    trackerReply(request.targetOrigin, {
-      type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',
-      handoff: request.handoff,
-      ok: false,
-      error: message
-    });
+    request.reject(new Error(message));
     status.textContent = message;
     status.classList.add('error');
     button.disabled = false;
@@ -454,12 +469,7 @@ async function bootActivity() {
     $('activityAuthCancel')?.addEventListener('click', () => {
       const request = pendingGoogleAuthRequest;
       if (request) {
-        trackerReply(request.targetOrigin, {
-          type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',
-          handoff: request.handoff,
-          ok: false,
-          error: 'Google sign-in was cancelled. Click Continue with Google to try again.'
-        });
+        request.reject(new Error('Google sign-in was cancelled. Click Continue with Google to try again.'));
       }
       closeGoogleAuthPrompt();
     });
