@@ -6895,6 +6895,27 @@ header.topbar,
 .flow-room-account-card h3{margin:0 0 6px;color:#f0eee8;font:600 21px Georgia,serif}
 .flow-room-account-card>p{margin:0;color:#aeb9c4;font-size:13px;line-height:1.55}
 </style>
+<style id="syllabus-year-layout">
+/* JEE syllabus: place school-year chapter lists in paired, full-width columns. */
+#page-syllabus .syllabus-subject-panels{grid-template-columns:minmax(0,1fr)!important}
+#page-syllabus .subject-main-panel{width:100%;min-width:0}
+#page-syllabus .subject-groups{display:block}
+#page-syllabus .syllabus-year-layout,#mergedClassicPages .pro-syllabus-year-layout{display:grid;gap:13px;min-width:0}
+#page-syllabus .syllabus-year-columns,#mergedClassicPages .pro-syllabus-year-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;align-items:start;min-width:0}
+#page-syllabus .syllabus-year-shared,#mergedClassicPages .pro-syllabus-year-shared{margin-top:13px;min-width:0}
+#page-syllabus .syllabus-year-card,#mergedClassicPages .pro-syllabus-year-card{height:100%;min-width:0;border-color:rgba(239,173,46,.22);background:linear-gradient(150deg,rgba(239,173,46,.035),transparent 70%),#191b1f}
+#page-syllabus .syllabus-year-card .syllabus-group-heading,#mergedClassicPages .pro-syllabus-year-card .pro-syllabus-group-head{background:rgba(239,173,46,.045)}
+#page-syllabus .syllabus-year-card .syllabus-group-kicker,#mergedClassicPages .pro-syllabus-year-card .pro-section-kicker{color:#e9b956}
+#page-syllabus .syllabus-year-card .syllabus-group-heading h3,#mergedClassicPages .pro-syllabus-year-card .pro-syllabus-group-head h3{font-size:19px}
+#page-syllabus .syllabus-year-card .class-level-badge{font-size:10px}
+#page-syllabus .syllabus-year-empty,#mergedClassicPages .pro-syllabus-year-empty{padding:16px 12px;color:var(--muted);font-size:12px;text-align:center}
+#mergedClassicPages .pro-syllabus-groups{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:13px}
+#mergedClassicPages .pro-syllabus-year-columns{align-items:stretch}
+#mergedClassicPages .pro-syllabus-year-card{height:100%}
+@media(max-width:900px){
+ #page-syllabus .syllabus-year-columns,#mergedClassicPages .pro-syllabus-year-columns{grid-template-columns:minmax(0,1fr)}
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -8343,18 +8364,24 @@ function renderSyllabus(){
  const renderSubject=(subject)=>{
   const fields=syllabusFields(subject);
   const groups=syllabusLayouts[subject].flat();
-  const groupsHtml=groups.map(group=>{
-   const rows=group.chapters.map(name=>({name,index:chapters[subject].indexOf(name)})).filter(x=>x.index>=0&&x.name.toLowerCase().includes(search));
-   if(!rows.length)return '';
-   const gridCols=`minmax(0,1fr) repeat(${fields.length},76px)`;
-   const header=`<div class="syllabus-grid-row syllabus-grid-head" style="--field-count:${fields.length};grid-template-columns:${gridCols}"><div>CHAPTER</div>${fields.map(f=>`<div>${f.label}</div>`).join('')}</div>`;
-   const body=rows.map(row=>`<div class="syllabus-grid-row syllabus-grid-chapter" style="--field-count:${fields.length};grid-template-columns:${gridCols}"><div class="syllabus-chapter-name" title="${escapeHtml(row.name)}"><span class="syllabus-chapter-title">${escapeHtml(row.name)}</span><small class="class-level-badge">${formatJeeMainClassLevel(subject,row.name)}</small><small class="scope-badge ${chapterCoverage(subject,row.name).kind}" title="${escapeHtml(chapterCoverage(subject,row.name).title)}">${chapterCoverage(subject,row.name).label}</small></div>${fields.map(f=>{
-    const key=syllabusKey(subject,row.index,f.key),checked=!!state.syllabus[key];
-    return `<div class="syllabus-check-cell"><label class="syllabus-check-label ${checked?'checked':''}" title="${f.label.replace(/<br>/g,' ')} · ${escapeHtml(row.name)}"><input type="checkbox" data-syllabus="${key}" ${checked?'checked':''} aria-label="${f.label.replace(/<br>/g,' ')} ${escapeHtml(row.name)}"><span></span></label></div>`;
-   }).join('')}</div>`).join('');
+  const renderBucket=(rows,title,kicker)=>{
    const countDone=rows.reduce((n,row)=>n+fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length,0);
    const countTotal=rows.length*fields.length;
-   let card=`<section class="syllabus-group-card"><div class="syllabus-group-heading"><div><span class="syllabus-group-kicker">${subject.toUpperCase()}</span><h3>${group.title}</h3></div><span class="syllabus-group-progress">${countDone}/${countTotal}</span></div><div class="syllabus-grid">${header}${body}</div></section>`;
+   const gridCols=`minmax(0,1fr) repeat(${fields.length},76px)`;
+   const header=`<div class="syllabus-grid-row syllabus-grid-head" style="--field-count:${fields.length};grid-template-columns:${gridCols}"><div>CHAPTER</div>${fields.map(f=>`<div>${f.label}</div>`).join('')}</div>`;
+   const body=rows.length?rows.map(row=>`<div class="syllabus-grid-row syllabus-grid-chapter" style="--field-count:${fields.length};grid-template-columns:${gridCols}"><div class="syllabus-chapter-name" title="${escapeHtml(row.name)}"><span class="syllabus-chapter-title">${escapeHtml(row.name)}</span><small class="class-level-badge">${formatJeeMainClassLevel(subject,row.name)}</small><small class="scope-badge ${chapterCoverage(subject,row.name).kind}" title="${escapeHtml(chapterCoverage(subject,row.name).title)}">${chapterCoverage(subject,row.name).label}</small></div>${fields.map(f=>{
+    const key=syllabusKey(subject,row.index,f.key),checked=!!state.syllabus[key];
+    return `<div class="syllabus-check-cell"><label class="syllabus-check-label ${checked?'checked':''}" title="${f.label.replace(/<br>/g,' ')} · ${escapeHtml(row.name)}"><input type="checkbox" data-syllabus="${key}" ${checked?'checked':''} aria-label="${f.label.replace(/<br>/g,' ')} ${escapeHtml(row.name)}"><span></span></label></div>`;
+   }).join('')}</div>`).join(''):'<div class="syllabus-year-empty">No chapters in this section match your search.</div>';
+   return `<section class="syllabus-group-card syllabus-year-card"><div class="syllabus-group-heading"><div><span class="syllabus-group-kicker">${subject.toUpperCase()} · ${kicker}</span><h3>${title}</h3></div><span class="syllabus-group-progress">${countDone}/${countTotal}</span></div><div class="syllabus-grid">${header}${body}</div></section>`;
+  };
+  const groupsHtml=groups.map(group=>{
+   const rows=group.chapters.map(name=>({name,index:chapters[subject].indexOf(name),classLevel:getJeeMainWeightage(subject,name)?.classLevel})).filter(x=>x.index>=0&&x.name.toLowerCase().includes(search));
+   if(!rows.length)return '';
+   const class11=rows.filter(x=>x.classLevel==='11th');
+   const class12=rows.filter(x=>x.classLevel==='12th');
+   const both=rows.filter(x=>x.classLevel==='11th & 12th');
+   let card=`<div class="syllabus-year-layout"><div class="syllabus-year-columns">${renderBucket(class11,'Class 11 chapters','CLASS 11')}${renderBucket(class12,'Class 12 chapters','CLASS 12')}</div>${both.length?'<div class="syllabus-year-shared">'+renderBucket(both,'Chapters spanning both years','CLASS 11 + 12')+'</div>':''}</div>`;
    if(subject==='Chemistry'&&group.title.startsWith('JEE MAIN 2027')&&!search){
     const relevantDone=inorganicMostRelevant.filter((_,i)=>state.syllabus[`Chemistry-mostRelevant-${i}`]).length;
     card+=`<section class="most-relevant-panel"><div class="most-relevant-head"><div><span class="relevant-kicker">INORGANIC · PRIORITY RECALL</span><h3>Most Relevant</h3><p>High-value NCERT facts, trends and recurring concepts to keep active.</p></div><span class="relevant-progress">${relevantDone}/${inorganicMostRelevant.length}</span></div><div class="relevant-list">${inorganicMostRelevant.map((item,i)=>{const key=`Chemistry-mostRelevant-${i}`,checked=!!state.syllabus[key];return `<label class="relevant-item ${checked?'checked':''}"><input type="checkbox" data-syllabus="${key}" ${checked?'checked':''}><span class="relevant-check">${checked?'✓':''}</span><span>${escapeHtml(item)}</span></label>`}).join('')}</div></section>`;
@@ -8362,12 +8389,12 @@ function renderSyllabus(){
    return card;
   }).join('');
   const count=chapters[subject].length;
-  const fieldCount=fields.reduce((a,f)=>a+1,0)*count+(subject==='Chemistry'?inorganicMostRelevant.length:0);
-  return `<section class="subject-main-panel" id="subject-panel-${subject}" style="--subject-accent:${COLORS[subject]}"><header class="subject-main-head"><div><span class="subject-main-kicker">JEE 2027 · CHAPTER TRACKER</span><h2>${subject}</h2><p>${count} chapters · ${fields.length} completion columns${subject==='Chemistry'?' · NCERT included':''}</p></div><div class="subject-main-total"><strong>${chapters[subject].reduce((n,_,i)=>n+fields.filter(f=>state.syllabus[syllabusKey(subject,i,f.key)]).length,0)+(subject==='Chemistry'?inorganicMostRelevant.filter((_,i)=>state.syllabus[`Chemistry-mostRelevant-${i}`]).length:0)}</strong><span>/ ${fieldCount} CHECKS</span></div></header><div class="subject-groups">${groupsHtml||'<div class="empty">No chapters match this search.</div>'}</div></section>`;
+  const fieldCount=fields.length*count+(subject==='Chemistry'?inorganicMostRelevant.length:0);
+  const totalDone=chapters[subject].reduce((n,_,i)=>n+fields.filter(f=>state.syllabus[syllabusKey(subject,i,f.key)]).length,0)+(subject==='Chemistry'?inorganicMostRelevant.filter((_,i)=>state.syllabus[`Chemistry-mostRelevant-${i}`]).length:0);
+  return `<section class="subject-main-panel" id="subject-panel-${subject}" style="--subject-accent:${COLORS[subject]}"><header class="subject-main-head"><div><span class="subject-main-kicker">JEE 2027 · CHAPTER TRACKER</span><h2>${subject}</h2><p>${count} chapters · Class 11 and Class 12 arranged side by side${subject==='Chemistry'?' · NCERT included':''}</p></div><div class="subject-main-total"><strong>${totalDone}</strong><span>/ ${fieldCount} CHECKS</span></div></header><div class="subject-groups">${groupsHtml||'<div class="empty">No chapters match this search.</div>'}</div></section>`;
  };
  document.getElementById('syllabusSubjectPanels').innerHTML=subjectNames.map(renderSubject).join('');
 }
-
 
 function trackerPhysicsChapter(sourceName){
  const n=matrixNorm(sourceName);
@@ -10845,31 +10872,35 @@ function proRenderRoadmap(){
  return out;
 }
 function proRenderSyllabus(){
- ensureJeeMainSyllabusMigration();
  const subjects=['Physics','Chemistry','Maths'],allKeys=[];
- subjects.forEach(subject=>{const fields=syllabusFields(subject);chapters[subject].forEach((_,i)=>fields.forEach(f=>allKeys.push(syllabusKey(subject,i,f.key))));if(subject==='Chemistry')inorganicMostRelevant.forEach((_,i)=>allKeys.push('Chemistry-mostRelevant-'+i))});
- const done=allKeys.filter(k=>!!state.syllabus[k]).length,pct=allKeys.length?Math.round(done/allKeys.length*100):0;
- let out=proRenderHead('SYLLABUS COMMAND · THEORY, PYQS, NCERT','Syllabus','All 54 official JEE Main 2027 Paper 1 units, ranked by historical subject-wise weightage. Track theory and must-do PYQs for Physics, Chemistry and Mathematics, plus Chemistry NCERT. Weightage is an estimate, not a fixed NTA quota.','<div class="pro-date-chip">'+done+' / '+allKeys.length+' CHECKS</div>');
- out+='<section class="pro-syllabus-overview"><div class="pro-syllabus-total"><div class="pro-syllabus-ring" style="--progress:'+Math.round(pct*3.6)+'deg"><strong>'+pct+'%</strong></div><div><span class="pro-section-kicker">TOTAL SYLLABUS COVERAGE</span><h2>'+done+' <small>/ '+allKeys.length+'</small></h2><p>Completion across all tracked subjects</p></div></div><div class="pro-syllabus-subjects">'+subjects.map(subject=>{
+ subjects.forEach(subject=>chapters[subject].forEach((_,i)=>syllabusFields(subject).forEach(f=>allKeys.push(syllabusKey(subject,i,f.key)))));
+ inorganicMostRelevant.forEach((_,i)=>allKeys.push('Chemistry-mostRelevant-'+i));
+ const done=allKeys.filter(k=>!!state.syllabus[k]).length,pct=Math.round(done/Math.max(1,allKeys.length)*100);
+ let out='<section class="pro-syllabus-overview"><div class="pro-syllabus-total"><div class="pro-syllabus-ring" style="--progress:'+Math.round(pct*3.6)+'deg"><strong>'+pct+'%</strong></div><div><span class="pro-section-kicker">TOTAL SYLLABUS COVERAGE</span><h2>'+done+' <small>/ '+allKeys.length+'</small></h2><p>Completion across all tracked subjects</p></div></div><div class="pro-syllabus-subjects">'+subjects.map(subject=>{
   const fields=syllabusFields(subject),keys=[];chapters[subject].forEach((_,i)=>fields.forEach(f=>keys.push(syllabusKey(subject,i,f.key))));if(subject==='Chemistry')inorganicMostRelevant.forEach((_,i)=>keys.push('Chemistry-mostRelevant-'+i));
   const n=keys.filter(k=>!!state.syllabus[k]).length,p=keys.length?Math.round(n/keys.length*100):0;
   return '<div class="pro-syllabus-subject"><span>'+subject.toUpperCase()+'</span><strong>'+p+'%</strong><i><b style="width:'+p+'%"></b></i><small>'+n+' / '+keys.length+' CHECKS</small></div>';
  }).join('')+'</div></section>';
- out+='<div class="pro-syllabus-toolbar"><label class="pro-search-field"><span>⌕</span><input id="proSyllabusSearch" type="search" placeholder="Find a chapter or unit…" value="'+escapeHtml(proSyllabusQuery)+'"/></label><span class="pro-tag">3 SUBJECTS · CHAPTER-WISE</span></div>';
+ out+='<div class="pro-syllabus-toolbar"><label class="pro-search-field"><span>⌕</span><input id="proSyllabusSearch" type="search" placeholder="Find a chapter or unit…" value="'+escapeHtml(proSyllabusQuery)+'"/></label><span class="pro-tag">3 SUBJECTS · CLASS 11 + CLASS 12</span></div>';
  subjects.forEach(subject=>{
   const fields=syllabusFields(subject),groups=syllabusLayouts[subject].flat();
-  const groupsHtml=groups.map(group=>{
-   const rows=group.chapters.map(name=>({name,index:chapters[subject].indexOf(name)})).filter(x=>x.index>=0),visible=rows.filter(x=>!proSyllabusQuery||x.name.toLowerCase().includes(proSyllabusQuery));if(!visible.length)return '';
+  const renderBucket=(rows,title,kicker)=>{
+   const groupDone=rows.reduce((n,row)=>n+fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length,0),groupTotal=rows.length*fields.length;
    const columns='minmax(0,1fr) repeat('+fields.length+',minmax(70px,82px))';
-   const html=visible.map(row=>{
+   const html=rows.length?rows.map(row=>{
     const n=fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length;
     return '<div class="pro-syllabus-row" data-pro-syllabus-item data-search="'+escapeHtml(row.name.toLowerCase())+'"><div class="pro-syllabus-chapter"><strong>'+escapeHtml(row.name)+'</strong><small><span class="pro-class-level-tag">'+formatJeeMainClassLevel(subject,row.name)+'</span> · '+escapeHtml(chapterCoverage(subject,row.name).label)+' · '+n+'/'+fields.length+'</small></div>'+fields.map(f=>{const key=syllabusKey(subject,row.index,f.key),checked=!!state.syllabus[key];return '<label class="pro-syllabus-check '+(checked?'checked':'')+'" title="'+escapeHtml(f.label.replace(/<br>/g,' '))+' · '+escapeHtml(row.name)+'"><input type="checkbox" data-pro-syllabus="'+escapeHtml(key)+'" '+(checked?'checked':'')+'/><span></span></label>'}).join('')+'</div>';
-   }).join('');
-   const groupDone=rows.reduce((n,row)=>n+fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length,0),groupTotal=rows.length*fields.length;
-   return '<section class="pro-syllabus-group"><div class="pro-syllabus-group-head"><div><span class="pro-section-kicker">'+subject.toUpperCase()+'</span><h3>'+escapeHtml(group.title)+'</h3></div><strong>'+groupDone+'<small> / '+groupTotal+'</small></strong></div><div class="pro-syllabus-grid" style="--pro-syllabus-columns:'+columns+'"><div class="pro-syllabus-head"><span>CHAPTER</span>'+fields.map(f=>'<span>'+f.label.replace(/<br>/g,' ')+'</span>').join('')+'</div>'+html+'</div></section>';
+   }).join(''):'<div class="pro-syllabus-year-empty">No chapters match this search.</div>';
+   return '<section class="pro-syllabus-group pro-syllabus-year-card"><div class="pro-syllabus-group-head"><div><span class="pro-section-kicker">'+subject.toUpperCase()+' · '+kicker+'</span><h3>'+title+'</h3></div><strong>'+groupDone+'<small> / '+groupTotal+'</small></strong></div><div class="pro-syllabus-grid" style="--pro-syllabus-columns:'+columns+'"><div class="pro-syllabus-head"><span>CHAPTER</span>'+fields.map(f=>'<span>'+f.label.replace(/<br>/g,' ')+'</span>').join('')+'</div>'+html+'</div></section>';
+  };
+  const groupsHtml=groups.map(group=>{
+   const rows=group.chapters.map(name=>({name,index:chapters[subject].indexOf(name),classLevel:getJeeMainWeightage(subject,name)?.classLevel})).filter(x=>x.index>=0&&!proSyllabusQuery||x.index>=0&&x.name.toLowerCase().includes(proSyllabusQuery));
+   if(!rows.length)return '';
+   const class11=rows.filter(x=>x.classLevel==='11th'),class12=rows.filter(x=>x.classLevel==='12th'),both=rows.filter(x=>x.classLevel==='11th & 12th');
+   return '<div class="pro-syllabus-year-layout"><div class="pro-syllabus-year-columns">'+renderBucket(class11,'Class 11 chapters','CLASS 11')+renderBucket(class12,'Class 12 chapters','CLASS 12')+'</div>'+(both.length?'<div class="pro-syllabus-year-shared">'+renderBucket(both,'Chapters spanning both years','CLASS 11 + 12')+'</div>':'')+'</div>';
   }).join('');
-  out+='<section class="pro-syllabus-subject-panel"><div class="pro-syllabus-panel-head"><div><span class="pro-section-kicker">JEE 2027 · CHAPTER READINESS</span><h2>'+subject+'</h2><p>'+chapters[subject].length+' chapters · '+fields.length+' completion checks per chapter</p></div><span class="pro-tag">'+(subject==='Chemistry'?'NCERT INCLUDED':'THEORY + PYQS')+'</span></div><div class="pro-syllabus-groups">'+groupsHtml+'</div>';
-  if(subject==='Chemistry'){
+  out+='<section class="pro-syllabus-subject-panel"><div class="pro-syllabus-panel-head"><div><span class="pro-section-kicker">JEE 2027 · CHAPTER READINESS</span><h2>'+subject+'</h2><p>'+chapters[subject].length+' chapters · '+fields.length+' completion checks per chapter</p></div><span class="pro-tag">'+(subject==='Chemistry'?'NCERT INCLUDED':'THEORY + PYQS')+'</span></div><div class="pro-syllabus-groups">'+(groupsHtml||'<div class="pro-empty">No chapters match this search.</div>')+'</div>';
+  if(subject==='Chemistry'&&!proSyllabusQuery){
    const n=inorganicMostRelevant.filter((_,i)=>!!state.syllabus['Chemistry-mostRelevant-'+i]).length;
    out+='<section class="pro-syllabus-relevant"><div class="pro-syllabus-group-head"><div><span class="pro-section-kicker">INORGANIC · PRIORITY RECALL</span><h3>Most Relevant NCERT points</h3></div><strong>'+n+'<small> / '+inorganicMostRelevant.length+'</small></strong></div><div class="pro-syllabus-relevant-list">'+inorganicMostRelevant.map((item,i)=>{const key='Chemistry-mostRelevant-'+i,checked=!!state.syllabus[key];return '<label class="pro-syllabus-relevant-item '+(checked?'checked':'')+'" data-pro-syllabus-item data-search="'+escapeHtml(item.toLowerCase())+'"><input type="checkbox" data-pro-syllabus="'+key+'" '+(checked?'checked':'')+'/><span></span><b>'+escapeHtml(item)+'</b></label>'}).join('')+'</div></section>';
   }
