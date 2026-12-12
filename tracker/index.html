@@ -8978,6 +8978,7 @@ async function initCloudSync(force=false){
  const oauthCode=callbackUrl.searchParams.get('code');
  const activityAuthStart=callbackUrl.searchParams.get('activity_auth_start')==='1';
  const activityHandoff=callbackUrl.searchParams.get('handoff')||'';
+ const activityHandoffStorageKey='jee-tracker-discord-oauth-handoff-v1';
  await loadSharedCloudConfig();
  if(!cloudConfig.url||!cloudConfig.key){updateCloudSyncUi();return}
  try{
@@ -8990,14 +8991,14 @@ async function initCloudSync(force=false){
   // PKCE is therefore stored in the normal browser origin, never in a blocked popup.
   if(activityAuthStart){
    if(!/^[A-Za-z0-9_-]{43}$/.test(activityHandoff))throw new Error('The Discord sign-in handoff is invalid. Start Google sign-in again from the Activity.');
-   const callback=new URL('https://jeetracker-fawn.vercel.app/');
-   callback.searchParams.set('activity_auth_callback','1');
-   callback.searchParams.set('handoff',activityHandoff);
+   // Store the one-time handoff in the canonical website origin. Redirect to
+   // the already-approved root URL so no additional Supabase allowlist entry is needed.
+   localStorage.setItem(activityHandoffStorageKey,JSON.stringify({token:activityHandoff,startedAt:Date.now()}));
    const {data:oauthData,error:oauthStartError}=await cloudClient.auth.signInWithOAuth({
     provider:'google',
-    options:{redirectTo:callback.href,queryParams:{prompt:'select_account'},skipBrowserRedirect:true}
+    options:{redirectTo:'https://jeetracker-fawn.vercel.app/',queryParams:{prompt:'select_account'},skipBrowserRedirect:true}
    });
-   if(oauthStartError)throw oauthStartError;
+   if(oauthStartError){localStorage.removeItem(activityHandoffStorageKey);throw oauthStartError;}
    if(!oauthData?.url)throw new Error('Supabase did not return a Google authorization URL.');
    window.location.replace(oauthData.url);
    return;
@@ -9006,6 +9007,10 @@ async function initCloudSync(force=false){
   // deterministic on the canonical production hostname and surfaces failures
   // instead of silently leaving Settings at NOT CONNECTED.
   if(oauthError){
+   try{
+    const pending=JSON.parse(localStorage.getItem(activityHandoffStorageKey)||'null');
+    if(pending?.startedAt&&Date.now()-Number(pending.startedAt)<5*60*1000)localStorage.removeItem(activityHandoffStorageKey);
+   }catch(error){}
    ['error','error_code','error_description','state'].forEach(key=>callbackUrl.searchParams.delete(key));
    window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
    throw new Error('Google sign-in was not completed: '+oauthError);
@@ -9015,8 +9020,13 @@ async function initCloudSync(force=false){
    const {error:exchangeError}=await cloudClient.auth.exchangeCodeForSession(oauthCode);
    if(exchangeError)throw new Error('Google returned successfully, but the session could not be completed: '+exchangeError.message);
 
-   if(callbackUrl.searchParams.get('activity_auth_callback')==='1'){
-    if(!/^[A-Za-z0-9_-]{43}$/.test(activityHandoff))throw new Error('The Discord sign-in handoff expired or is invalid.');
+   let pendingHandoff=null;
+   try{
+    const pending=JSON.parse(localStorage.getItem(activityHandoffStorageKey)||'null');
+    if(pending?.startedAt&&Date.now()-Number(pending.startedAt)<5*60*1000&&/^[A-Za-z0-9_-]{43}$/.test(pending.token||''))pendingHandoff=pending.token;
+   }catch(error){}
+   if(pendingHandoff){
+    localStorage.removeItem(activityHandoffStorageKey);
     const {data:sessionResult,error:sessionError}=await cloudClient.auth.getSession();
     if(sessionError)throw sessionError;
     const session=sessionResult?.session;
@@ -9024,7 +9034,7 @@ async function initCloudSync(force=false){
     const {data:userResult,error:userError}=await cloudClient.auth.getUser();
     if(userError||!userResult?.user)throw new Error('Google sign-in could not be verified. Please retry from Discord.');
     const {data:handoffComplete,error:handoffError}=await cloudClient.rpc('complete_jee_activity_auth_handoff',{
-     p_handoff_token:activityHandoff,
+     p_handoff_token:pendingHandoff,
      p_access_token:session.access_token,
      p_refresh_token:session.refresh_token
     });
@@ -9032,7 +9042,7 @@ async function initCloudSync(force=false){
     if(!handoffComplete)throw new Error('This Discord sign-in request expired. Return to Discord and try again.');
     updateCloudSyncUi('Google sign-in complete. Return to Discord; the Activity is connecting your account.','connected');
    }
-   ['code','state','iss','activity_auth_callback','activity_auth_start','handoff'].forEach(key=>callbackUrl.searchParams.delete(key));
+   ['code','state','iss','activity_auth_start','handoff'].forEach(key=>callbackUrl.searchParams.delete(key));
    window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
   }
   const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
