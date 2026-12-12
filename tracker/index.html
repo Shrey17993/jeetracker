@@ -8626,7 +8626,7 @@ document.getElementById('testBackgroundPush').addEventListener('click',testBackg
 document.getElementById('desktopPairButton').addEventListener('click',createDesktopPairCode);
 
 
-// Google-account cloud backup (Supabase Auth + per-user RLS-protected snapshot).
+// Verified email account sync (Supabase Auth + per-user RLS-protected snapshot).
 const CLOUD_CONFIG_KEY='jee2027-supabase-config-v1';
 const CLOUD_META_KEY='jee2027-cloud-sync-meta-v1';
 const EMAIL_GUIDE_COMPLETE_KEY='jee2027-email-guide-complete-v1';
@@ -9337,190 +9337,11 @@ async function restoreCloudToThisDevice(){
   else updateCloudSyncUi();
  }
 }
-let googleAuthAttemptActive=false;
-const GOOGLE_ACTIVITY_ORIGIN='https://jeetracker-fawn.vercel.app';
-const sleepForGoogleHandoff=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function makeGoogleHandoffToken(){
+const sleepForEmailHandoff=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function makeActivityHandoffToken(){
  const bytes=crypto.getRandomValues(new Uint8Array(32));
  let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
  return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-}
-async function connectGoogleFromDiscordActivity(){
- setGoogleConnectFeedback('Preparing a secure sign-in request…');
- await loadSharedCloudConfig();
- if(!cloudConfig.url||!cloudConfig.key)throw new Error('Email account sync is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
- if(!cloudClient)await initCloudSync(true);
- if(!cloudClient)throw new Error('Supabase is not configured.');
-
- const handoff=makeGoogleHandoffToken();
- const {data:created,error:createError}=await cloudClient.rpc('create_jee_activity_auth_handoff',{p_handoff_token:handoff});
- if(createError){
-  const detail=createError.message||'Unknown Supabase error';
-  throw new Error(/failed to fetch|networkerror|load failed/i.test(detail)
-   ?'Supabase request failed from Discord. Check the Discord Activities URL Mapping /supabase-api → jvdqndgupmgjktqqscdc.supabase.co.'
-   :'Could not prepare a secure Email sign-in handoff: '+detail);
- }
- if(!created)throw new Error('Could not reserve a sign-in handoff. Please retry.');
-
- const authUrl=new URL('/',GOOGLE_ACTIVITY_ORIGIN);
- authUrl.searchParams.set('activity_auth_start','1');
- authUrl.searchParams.set('handoff',handoff);
-
- let bridge=null;
- try{bridge=window.parent?.JEE_TRACKER_ACTIVITY_BRIDGE||null}catch(error){}
- let launchResult=null;
- setGoogleConnectFeedback('Opening the secure Email sign-in prompt…');
- if(typeof bridge?.requestGoogleAuth==='function'){
-  launchResult=await bridge.requestGoogleAuth({url:authUrl.href,handoff},window);
- }else{
-  // Compatibility fallback for Discord clients or cached Activity shells that
-  // do not expose the same-origin bridge property. The Activity still validates
-  // the handoff and opens the URL only after the user clicks its confirmation.
-  launchResult=await new Promise((resolve,reject)=>{
-   let settled=false;
-   let timeoutId=null;
-   let promptTimeoutId=null;
-   const finish=(error,value)=>{
-    if(settled)return;
-    settled=true;
-    clearTimeout(timeoutId);
-    clearTimeout(promptTimeoutId);
-    window.removeEventListener('message',onMessage);
-    if(error)reject(error);else resolve(value);
-   };
-   const onMessage=event=>{
-    if(event.source!==window.parent)return;
-    const payload=event.data||{};
-    if(payload.handoff!==handoff)return;
-    if(payload.type==='JEE_TRACKER_GOOGLE_AUTH_PROMPT_READY'){
-     clearTimeout(promptTimeoutId);
-     setGoogleConnectFeedback('Discord sign-in prompt is ready. Click OPEN GOOGLE SIGN-IN in the Activity, then approve the link confirmation.');
-     return;
-    }
-    if(payload.type!=='JEE_TRACKER_GOOGLE_AUTH_LAUNCHED')return;
-    if(payload.ok)finish(null,{opened:true});
-    else finish(new Error(payload.error||'Discord could not open the Email sign-in page.'));
-   };
-   window.addEventListener('message',onMessage);
-   promptTimeoutId=setTimeout(()=>finish(new Error('Discord did not receive the Email sign-in request. Close and reopen the Activity, then try again.')),15000);
-   timeoutId=setTimeout(()=>finish(new Error('Email sign-in was not opened. Close and reopen the Activity, then try again.')),180000);
-   setGoogleConnectFeedback('Requesting a secure Email sign-in prompt from Discord…');
-   try{
-    window.parent.postMessage({type:'JEE_TRACKER_OPEN_GOOGLE_AUTH',url:authUrl.href,handoff},'*');
-   }catch(error){finish(error)}
-  });
- }
- if(!launchResult?.opened)throw new Error('Discord did not confirm that Email sign-in opened.');
-
- updateCloudSyncUi('Email sign-in opened in your browser. Complete it there, then return to this Activity…');
- setGoogleConnectFeedback('Email sign-in opened. Complete it in your browser, then return to Discord…');
-
- const deadline=Date.now()+5*60*1000;
- while(Date.now()<deadline){
-  const {data:handoffData,error:redeemError}=await cloudClient.rpc('redeem_jee_activity_auth_handoff',{p_handoff_token:handoff});
-  if(redeemError)throw new Error('Could not receive your Email sign-in: '+redeemError.message);
-  if(handoffData?.access_token&&handoffData?.refresh_token){
-   const {data:sessionData,error:sessionError}=await cloudClient.auth.setSession({
-    access_token:handoffData.access_token,
-    refresh_token:handoffData.refresh_token
-   });
-   if(sessionError)throw new Error('Google authenticated successfully, but Discord could not establish the tracker session: '+sessionError.message);
-   await handleCloudSession(sessionData?.session||null);
-   updateCloudSyncUi('email account connected. The Activity is now syncing with the same cloud backup as the website.','connected');
-   toast('email account connected. Discord and the website now share this account.');
-   return;
-  }
-  await sleepForGoogleHandoff(1800);
- }
- throw new Error('Email sign-in was opened, but it was not completed within five minutes. Return to Discord and try again.');
-}
-
-let googleAuthLastError='',googleConnectFeedbackElement=null;
-function setGoogleConnectFeedback(message,isError=false){
- if(!googleConnectFeedbackElement||!googleConnectFeedbackElement.isConnected)return;
- googleConnectFeedbackElement.textContent=message;
- googleConnectFeedbackElement.classList.toggle('error',!!isError);
- googleConnectFeedbackElement.setAttribute('aria-live','polite');
-}
-async function startGoogleConnect(button){
- if(!button||button.dataset.googleBusy==='1')return;
- const originalLabel=button.textContent.trim()||'CONTINUE WITH GOOGLE';
- button.dataset.googleBusy='1';
- button.disabled=true;
- button.textContent='CONNECTING…';
- let feedback=button.parentElement?.querySelector('[data-google-connect-feedback]');
- if(!feedback){
-  feedback=document.createElement('p');
-  feedback.className='google-connect-feedback';
-  feedback.dataset.googleConnectFeedback='1';
-  feedback.setAttribute('role','status');
-  feedback.setAttribute('aria-live','polite');
-  feedback.style.cssText='display:block;margin:10px 0 0;color:#c7d1dc;font-size:14px;line-height:1.55;overflow-wrap:anywhere';
-  button.insertAdjacentElement('afterend',feedback);
- }
- googleConnectFeedbackElement=feedback;
- setGoogleConnectFeedback('Starting secure Email sign-in…');
- try{
-  const started=await connectGoogleCloud();
-  if(started===false)setGoogleConnectFeedback(googleAuthLastError||'Email sign-in could not start. Please try again.',true);
-  else if(!isDiscordEmbeddedWorkspace())setGoogleConnectFeedback('Opening Email sign-in…');
- }catch(error){
-  googleAuthLastError=error?.message||'Email sign-in failed.';
-  setGoogleConnectFeedback(googleAuthLastError,true);
-  console.error('Email sign-in click failed:',error);
- }finally{
-  button.disabled=false;
-  button.dataset.googleBusy='0';
-  button.textContent=originalLabel;
-  googleConnectFeedbackElement=null;
- }
-}
-async function connectGoogleCloud(){
- if(googleAuthAttemptActive){googleAuthLastError='A Email sign-in attempt is already running. Please wait or reload the Activity.';setGoogleConnectFeedback(googleAuthLastError,true);return false}
- googleAuthAttemptActive=true;googleAuthLastError='';
- try{
-  setGoogleConnectFeedback('Checking the cloud connection…');
-  if(isDiscordEmbeddedWorkspace()){
-   if(cloudUser?.is_anonymous){
-    throw new Error('To keep this temporary student profile and its room membership, link Google from the JEE Tracker website in a normal browser first. Open the website outside Discord, return to the shared challenge, and choose LINK GOOGLE & KEEP THIS STUDENT. Then reopen the Activity.');
-   }
-   await connectGoogleFromDiscordActivity();
-   return true;
-  }
-  await loadSharedCloudConfig();
-  if(!cloudConfig.url||!cloudConfig.key)throw new Error('Email account sync is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
-  if(!cloudClient)await initCloudSync(true);
-  if(!cloudClient)throw new Error('Supabase is not configured.');
-  const redirectTo='https://jeetracker-fawn.vercel.app/';
-  const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();
-  if(sessionError)throw sessionError;
-  const currentUser=sessionData?.session?.user||cloudUser||null;
-  const authOptions={redirectTo,queryParams:{prompt:'select_account'}};
-  // Link Google to a temporary room identity instead of replacing that user.
-  const authResult=currentUser?.is_anonymous
-   ? await cloudClient.auth.linkIdentity({provider:'google',options:authOptions})
-   : await cloudClient.auth.signInWithOAuth({provider:'google',options:authOptions});
-  if(authResult.error){
-   const message=String(authResult.error.message||'');
-   if(currentUser?.is_anonymous&&/manual.*link|link.*disabled|identity.*linking/i.test(message)){
-    throw new Error('email account linking is disabled in Supabase. Enable Authentication → Settings → Allow manual linking, then retry. Your room membership is unchanged.');
-   }
-   if(/already.*(linked|registered|exists)|identity.*already/i.test(message)){
-    throw new Error('This email account is already linked to a different JEE Tracker account. Sign in with the email account already linked to this student, or use another email account.');
-   }
-   throw authResult.error;
-  }
-  return true;
- }catch(error){
-  googleAuthLastError=error?.message||'Email sign-in could not start.';
-  console.error(error);
-  updateCloudSyncUi(`Email sign-in could not start: ${googleAuthLastError}`,'error');
-  setGoogleConnectFeedback(googleAuthLastError,true);
-  const guideStatus=document.getElementById('googleGuideStatus');
-  if(guideStatus&&document.getElementById('googleGuideDialog')?.open){guideStatus.textContent=googleAuthLastError;guideStatus.hidden=false}
-  toast('Email sign-in: '+googleAuthLastError);
-  return false;
- }finally{googleAuthAttemptActive=false}
 }
 async function signOutCloud(){if(!cloudClient)return;try{const {error}=await cloudClient.auth.signOut();if(error)throw error;if(cloudRealtimeChannel){try{await cloudClient.removeChannel(cloudRealtimeChannel)}catch(e){}cloudRealtimeChannel=null;cloudRealtimeUserId=null}cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved; local tracker data is unchanged.')}catch(error){updateCloudSyncUi(`Sign-out failed: ${error.message}`,'error')}}
 function queueCloudSync(){if(!cloudSuppressAutosave)scheduleCloudSync()}
@@ -9534,7 +9355,7 @@ function emailAuthErrorMessage(error){
  return message;
 }
 async function connectEmailFromDiscordActivity(email,currentUser){
- const handoff=makeGoogleHandoffToken();
+ const handoff=makeActivityHandoffToken();
  const {data:created,error:createError}=await cloudClient.rpc('create_jee_activity_auth_handoff',{p_handoff_token:handoff});
  if(createError)throw new Error('Could not prepare a secure sign-in handoff: '+createError.message);
  if(!created)throw new Error('Could not reserve a sign-in handoff. Please try again.');
@@ -9568,7 +9389,7 @@ async function connectEmailFromDiscordActivity(email,currentUser){
    toast('Email verified. Discord and the website are now synced.');
    return;
   }
-  await sleepForGoogleHandoff(1800);
+  await sleepForEmailHandoff(1800);
  }
  throw new Error('The sign-in link has not been completed yet. Open the newest email link, return to Discord, and submit the email again if needed.');
 }
