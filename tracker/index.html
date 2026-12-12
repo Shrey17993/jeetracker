@@ -8934,6 +8934,58 @@ function updateCloudSyncUi(message=null,stateName=null){
 function isDiscordEmbeddedWorkspace(){
  try{return window.parent!==window&&new URLSearchParams(window.parent.location.search).has('frame_id')}catch(error){return false}
 }
+const DISCORD_SUPABASE_HOST='jvdqndgupmgjktqqscdc.supabase.co';
+const DISCORD_SUPABASE_MAPPING_PREFIX='/supabase-api';
+let discordSupabaseMappingInstalled=false;
+function rewriteDiscordSupabaseUrl(input){
+ try{
+  const raw=input instanceof Request?input.url:(input instanceof URL?input.href:String(input));
+  const url=new URL(raw,window.location.href);
+  if(url.hostname.toLowerCase()!==DISCORD_SUPABASE_HOST)return null;
+  const isWebSocket=url.protocol==='wss:'||url.protocol==='ws:';
+  if(!isWebSocket&&url.protocol!=='https:'&&url.protocol!=='http:')return null;
+  url.protocol=isWebSocket?'wss:':'https:';
+  url.host=window.location.host;
+  url.pathname=DISCORD_SUPABASE_MAPPING_PREFIX+url.pathname;
+  return url.href;
+ }catch(error){return null}
+}
+function installDiscordSupabaseUrlMapping(){
+ if(discordSupabaseMappingInstalled||!isDiscordEmbeddedWorkspace())return;
+ discordSupabaseMappingInstalled=true;
+
+ // Discord Activities block direct requests to external hosts. The Developer
+ // Portal mapping /supabase-api -> jvdqndgupmgjktqqscdc.supabase.co routes
+ // these same-origin proxy URLs to Supabase without exposing a service key.
+ const nativeFetch=window.fetch.bind(window);
+ window.fetch=(input,init)=>{
+  const mapped=rewriteDiscordSupabaseUrl(input);
+  if(!mapped)return nativeFetch(input,init);
+  if(input instanceof Request){
+   try{return nativeFetch(new Request(mapped,input),init)}
+   catch(error){return Promise.reject(error)}
+  }
+  return nativeFetch(mapped,init);
+ };
+
+ const NativeXHR=window.XMLHttpRequest;
+ if(NativeXHR?.prototype){
+  const nativeOpen=NativeXHR.prototype.open;
+  NativeXHR.prototype.open=function(method,url,...rest){
+   return nativeOpen.call(this,method,rewriteDiscordSupabaseUrl(url)||url,...rest);
+  };
+ }
+ const NativeWebSocket=window.WebSocket;
+ if(NativeWebSocket){
+  window.WebSocket=class DiscordMappedWebSocket extends NativeWebSocket{
+   constructor(url,protocols){super(rewriteDiscordSupabaseUrl(url)||url,protocols)}
+  };
+  window.WebSocket.CONNECTING=NativeWebSocket.CONNECTING;
+  window.WebSocket.OPEN=NativeWebSocket.OPEN;
+  window.WebSocket.CLOSING=NativeWebSocket.CLOSING;
+  window.WebSocket.CLOSED=NativeWebSocket.CLOSED;
+ }
+}
 
 if(isDiscordEmbeddedWorkspace()){
  document.addEventListener('click',event=>{
@@ -8973,6 +9025,7 @@ async function loadSupabaseSdk(){
  return await cloudSdkPromise;
 }
 async function initCloudSync(force=false){
+ installDiscordSupabaseUrlMapping();
  const callbackUrl=new URL(window.location.href);
  const oauthError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');
  const oauthCode=callbackUrl.searchParams.get('code');
@@ -9219,7 +9272,7 @@ async function connectGoogleFromDiscordActivity(){
 
  const handoff=makeGoogleHandoffToken();
  const {data:created,error:createError}=await cloudClient.rpc('create_jee_activity_auth_handoff',{p_handoff_token:handoff});
- if(createError)throw new Error('Could not prepare a secure Google sign-in handoff: '+createError.message);
+ if(createError){const detail=createError.message||'Unknown Supabase error';throw new Error(/failed to fetch|networkerror|load failed/i.test(detail)?'Discord blocked the Supabase network request. Add the Activity URL Mapping /supabase-api → jvdqndgupmgjktqqscdc.supabase.co in Developer Portal, then relaunch the Activity.':'Could not prepare a secure Google sign-in handoff: '+detail)}
  if(!created)throw new Error('Could not reserve a sign-in handoff. Please retry.');
 
  const authUrl=new URL('/',GOOGLE_ACTIVITY_ORIGIN);
