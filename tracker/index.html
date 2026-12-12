@@ -9462,6 +9462,10 @@ document.addEventListener('submit',async event=>{
  finally{if(submit)submit.disabled=false}
 });
 
+// Shared-room bindings must exist before the first checklist render.
+// proRenderChecklist reads flowRoomMembers before it evaluates the sign-in state.
+let flowRoomCurrent=null,flowRoomMemberships=[],flowRoomDiscoverableRooms=[],flowRoomMembers=[],flowRoomPresence=[],flowRoomTasks=[],flowRoomMessages=[],flowRoomChannel=null;
+let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomRemovingMemberId='',flowRoomPresenceLastSentAt=0,flowRoomStoppedAt=0,flowRoomStoppedSnapshot=null,flowRoomPresenceHeartbeatInterval=null,flowRoomPresenceHeartbeats=new Map(),flowRoomReconnectTimer=null,flowRoomReconnectAttempts=0,flowRoomReconnectInFlight=false,flowRoomReconnectNotBeforeAt=0,flowRoomConnectionReady=false,flowRoomChannelGeneration=0,flowRoomPresenceSendTimer=null,flowRoomPresenceSendInFlight=null,flowRoomPresenceSendPending=false;
 // Initialize shared challenge state before the initial checklist render.
 // Keep this above renderProMode('checklist') to avoid a temporal-dead-zone on Activity startup.
 const FLOW_COMEBACK_CHALLENGE_KEY='mathongo-20-day-comeback-2026';
@@ -9577,9 +9581,9 @@ function proApplyPlannerPreview(){
 }
 
 let flowRoomViewMode=(()=>{try{return localStorage.getItem('jee-flow-room-view')==='shared'?'shared':'personal'}catch(e){return'personal'}})();
-let flowRoomCurrent=null,flowRoomMemberships=[],flowRoomDiscoverableRooms=[],flowRoomMembers=[],flowRoomPresence=[],flowRoomTasks=[],flowRoomMessages=[],flowRoomChannel=null;
 
-let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomRemovingMemberId='',flowRoomPresenceLastSentAt=0,flowRoomStoppedAt=0,flowRoomStoppedSnapshot=null,flowRoomPresenceHeartbeatInterval=null,flowRoomPresenceHeartbeats=new Map(),flowRoomReconnectTimer=null,flowRoomReconnectAttempts=0,flowRoomReconnectInFlight=false,flowRoomReconnectNotBeforeAt=0,flowRoomConnectionReady=false,flowRoomChannelGeneration=0,flowRoomPresenceSendTimer=null,flowRoomPresenceSendInFlight=null,flowRoomPresenceSendPending=false;
+
+
 const FLOW_ROOM_PRESENCE_MIN_INTERVAL=20000,FLOW_ROOM_PRESENCE_HEARTBEAT_MS=30000;
 let flowRoomReplyTo=null,flowRoomUnreadCount=0,flowRoomReactionState={},flowRoomCelebratedMilestones=new Set(),flowRoomQuietMode=(()=>{try{return localStorage.getItem('jee-flow-room-quiet-v1')==='1'}catch(e){return false}})();
 function flowRoomModeSwitch(active){return '<div class="flow-room-mode-switch"><button type="button" class="'+(active==='personal'?'active':'')+'" data-flow-room-mode="personal">PERSONAL FLOW</button><button type="button" class="'+(active==='shared'?'active':'')+'" data-flow-room-mode="shared">STUDY TOGETHER ↗</button></div>'}
