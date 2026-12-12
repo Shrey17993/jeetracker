@@ -214,6 +214,7 @@ const $ = id => document.getElementById(id);
 const frame = $('trackerFrame');
 const websiteUrl = 'https://jeetracker-fawn.vercel.app/';
 let sdk = null;
+let discordReady = false;
 
 function setConnection(text, isError = false) {
   const el = $('connection');
@@ -280,9 +281,11 @@ function trackerReply(targetOrigin, payload) {
 
 function showGoogleAuthPrompt(request) {
   pendingGoogleAuthRequest = request;
-  $('activityAuthStatus').textContent = 'Your account session will return to this Activity after Google sign-in.';
+  $('activityAuthStatus').textContent = discordReady
+    ? 'Your account session will return to this Activity after Google sign-in.'
+    : 'Discord is finishing its secure connection. Your sign-in request is saved; the button will enable as soon as Discord is ready.';
   $('activityAuthStatus').classList.remove('error');
-  $('activityAuthOpen').disabled = false;
+  $('activityAuthOpen').disabled = !discordReady;
   $('activityAuthOpen').textContent = 'OPEN GOOGLE SIGN-IN ↗';
   $('activityAuthPrompt').hidden = false;
   $('activityAuthOpen').focus();
@@ -296,6 +299,10 @@ function closeGoogleAuthPrompt() {
 async function launchPendingGoogleAuth() {
   const request = pendingGoogleAuthRequest;
   if (!request) return;
+  if (!sdk || !discordReady) {
+    $('activityAuthStatus').textContent = 'Discord is still connecting. Keep this prompt open and try again when the Activity shows DISCORD READY.';
+    return;
+  }
   const button = $('activityAuthOpen');
   const status = $('activityAuthStatus');
   button.disabled = true;
@@ -374,6 +381,11 @@ async function handleTrackerMessage(event) {
   }
 }
 
+// Listen immediately. The embedded tracker can be used before Discord's
+// asynchronous READY dispatch; registering only after sdk.ready() loses an
+// early Google sign-in request and leaves the tracker waiting indefinitely.
+window.addEventListener('message', handleTrackerMessage);
+
 async function bootActivity() {
   try {
     setConnection('LOADING SDK');
@@ -409,7 +421,11 @@ async function bootActivity() {
       sdk.commands.openExternalLink = args => sdk.sendCommand('OPEN_EXTERNAL_LINK', args);
     }
 
-    window.addEventListener('message', handleTrackerMessage);
+    discordReady = true;
+    if (pendingGoogleAuthRequest) {
+      $('activityAuthOpen').disabled = false;
+      $('activityAuthStatus').textContent = 'Your account session will return to this Activity after Google sign-in.';
+    }
     $('activityAuthOpen')?.addEventListener('click', launchPendingGoogleAuth);
     $('activityAuthCancel')?.addEventListener('click', () => {
       const request = pendingGoogleAuthRequest;
@@ -437,6 +453,11 @@ async function bootActivity() {
   } catch (error) {
     console.error('JEE Tracker Activity startup failed:', error);
     setConnection('SETUP ERROR', true);
+    if (pendingGoogleAuthRequest) {
+      $('activityAuthOpen').disabled = true;
+      $('activityAuthStatus').textContent = error.message || 'Discord could not finish its secure connection.';
+      $('activityAuthStatus').classList.add('error');
+    }
     const heading = document.querySelector('.workspace-heading p');
     if (heading) heading.textContent = error.message || 'The Activity could not connect to Discord.';
   }
