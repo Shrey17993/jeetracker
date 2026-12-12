@@ -9265,6 +9265,7 @@ function makeGoogleHandoffToken(){
  return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 async function connectGoogleFromDiscordActivity(){
+ setGoogleConnectFeedback('Preparing a secure sign-in request…');
  await loadSharedCloudConfig();
  if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
  if(!cloudClient)await initCloudSync(true);
@@ -9294,6 +9295,7 @@ async function connectGoogleFromDiscordActivity(){
   };
   const timeout=setTimeout(()=>finish(new Error('Discord did not open the Google sign-in page. Try again from the Activity.')),15000);
   window.addEventListener('message',onMessage);
+  setGoogleConnectFeedback('Asking Discord to open Google sign-in…');
   window.parent.postMessage({type:'JEE_TRACKER_OPEN_GOOGLE_AUTH',url:authUrl.href,handoff},window.location.origin);
  });
  if(!launchResult)throw new Error('Google sign-in was not opened.');
@@ -9318,13 +9320,54 @@ async function connectGoogleFromDiscordActivity(){
  }
  throw new Error('Google sign-in was not completed within five minutes. Return to Discord and try again.');
 }
-async function connectGoogleCloud(){
- if(googleAuthAttemptActive)return;
- googleAuthAttemptActive=true;
+let googleAuthLastError='',googleConnectFeedbackElement=null;
+function setGoogleConnectFeedback(message,isError=false){
+ if(!googleConnectFeedbackElement||!googleConnectFeedbackElement.isConnected)return;
+ googleConnectFeedbackElement.textContent=message;
+ googleConnectFeedbackElement.classList.toggle('error',!!isError);
+ googleConnectFeedbackElement.setAttribute('aria-live','polite');
+}
+async function startGoogleConnect(button){
+ if(!button||button.dataset.googleBusy==='1')return;
+ const originalLabel=button.textContent.trim()||'CONTINUE WITH GOOGLE';
+ button.dataset.googleBusy='1';
+ button.disabled=true;
+ button.textContent='CONNECTING…';
+ let feedback=button.parentElement?.querySelector('[data-google-connect-feedback]');
+ if(!feedback){
+  feedback=document.createElement('p');
+  feedback.className='google-connect-feedback';
+  feedback.dataset.googleConnectFeedback='1';
+  feedback.setAttribute('role','status');
+  feedback.setAttribute('aria-live','polite');
+  feedback.style.cssText='display:block;margin:10px 0 0;color:#c7d1dc;font-size:14px;line-height:1.55;overflow-wrap:anywhere';
+  button.insertAdjacentElement('afterend',feedback);
+ }
+ googleConnectFeedbackElement=feedback;
+ setGoogleConnectFeedback('Starting secure Google sign-in…');
  try{
+  const started=await connectGoogleCloud();
+  if(started===false)setGoogleConnectFeedback(googleAuthLastError||'Google sign-in could not start. Please try again.',true);
+  else if(!isDiscordEmbeddedWorkspace())setGoogleConnectFeedback('Opening Google sign-in…');
+ }catch(error){
+  googleAuthLastError=error?.message||'Google sign-in failed.';
+  setGoogleConnectFeedback(googleAuthLastError,true);
+  console.error('Google sign-in click failed:',error);
+ }finally{
+  button.disabled=false;
+  button.dataset.googleBusy='0';
+  button.textContent=originalLabel;
+  googleConnectFeedbackElement=null;
+ }
+}
+async function connectGoogleCloud(){
+ if(googleAuthAttemptActive){googleAuthLastError='A Google sign-in attempt is already running. Please wait or reload the Activity.';setGoogleConnectFeedback(googleAuthLastError,true);return false}
+ googleAuthAttemptActive=true;googleAuthLastError='';
+ try{
+  setGoogleConnectFeedback('Checking the cloud connection…');
   if(isDiscordEmbeddedWorkspace()){
    await connectGoogleFromDiscordActivity();
-   return;
+   return true;
   }
   await loadSharedCloudConfig();
   if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
@@ -9333,17 +9376,22 @@ async function connectGoogleCloud(){
   const redirectTo='https://jeetracker-fawn.vercel.app/';
   const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
   if(error)throw error;
+  return true;
  }catch(error){
+  googleAuthLastError=error?.message||'Google sign-in could not start.';
   console.error(error);
-  updateCloudSyncUi(`Google sign-in could not start: ${error.message}`,'error');
+  updateCloudSyncUi(`Google sign-in could not start: ${googleAuthLastError}`,'error');
+  setGoogleConnectFeedback(googleAuthLastError,true);
   const guideStatus=document.getElementById('googleGuideStatus');
-  if(guideStatus&&document.getElementById('googleGuideDialog')?.open){guideStatus.textContent=error.message;guideStatus.hidden=false}
+  if(guideStatus&&document.getElementById('googleGuideDialog')?.open){guideStatus.textContent=googleAuthLastError;guideStatus.hidden=false}
+  toast('Google sign-in: '+googleAuthLastError);
+  return false;
  }finally{googleAuthAttemptActive=false}
 }
 async function signOutCloud(){if(!cloudClient)return;try{const {error}=await cloudClient.auth.signOut();if(error)throw error;if(cloudRealtimeChannel){try{await cloudClient.removeChannel(cloudRealtimeChannel)}catch(e){}cloudRealtimeChannel=null;cloudRealtimeUserId=null}cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved; local tracker data is unchanged.')}catch(error){updateCloudSyncUi(`Sign-out failed: ${error.message}`,'error')}}
 function queueCloudSync(){if(!cloudSuppressAutosave)scheduleCloudSync()}
-document.getElementById('connectGoogleCloud').addEventListener('click',connectGoogleCloud);
-document.getElementById('googleGuideConnect').addEventListener('click',connectGoogleCloud);
+document.getElementById('connectGoogleCloud').addEventListener('click',event=>startGoogleConnect(event.currentTarget));
+document.getElementById('googleGuideConnect').addEventListener('click',event=>startGoogleConnect(event.currentTarget));
 document.getElementById('googleGuideLater').addEventListener('click',deferGoogleGuide);
 document.getElementById('googleGuideClose').addEventListener('click',deferGoogleGuide);
 document.getElementById('googleGuideDialog').addEventListener('cancel',()=>{try{sessionStorage.setItem(GOOGLE_GUIDE_DISMISSED_KEY,'1')}catch(e){}});
@@ -11327,7 +11375,7 @@ if(proContent){
   if(mode){flowRoomViewMode=mode.dataset.flowRoomMode==='shared'?'shared':'personal';try{localStorage.setItem('jee-flow-room-view',flowRoomViewMode)}catch(err){}renderProMode('focus');if(flowRoomViewMode==='shared')await flowRoomRefreshLobby();return}
   const button=e.target.closest('[data-flow-room-action]');if(!button)return;const action=button.dataset.flowRoomAction;
   try{
-   if(action==='connect-google'){try{localStorage.setItem('jee-flow-room-view','shared')}catch(err){}await connectGoogleCloud();return}
+   if(action==='connect-google'){try{localStorage.setItem('jee-flow-room-view','shared')}catch(err){}await startGoogleConnect(button);return}
    if(action==='refresh-rooms'){await flowRoomRefreshLobby();return}
    if(action==='open'){await flowRoomOpen(button.dataset.roomId);return}
    if(action==='back-to-rooms'){await flowRoomBackToLobby();return}
