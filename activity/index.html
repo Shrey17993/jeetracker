@@ -188,6 +188,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <span class="workspace-sync-note"><i></i> SAME TRACKER · SAME CLOUD DATA</span>
    </div>
    <div class="workspace-frame-wrap">
+    <!-- Capture requests synchronously before the async SDK module finishes downloading. -->
+    <script>
+      window.__jeeActivityMessageQueue = [];
+      window.__jeeActivityModuleReady = false;
+      window.addEventListener('message', function (event) {
+        if (window.__jeeActivityModuleReady) return;
+        const data = event.data;
+        if (!data || typeof data !== 'object') return;
+        if (data.type !== 'JEE_TRACKER_OPEN_GOOGLE_AUTH' && data.type !== 'JEE_TRACKER_OPEN_EXTERNAL_LINK') return;
+        window.__jeeActivityMessageQueue.push({
+          source: event.source,
+          origin: event.origin,
+          data: data
+        });
+      });
+    </script>
     <iframe id="trackerFrame" title="Full JEE Tracker workspace" src="/tracker/?activity_embed=1" loading="eager" allow="clipboard-read; clipboard-write; fullscreen; autoplay; picture-in-picture; identity-credentials-get" referrerpolicy="strict-origin-when-cross-origin"></iframe>
    </div>
   </section>
@@ -208,7 +224,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div>
 
 <script type="module">
-import { DiscordSDK } from "./discord-sdk.js?v=20261212-user-gesture-bridge-4";
+import { DiscordSDK } from "./discord-sdk.js?v=20261212-early-message-bridge-5";
 
 const $ = id => document.getElementById(id);
 const frame = $('trackerFrame');
@@ -385,6 +401,14 @@ async function handleTrackerMessage(event) {
 // asynchronous READY dispatch; registering only after sdk.ready() loses an
 // early Google sign-in request and leaves the tracker waiting indefinitely.
 window.addEventListener('message', handleTrackerMessage);
+// Switch over only after the live listener is attached, then replay any request
+// captured by the synchronous bridge while this module/SDK was loading.
+window.__jeeActivityModuleReady = true;
+const earlyActivityMessages = window.__jeeActivityMessageQueue || [];
+window.__jeeActivityMessageQueue = [];
+for (const queuedMessage of earlyActivityMessages) {
+  void handleTrackerMessage(queuedMessage);
+}
 
 async function bootActivity() {
   try {
