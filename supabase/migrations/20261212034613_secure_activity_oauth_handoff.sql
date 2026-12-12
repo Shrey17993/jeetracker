@@ -15,7 +15,9 @@ create table if not exists private.jee_activity_oauth_handoffs (
   )
 );
 
-revoke all on schema private from public, anon, authenticated;
+-- Do not revoke schema-wide USAGE on the existing private schema: room listing
+-- delegates to private.flow_list_rooms() for authenticated users. Restrict only
+-- direct access to the new handoff table below.
 revoke all on table private.jee_activity_oauth_handoffs from public, anon, authenticated;
 
 create or replace function public.create_jee_activity_auth_handoff(p_handoff_token text)
