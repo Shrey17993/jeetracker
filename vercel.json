@@ -12,24 +12,10 @@
         {
           "key": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin"
-        }
-      ]
-    },
-    {
-      "source": "/((?!$|discord-activity(?:\\.html)?$|activity(?:/.*)?$|tracker(?:/.*)?$).*)",
-      "headers": [
-        {
-          "key": "X-Frame-Options",
-          "value": "SAMEORIGIN"
-        }
-      ]
-    },
-    {
-      "source": "/tracker/:path*",
-      "headers": [
+        },
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'self' https://discord.com https://*.discord.com https://discordapp.com https://*.discordapp.com"
+          "value": "frame-ancestors 'self' https://discord.com https://*.discord.com https://discordapp.com https://*.discordapp.com https://discordsays.com https://*.discordsays.com"
         }
       ]
     }
