@@ -9079,6 +9079,11 @@ async function initCloudSync(force=false){
    if(!accessToken||!refreshToken)throw new Error('The email link did not return a verified session. Open the newest sign-in link in the same browser, then retry.');
    const {data:emailSessionData,error:emailSessionError}=await cloudClient.auth.setSession({access_token:accessToken,refresh_token:refreshToken});
    if(emailSessionError)throw new Error('The email was verified, but the website could not establish your session: '+emailSessionError.message);
+   // The Supabase client has persisted the verified session; remove bearer
+   // tokens and the one-time handoff from the visible URL immediately.
+   ['activity_email_callback','handoff','error','error_description'].forEach(key=>callbackUrl.searchParams.delete(key));
+   callbackUrl.hash='';
+   window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search);
    const {data:verifiedUserData,error:verifiedUserError}=await cloudClient.auth.getUser();
    if(verifiedUserError||!verifiedUserData?.user)throw new Error('The email sign-in could not be verified. Request a new link.');
    const {data:refreshedEmailAuth,error:emailRefreshError}=await cloudClient.auth.refreshSession();
@@ -9090,9 +9095,6 @@ async function initCloudSync(force=false){
    });
    if(emailHandoffError)throw new Error('Email verified, but the secure Discord handoff failed: '+emailHandoffError.message);
    if(!emailHandoffComplete)throw new Error('This Discord sign-in request expired. Return to Discord and request a fresh email link.');
-   ['activity_email_callback','handoff','error','error_description'].forEach(key=>callbackUrl.searchParams.delete(key));
-   callbackUrl.hash='';
-   window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search);
    await handleCloudSession(refreshedEmailAuth.session);
    completeEmailGuide();
    updateCloudSyncUi('Email verified. Return to Discord; the same account is now being connected there.','connected');
