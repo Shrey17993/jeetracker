@@ -963,6 +963,7 @@ main {
 .scope-badge.common{border-color:rgba(152,203,176,.26);color:#a8cdb6;background:rgba(152,203,176,.06)}
 .scope-badge.main-only{border-color:rgba(131,185,239,.28);color:#a9cbed;background:rgba(131,185,239,.07)}
 .scope-badge.advanced-only{border-color:rgba(177,161,237,.28);color:#c4b8f3;background:rgba(177,161,237,.07)}
+.syllabus-chapter-title{flex:1;min-width:0}.class-level-badge{flex:none;padding:3px 6px;border:1px solid rgba(152,203,176,.26);border-radius:6px;background:rgba(152,203,176,.06);color:#a8cdb6;font:700 10px ui-monospace,monospace;letter-spacing:.35px;white-space:nowrap}
 .calendar-head-actions{display:flex;align-items:center;gap:8px}
 .calendar-day-summary{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02);font-size:12px;color:var(--muted)}
 .calendar-day-summary span{display:flex;gap:6px}.calendar-day-summary b{color:var(--text);font-weight:700}.calendar-day-summary button{margin-left:auto}
@@ -1767,6 +1768,7 @@ body.compact-mode .panel{padding:16px}
 .pro-syllabus-chapter{display:grid;gap:2px;min-width:0}
 .pro-syllabus-chapter strong{overflow:hidden;color:#bec8d2;font-size:9px;font-weight:560;text-overflow:ellipsis;white-space:nowrap}
 .pro-syllabus-chapter small{color:#768390;font:7px ui-monospace,monospace}
+.pro-class-level-tag{display:inline-block;padding:1px 4px;border:1px solid rgba(131,185,239,.25);border-radius:4px;color:#a9cbed;font:700 7px/1.4 ui-monospace,monospace;letter-spacing:.25px;white-space:nowrap}
 .pro-syllabus-check{display:grid;place-items:center;width:100%;height:27px;cursor:pointer}
 .pro-syllabus-check span,.pro-syllabus-relevant-item>span{width:15px;height:15px;border:1px solid #52606e;border-radius:4px;background:#0b1016}
 .pro-syllabus-check.checked span{border-color:var(--pro-accent);background:var(--pro-accent)}
@@ -7012,7 +7014,7 @@ header.topbar,
 <div class="subject-overview" id="syllabusOverview"></div>
 </section>
 <div class="syllabus-subject-panels" id="syllabusSubjectPanels"></div>
-<div class="syllabus-footnote"><span class="footnote-dot"></span> Physics, Chemistry and Mathematics completion are tracked here. The unit list follows the published JEE Main 2027 Paper 1 syllabus; weightage badges are historical estimates, not guaranteed marks.</div>
+<div class="syllabus-footnote"><span class="footnote-dot"></span> Physics, Chemistry and Mathematics completion are tracked here. Class labels follow the CBSE Class XI/XII chapter structure; units spanning both years are marked CLASS 11 + 12. The unit list follows the published JEE Main 2027 Paper 1 syllabus; weightage badges are historical estimates, not guaranteed marks.</div>
 </section>
 <section class="page" id="page-challenge">
 <div class="challenge-hero-head">
@@ -8070,7 +8072,13 @@ const jeeMainWeightage={
   {name:'Trigonometry',share:4.0,legacy:['Trigonometric Ratios & Equations','Inverse Trigonometric Functions'],aliases:['Trigonometric Functions','Inverse Trigonometric']}
  ]
 };
-Object.values(jeeMainWeightage).forEach(list=>list.forEach((entry,index)=>{entry.rank=index+1;entry.questionsPerPaper=entry.share===null?null:entry.share*0.25}));
+const jeeMainClassLevels={"Physics":{"Optics":"12th","Electrostatics":"12th","Current Electricity":"12th","Properties of Solids and Liquids":"11th","Electromagnetic Induction and Alternating Currents":"12th","Kinematics":"11th","Oscillations and Waves":"11th","Thermodynamics":"11th","Atoms and Nuclei":"12th","Units and Measurements":"11th","Magnetic Effects of Current and Magnetism":"12th","Rotational Motion":"11th","Work, Energy and Power":"11th","Electronic Devices":"12th","Gravitation":"11th","Laws of Motion":"11th","Dual Nature of Matter and Radiation":"12th","Kinetic Theory of Gases":"11th","Electromagnetic Waves":"12th","Experimental Skills":"11th & 12th"},"Chemistry":{"Organic Compounds Containing Oxygen":"12th","Coordination Compounds":"12th","Redox Reactions and Electrochemistry":"11th & 12th","Some Basic Principles of Organic Chemistry":"11th","Equilibrium":"11th","d- and f-Block Elements":"12th","Organic Compounds Containing Nitrogen":"12th","Chemical Bonding and Molecular Structure":"11th","Chemical Kinetics":"12th","Atomic Structure":"11th","Solutions":"12th","Chemical Thermodynamics":"11th","Some Basic Concepts of Chemistry":"11th","Hydrocarbons":"11th","Biomolecules":"12th","p-Block Elements":"11th & 12th","Purification and Characterisation of Organic Compounds":"11th","Classification of Elements and Periodicity in Properties":"11th","Organic Compounds Containing Halogens":"12th","Principles Related to Practical Chemistry":"11th & 12th"},"Maths":{"Coordinate Geometry":"11th","Limits, Continuity and Differentiability":"11th & 12th","Integral Calculus":"12th","Matrices and Determinants":"12th","Three Dimensional Geometry":"12th","Sets, Relations and Functions":"11th & 12th","Complex Numbers and Quadratic Equations":"11th","Statistics and Probability":"11th & 12th","Sequences and Series":"11th","Differential Equations":"12th","Vector Algebra":"12th","Binomial Theorem":"11th","Permutations and Combinations":"11th","Trigonometry":"11th & 12th"}};
+Object.entries(jeeMainWeightage).forEach(([subject,list])=>list.forEach((entry,index)=>{
+ entry.classLevel=jeeMainClassLevels[subject]?.[entry.name]||null;
+ if(!entry.classLevel)throw new Error('Missing class level for '+subject+' / '+entry.name);
+ entry.rank=index+1;
+ entry.questionsPerPaper=entry.share===null?null:entry.share*0.25;
+}));
 Object.assign(chapters,{
  Physics:jeeMainWeightage.Physics.map(x=>x.name),
  Chemistry:jeeMainWeightage.Chemistry.map(x=>x.name),
@@ -8304,6 +8312,10 @@ function chapterCoverage(subject,name){
  const weight=getJeeMainWeightage(subject,name);
  return {label:weightageBadge(weight),kind:'main-only',title:'JEE Main 2027 unit. Historical share: '+formatJeeMainWeightage(weight)+'. Weightage is an estimate from past-paper frequency, not an NTA prediction.'};
 }
+function formatJeeMainClassLevel(subject,name){
+ const level=getJeeMainWeightage(subject,name)?.classLevel;
+ return level==='11th & 12th'?'CLASS 11 + 12':level==='11th'?'CLASS 11':'CLASS 12';
+}
 
 function renderSyllabus(){
  ensureJeeMainSyllabusMigration();
@@ -8335,7 +8347,7 @@ function renderSyllabus(){
    if(!rows.length)return '';
    const gridCols=`minmax(0,1fr) repeat(${fields.length},76px)`;
    const header=`<div class="syllabus-grid-row syllabus-grid-head" style="--field-count:${fields.length};grid-template-columns:${gridCols}"><div>CHAPTER</div>${fields.map(f=>`<div>${f.label}</div>`).join('')}</div>`;
-   const body=rows.map(row=>`<div class="syllabus-grid-row syllabus-grid-chapter" style="--field-count:${fields.length};grid-template-columns:${gridCols}"><div class="syllabus-chapter-name" title="${escapeHtml(row.name)}"><span>${escapeHtml(row.name)}</span><small class="scope-badge ${chapterCoverage(subject,row.name).kind}" title="${escapeHtml(chapterCoverage(subject,row.name).title)}">${chapterCoverage(subject,row.name).label}</small></div>${fields.map(f=>{
+   const body=rows.map(row=>`<div class="syllabus-grid-row syllabus-grid-chapter" style="--field-count:${fields.length};grid-template-columns:${gridCols}"><div class="syllabus-chapter-name" title="${escapeHtml(row.name)}"><span class="syllabus-chapter-title">${escapeHtml(row.name)}</span><small class="class-level-badge">${formatJeeMainClassLevel(subject,row.name)}</small><small class="scope-badge ${chapterCoverage(subject,row.name).kind}" title="${escapeHtml(chapterCoverage(subject,row.name).title)}">${chapterCoverage(subject,row.name).label}</small></div>${fields.map(f=>{
     const key=syllabusKey(subject,row.index,f.key),checked=!!state.syllabus[key];
     return `<div class="syllabus-check-cell"><label class="syllabus-check-label ${checked?'checked':''}" title="${f.label.replace(/<br>/g,' ')} · ${escapeHtml(row.name)}"><input type="checkbox" data-syllabus="${key}" ${checked?'checked':''} aria-label="${f.label.replace(/<br>/g,' ')} ${escapeHtml(row.name)}"><span></span></label></div>`;
    }).join('')}</div>`).join('');
@@ -10850,7 +10862,7 @@ function proRenderSyllabus(){
    const columns='minmax(0,1fr) repeat('+fields.length+',minmax(70px,82px))';
    const html=visible.map(row=>{
     const n=fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length;
-    return '<div class="pro-syllabus-row" data-pro-syllabus-item data-search="'+escapeHtml(row.name.toLowerCase())+'"><div class="pro-syllabus-chapter"><strong>'+escapeHtml(row.name)+'</strong><small>'+escapeHtml(chapterCoverage(subject,row.name).label)+' · '+n+'/'+fields.length+'</small></div>'+fields.map(f=>{const key=syllabusKey(subject,row.index,f.key),checked=!!state.syllabus[key];return '<label class="pro-syllabus-check '+(checked?'checked':'')+'" title="'+escapeHtml(f.label.replace(/<br>/g,' '))+' · '+escapeHtml(row.name)+'"><input type="checkbox" data-pro-syllabus="'+escapeHtml(key)+'" '+(checked?'checked':'')+'/><span></span></label>'}).join('')+'</div>';
+    return '<div class="pro-syllabus-row" data-pro-syllabus-item data-search="'+escapeHtml(row.name.toLowerCase())+'"><div class="pro-syllabus-chapter"><strong>'+escapeHtml(row.name)+'</strong><small><span class="pro-class-level-tag">'+formatJeeMainClassLevel(subject,row.name)+'</span> · '+escapeHtml(chapterCoverage(subject,row.name).label)+' · '+n+'/'+fields.length+'</small></div>'+fields.map(f=>{const key=syllabusKey(subject,row.index,f.key),checked=!!state.syllabus[key];return '<label class="pro-syllabus-check '+(checked?'checked':'')+'" title="'+escapeHtml(f.label.replace(/<br>/g,' '))+' · '+escapeHtml(row.name)+'"><input type="checkbox" data-pro-syllabus="'+escapeHtml(key)+'" '+(checked?'checked':'')+'/><span></span></label>'}).join('')+'</div>';
    }).join('');
    const groupDone=rows.reduce((n,row)=>n+fields.filter(f=>state.syllabus[syllabusKey(subject,row.index,f.key)]).length,0),groupTotal=rows.length*fields.length;
    return '<section class="pro-syllabus-group"><div class="pro-syllabus-group-head"><div><span class="pro-section-kicker">'+subject.toUpperCase()+'</span><h3>'+escapeHtml(group.title)+'</h3></div><strong>'+groupDone+'<small> / '+groupTotal+'</small></strong></div><div class="pro-syllabus-grid" style="--pro-syllabus-columns:'+columns+'"><div class="pro-syllabus-head"><span>CHAPTER</span>'+fields.map(f=>'<span>'+f.label.replace(/<br>/g,' ')+'</span>').join('')+'</div>'+html+'</div></section>';
