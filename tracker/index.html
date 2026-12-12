@@ -9089,6 +9089,12 @@ async function initCloudSync(force=false){
    updateCloudSyncUi('Finishing Google sign-in…');
    const {error:exchangeError}=await cloudClient.auth.exchangeCodeForSession(oauthCode);
    if(exchangeError)throw new Error('Google returned successfully, but the session could not be completed: '+exchangeError.message);
+   // Identity linking makes the user permanent immediately, but the JWT held
+   // by the client can retain is_anonymous=true until refreshed. Refresh now
+   // so the shared-checklist RLS policy sees the permanent account straight away.
+   const {data:refreshedAuth,error:refreshAuthError}=await cloudClient.auth.refreshSession();
+   if(refreshAuthError)throw new Error('Google was linked, but the account session could not be refreshed: '+refreshAuthError.message);
+   if(!refreshedAuth?.session)throw new Error('Google was linked, but no refreshed account session was returned.');
 
    let pendingHandoff=null;
    try{
