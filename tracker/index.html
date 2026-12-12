@@ -8976,14 +8976,8 @@ async function initCloudSync(force=false){
  const callbackUrl=new URL(window.location.href);
  const oauthError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');
  const oauthCode=callbackUrl.searchParams.get('code');
- // The Activity's OAuth popup returns here. Forward the code to the iframe,
- // which owns the PKCE verifier and completes the exchange in its own storage.
- if(window.opener&&(oauthCode||oauthError)){
-  try{window.opener.postMessage({type:'JEE_TRACKER_OAUTH_CALLBACK',code:oauthCode,error:oauthError},'*')}catch(error){console.error('Could not return Google sign-in to the Activity.',error)}
-  document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;background:#111214;color:#efeee9;font:16px system-ui;text-align:center;padding:24px">Google sign-in complete. Return to your JEE Tracker Activity.</main>';
-  window.close();
-  return;
- }
+ const activityAuthStart=callbackUrl.searchParams.get('activity_auth_start')==='1';
+ const activityHandoff=callbackUrl.searchParams.get('handoff')||'';
  await loadSharedCloudConfig();
  if(!cloudConfig.url||!cloudConfig.key){updateCloudSyncUi();return}
  try{
@@ -8991,6 +8985,22 @@ async function initCloudSync(force=false){
   if(!cloudClient||force){
    cloudClient=createClient(cloudConfig.url,cloudConfig.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}});
    cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT'){cloudUser=null;cloudReady=false;cloudNeedsChoice=false;cloudConflict=false;cloudBaseUpdatedAt=null;updateCloudSyncUi('Signed out. Your cloud backup remains saved and your local tracker data is unchanged.')}else if(event==='SIGNED_IN'||event==='INITIAL_SESSION'){handleCloudSession(session).catch(err=>{console.error(err);setCloudStatus(err.message,'error')})}else if(event==='TOKEN_REFRESHED'){cloudUser=session?.user||cloudUser;updateCloudSyncUi()}},0)});
+  }
+  // Discord opens this canonical-origin page through its external-link command.
+  // PKCE is therefore stored in the normal browser origin, never in a blocked popup.
+  if(activityAuthStart){
+   if(!/^[A-Za-z0-9_-]{43}$/.test(activityHandoff))throw new Error('The Discord sign-in handoff is invalid. Start Google sign-in again from the Activity.');
+   const callback=new URL('https://jeetracker-fawn.vercel.app/');
+   callback.searchParams.set('activity_auth_callback','1');
+   callback.searchParams.set('handoff',activityHandoff);
+   const {data:oauthData,error:oauthStartError}=await cloudClient.auth.signInWithOAuth({
+    provider:'google',
+    options:{redirectTo:callback.href,queryParams:{prompt:'select_account'},skipBrowserRedirect:true}
+   });
+   if(oauthStartError)throw oauthStartError;
+   if(!oauthData?.url)throw new Error('Supabase did not return a Google authorization URL.');
+   window.location.replace(oauthData.url);
+   return;
   }
   // Handle the PKCE callback explicitly. This keeps the Google return flow
   // deterministic on the canonical production hostname and surfaces failures
@@ -9004,7 +9014,25 @@ async function initCloudSync(force=false){
    updateCloudSyncUi('Finishing Google sign-in…');
    const {error:exchangeError}=await cloudClient.auth.exchangeCodeForSession(oauthCode);
    if(exchangeError)throw new Error('Google returned successfully, but the session could not be completed: '+exchangeError.message);
-   ['code','state','iss'].forEach(key=>callbackUrl.searchParams.delete(key));
+
+   if(callbackUrl.searchParams.get('activity_auth_callback')==='1'){
+    if(!/^[A-Za-z0-9_-]{43}$/.test(activityHandoff))throw new Error('The Discord sign-in handoff expired or is invalid.');
+    const {data:sessionResult,error:sessionError}=await cloudClient.auth.getSession();
+    if(sessionError)throw sessionError;
+    const session=sessionResult?.session;
+    if(!session?.access_token||!session?.refresh_token)throw new Error('Google sign-in completed, but no session was available to return to Discord.');
+    const {data:userResult,error:userError}=await cloudClient.auth.getUser();
+    if(userError||!userResult?.user)throw new Error('Google sign-in could not be verified. Please retry from Discord.');
+    const {data:handoffComplete,error:handoffError}=await cloudClient.rpc('complete_jee_activity_auth_handoff',{
+     p_handoff_token:activityHandoff,
+     p_access_token:session.access_token,
+     p_refresh_token:session.refresh_token
+    });
+    if(handoffError)throw new Error('Google is connected in this browser, but the secure Discord handoff failed: '+handoffError.message);
+    if(!handoffComplete)throw new Error('This Discord sign-in request expired. Return to Discord and try again.');
+    updateCloudSyncUi('Google sign-in complete. Return to Discord; the Activity is connecting your account.','connected');
+   }
+   ['code','state','iss','activity_auth_callback','activity_auth_start','handoff'].forEach(key=>callbackUrl.searchParams.delete(key));
    window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
   }
   const {data,error}=await cloudClient.auth.getSession();if(error)throw error;
@@ -9166,65 +9194,84 @@ async function restoreCloudToThisDevice(){
  }
 }
 let googleAuthAttemptActive=false;
-let googleOAuthPopupHandler=null,googleOAuthPopupTimeout=null,googleOAuthPopupPoll=null;
-function clearGoogleOAuthPopupWait(){
- if(googleOAuthPopupHandler)window.removeEventListener('message',googleOAuthPopupHandler);
- if(googleOAuthPopupTimeout)clearTimeout(googleOAuthPopupTimeout);
- if(googleOAuthPopupPoll)clearInterval(googleOAuthPopupPoll);
- googleOAuthPopupHandler=null;googleOAuthPopupTimeout=null;googleOAuthPopupPoll=null;
+const GOOGLE_ACTIVITY_ORIGIN='https://jeetracker-fawn.vercel.app';
+const sleepForGoogleHandoff=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function makeGoogleHandoffToken(){
+ const bytes=crypto.getRandomValues(new Uint8Array(32));
+ let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
+ return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function connectGoogleFromDiscordActivity(){
+ await loadSharedCloudConfig();
+ if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
+ if(!cloudClient)await initCloudSync(true);
+ if(!cloudClient)throw new Error('Supabase is not configured.');
+
+ const handoff=makeGoogleHandoffToken();
+ const {data:created,error:createError}=await cloudClient.rpc('create_jee_activity_auth_handoff',{p_handoff_token:handoff});
+ if(createError)throw new Error('Could not prepare a secure Google sign-in handoff: '+createError.message);
+ if(!created)throw new Error('Could not reserve a sign-in handoff. Please retry.');
+
+ const authUrl=new URL('/',GOOGLE_ACTIVITY_ORIGIN);
+ authUrl.searchParams.set('activity_auth_start','1');
+ authUrl.searchParams.set('handoff',handoff);
+
+ const launchResult=await new Promise((resolve,reject)=>{
+  let settled=false;
+  const finish=(error,value)=>{
+   if(settled)return;settled=true;clearTimeout(timeout);
+   window.removeEventListener('message',onMessage);
+   error?reject(error):resolve(value);
+  };
+  const onMessage=event=>{
+   if(event.origin!==window.location.origin||event.source!==window.parent)return;
+   if(event.data?.type!=='JEE_TRACKER_GOOGLE_AUTH_LAUNCHED'||event.data?.handoff!==handoff)return;
+   if(event.data.ok)finish(null,true);
+   else finish(new Error(event.data.error||'Discord could not open the Google sign-in page.'));
+  };
+  const timeout=setTimeout(()=>finish(new Error('Discord did not open the Google sign-in page. Try again from the Activity.')),15000);
+  window.addEventListener('message',onMessage);
+  window.parent.postMessage({type:'JEE_TRACKER_OPEN_GOOGLE_AUTH',url:authUrl.href,handoff},window.location.origin);
+ });
+ if(!launchResult)throw new Error('Google sign-in was not opened.');
+
+ updateCloudSyncUi('Google sign-in opened in your browser. Complete it there, then return to this Activity…');
+ const deadline=Date.now()+5*60*1000;
+ while(Date.now()<deadline){
+  const {data:handoffData,error:redeemError}=await cloudClient.rpc('redeem_jee_activity_auth_handoff',{p_handoff_token:handoff});
+  if(redeemError)throw new Error('Could not receive your Google sign-in: '+redeemError.message);
+  if(handoffData?.access_token&&handoffData?.refresh_token){
+   const {data:sessionData,error:sessionError}=await cloudClient.auth.setSession({
+    access_token:handoffData.access_token,
+    refresh_token:handoffData.refresh_token
+   });
+   if(sessionError)throw new Error('Google authenticated successfully, but Discord could not establish the tracker session: '+sessionError.message);
+   await handleCloudSession(sessionData?.session||null);
+   updateCloudSyncUi('Google account connected. The Activity is now syncing with the same cloud backup as the website.','connected');
+   toast('Google account connected. Discord and the website now share this account.');
+   return;
+  }
+  await sleepForGoogleHandoff(1800);
+ }
+ throw new Error('Google sign-in was not completed within five minutes. Return to Discord and try again.');
 }
 async function connectGoogleCloud(){
  if(googleAuthAttemptActive)return;
  googleAuthAttemptActive=true;
- const embedded=isDiscordEmbeddedWorkspace();
- let popup=null;
  try{
-  if(embedded){
-   popup=window.open('about:blank','jee-tracker-google-auth','popup,width=540,height=740');
-   if(!popup)throw new Error('Discord or your browser blocked the Google sign-in window. Allow pop-ups for Discord and try again.');
+  if(isDiscordEmbeddedWorkspace()){
+   await connectGoogleFromDiscordActivity();
+   return;
   }
   await loadSharedCloudConfig();
   if(!cloudConfig.url||!cloudConfig.key)throw new Error('Google backup is not configured. The site owner must set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel.');
   if(!cloudClient)await initCloudSync(true);
   if(!cloudClient)throw new Error('Supabase is not configured.');
   const redirectTo='https://jeetracker-fawn.vercel.app/';
-  if(embedded){
-   const codePromise=new Promise((resolve,reject)=>{
-    googleOAuthPopupHandler=event=>{
-     if(event.origin!=='https://jeetracker-fawn.vercel.app'||event.source!==popup||event.data?.type!=='JEE_TRACKER_OAUTH_CALLBACK')return;
-     const result=event.data;clearGoogleOAuthPopupWait();
-     if(result.error)reject(new Error('Google sign-in was not completed: '+result.error));
-     else if(result.code)resolve(result.code);
-     else reject(new Error('Google sign-in returned without an authorization code.'));
-    };
-    window.addEventListener('message',googleOAuthPopupHandler);
-    googleOAuthPopupTimeout=setTimeout(()=>{
-     clearGoogleOAuthPopupWait();
-     reject(new Error('Google sign-in timed out. Keep the sign-in window open until it returns to JEE Tracker.'));
-    },180000);
-    googleOAuthPopupPoll=setInterval(()=>{
-     if(popup?.closed){clearGoogleOAuthPopupWait();reject(new Error('The Google sign-in window was closed before sign-in finished.'))}
-    },700);
-   });
-   const {data,error}=await cloudClient.auth.signInWithOAuth({
-    provider:'google',
-    options:{redirectTo,queryParams:{prompt:'select_account'},skipBrowserRedirect:true}
-   });
-   if(error)throw error;
-   if(!data?.url)throw new Error('Supabase did not provide a Google authorization URL.');
-   popup.location.replace(data.url);
-   updateCloudSyncUi('Complete Google sign-in in the new window. This Activity will sync automatically…');
-   const code=await codePromise;
-   const {error:exchangeError}=await cloudClient.auth.exchangeCodeForSession(code);
-   if(exchangeError)throw new Error('Google returned successfully, but the Activity session could not be completed: '+exchangeError.message);
-   updateCloudSyncUi('Google account connected. Checking the shared cloud backup…');
-   return;
-  }
   const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
   if(error)throw error;
  }catch(error){
-  console.error(error);clearGoogleOAuthPopupWait();
-  if(popup&&!popup.closed)try{popup.close()}catch(closeError){}
+  console.error(error);
   updateCloudSyncUi(`Google sign-in could not start: ${error.message}`,'error');
   const guideStatus=document.getElementById('googleGuideStatus');
   if(guideStatus&&document.getElementById('googleGuideDialog')?.open){guideStatus.textContent=error.message;guideStatus.hidden=false}
