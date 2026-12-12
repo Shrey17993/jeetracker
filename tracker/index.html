@@ -9474,21 +9474,7 @@ const FLOW_COMEBACK_END='2026-12-31';
 const FLOW_COMEBACK_DAY_TYPES=['practice','main_mock','practice','extra_mock','practice','main_mock','practice','practice','main_mock','practice','extra_mock','practice','main_mock','practice','extra_mock','main_mock','practice','extra_mock','practice','main_mock'];
 const FLOW_COMEBACK_MOCK_NUMBERS=[null,1,null,2,null,3,null,null,4,null,5,null,6,null,7,8,null,9,null,10];
 let flowChecklistDate=flowChecklistClampDate(todayKey()),flowChecklistItems=[],flowChecklistProgress=[],flowChecklistPyqs=[],flowChecklistQuestionProgress=[],flowChecklistBusy=false,flowChecklistError='',flowChecklistBooting=false,flowChecklistLastRoomId='';
-// Initialize the active application without invoking retired Classic renderers.
-// The visible Today page remains its existing Classic markup; the six merged
-// workspaces are rendered on demand by renderProMode().
-applyPreferences();
-updateSaveIndicator();
-renderProMode('checklist');
-// Resume the heartbeat when a persisted Flow session is still running after reload.
-if(state.activeSession?.status==='running')ensureTimerInterval();
-initCloudSync().then(()=>{if(flowRoomViewMode==='shared')flowRoomRefreshLobby().catch(()=>{});if(proView==='checklist')flowChecklistBoot().catch(error=>console.warn('Shared checklist boot failed',error))});
-cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),30000);
-backgroundPushStatusInterval=setInterval(()=>{if(cloudUser&&cloudReady)refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(()=>{})},60000);
-// Persist again when the page is backgrounded or closed; edits are also saved immediately in save().
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady){markCloudDirty();syncCloudNow({automatic:true})}}else{if(typeof ensureDayRollover==='function')ensureDayRollover();if(state.activeSession?.status==='running'&&typeof checkFlowSleepGap==='function')checkFlowSleepGap();if(typeof accountabilityTick==='function')accountabilityTick();if(state.activeSession?.status==='running'&&typeof checkTaskTimeBudget==='function')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge&&typeof renderFlow==='function')renderFlow()}});
-window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})});
-window.addEventListener('pageshow',()=>{if(typeof ensureDayRollover==='function')ensureDayRollover();if(state.activeSession?.status==='running'&&typeof checkFlowSleepGap==='function')checkFlowSleepGap()});
+
 
 
 /* Shared advanced page renderers inside the Classic workspace. */
@@ -11411,6 +11397,24 @@ setInterval(()=>{
   if(flowRoomViewMode==='shared'){updateFlowRoomMyTimerDom();updateFlowRoomMemberTimersDom()}
  }
 },1000);
+
+// Start only after every checklist, room, and Flow audio binding has initialized.
+// This prevents Discord's eager first render from reading lexical bindings in their TDZ.
+// Initialize the active application without invoking retired Classic renderers.
+// The visible Today page remains its existing Classic markup; the six merged
+// workspaces are rendered on demand by renderProMode().
+applyPreferences();
+updateSaveIndicator();
+renderProMode('checklist');
+// Resume the heartbeat when a persisted Flow session is still running after reload.
+if(state.activeSession?.status==='running')ensureTimerInterval();
+initCloudSync().then(()=>{if(flowRoomViewMode==='shared')flowRoomRefreshLobby().catch(()=>{});if(proView==='checklist')flowChecklistBoot().catch(error=>console.warn('Shared checklist boot failed',error))});
+cloudSyncInterval=setInterval(()=>syncCloudNow({automatic:true}),30000);
+backgroundPushStatusInterval=setInterval(()=>{if(cloudUser&&cloudReady)refreshBackgroundPushStatus().then(()=>syncBackgroundAlarmSchedule()).catch(()=>{})},60000);
+// Persist again when the page is backgrounded or closed; edits are also saved immediately in save().
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady){markCloudDirty();syncCloudNow({automatic:true})}}else{if(typeof ensureDayRollover==='function')ensureDayRollover();if(state.activeSession?.status==='running'&&typeof checkFlowSleepGap==='function')checkFlowSleepGap();if(typeof accountabilityTick==='function')accountabilityTick();if(state.activeSession?.status==='running'&&typeof checkTaskTimeBudget==='function')checkTaskTimeBudget();const badge=document.getElementById('flowBackgroundBadge');if(badge&&typeof renderFlow==='function')renderFlow()}});
+window.addEventListener('pagehide',()=>{if(state.activeSession?.status==='running')setFlowClockSnapshot(state.activeSession);storeLocalState();if(cloudUser&&cloudReady)syncCloudNow({automatic:true})});
+window.addEventListener('pageshow',()=>{if(typeof ensureDayRollover==='function')ensureDayRollover();if(state.activeSession?.status==='running'&&typeof checkFlowSleepGap==='function')checkFlowSleepGap()});
 
 })();
 </script>
