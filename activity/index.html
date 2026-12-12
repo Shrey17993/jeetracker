@@ -40,18 +40,12 @@ button{cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 [hidden]{display:none!important}
 .activity-root{display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;min-height:0;background:radial-gradient(1100px 500px at 12% -18%,rgba(222,174,104,.11),transparent 69%),radial-gradient(950px 450px at 95% 100%,rgba(86,132,171,.08),transparent 70%),#080b10}
-.activity-topbar{flex:0 0 auto;min-height:76px;padding:0 clamp(18px,2.6vw,44px);display:grid;grid-template-columns:minmax(200px,1fr) auto minmax(160px,1fr);align-items:center;gap:22px;border-bottom:1px solid var(--act-line);background:rgba(8,12,17,.92);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);z-index:10}
+.activity-topbar{flex:0 0 auto;min-height:76px;padding:0 clamp(18px,2.6vw,44px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:22px;border-bottom:1px solid var(--act-line);background:rgba(8,12,17,.92);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);z-index:10}
 .activity-brand{display:flex;align-items:center;gap:12px;min-width:0}
 .activity-mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(232,189,123,.36);border-radius:13px;background:linear-gradient(145deg,rgba(232,189,123,.16),rgba(232,189,123,.035));color:var(--act-amber);font-size:21px;box-shadow:0 0 25px rgba(232,189,123,.08)}
 .activity-brand strong,.activity-brand small{display:block}
 .activity-brand strong{font:700 19px/1.05 Georgia,serif;letter-spacing:-.3px}
 .activity-brand small{margin-top:5px;color:#9ca9b8;font:10px ui-monospace,monospace;letter-spacing:1.3px}
-.activity-mode-tabs{display:flex;align-items:center;gap:6px;padding:5px;border:1px solid rgba(255,255,255,.07);border-radius:13px;background:rgba(255,255,255,.025)}
-.activity-mode-tabs button{display:flex;align-items:center;gap:10px;min-height:43px;padding:0 18px;border:1px solid transparent;border-radius:9px;background:transparent;color:#a9b4c0;font:800 12px ui-monospace,monospace;letter-spacing:.75px;transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease}
-.activity-mode-tabs button span{color:#758391;font-size:10px}
-.activity-mode-tabs button:hover{background:rgba(255,255,255,.045);color:#fff}
-.activity-mode-tabs button.active{border-color:rgba(232,189,123,.25);background:linear-gradient(135deg,rgba(232,189,123,.16),rgba(232,189,123,.06));color:#f5e2c4;box-shadow:inset 0 0 0 1px rgba(232,189,123,.045)}
-.activity-mode-tabs button.active span{color:var(--act-amber)}
 .activity-status{display:flex;justify-content:flex-end;align-items:center;gap:9px}
 .activity-status>i{width:8px;height:8px;border-radius:50%;background:#7eab8a;box-shadow:0 0 12px rgba(126,171,138,.55)}
 .activity-open-web{display:inline-flex;align-items:center;justify-content:center;min-height:37px;padding:0 12px;border:1px solid rgba(224,233,241,.14);border-radius:9px;background:rgba(255,255,255,.035);color:#c7d1dc;text-decoration:none;font:800 10px ui-monospace,monospace;letter-spacing:.6px;white-space:nowrap;transition:background .18s ease,border-color .18s ease,color .18s ease}
@@ -146,37 +140,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:1100px){
  .activity-topbar{grid-template-columns:auto 1fr auto;gap:12px}
  .activity-brand small{display:none}
- .room-hero{grid-template-columns:1fr}
- .room-hero-side{display:none}
- #app{grid-template-columns:minmax(0,1fr)}
- .room-tasks-head,#tasks,.room-questions-head,#questions,.room-members-head,#members,.room-pyqs-head,#pyqs{grid-column:1}
 }
 @media(max-width:720px){
  .activity-topbar{min-height:66px;padding:0 12px;grid-template-columns:minmax(0,1fr) auto;gap:8px}
  .activity-brand{gap:8px}.activity-mark{width:35px;height:35px}.activity-brand strong{font-size:16px}
- .activity-mode-tabs{grid-column:1/-1;grid-row:2;justify-self:stretch;justify-content:center;margin:0 0 8px}
  .activity-topbar{padding-top:8px;padding-bottom:0}
- .activity-mode-tabs button{flex:1;justify-content:center;min-height:39px;font-size:10px}
  .activity-status{grid-column:2;grid-row:1}
  .activity-main{min-height:0}
  .workspace-heading{align-items:flex-start;flex-direction:column;gap:8px;padding:13px 14px}
  .workspace-heading p{font-size:12px}
  .workspace-sync-note{font-size:9px;padding:7px 9px}
- .room-shell{padding:21px 14px 36px}
- .room-hero{margin:0 0 16px;padding-bottom:17px}
- .room-hero h1{font-size:37px}
- .room-intro{font-size:14px}
- .setup-panel{grid-template-columns:1fr;gap:22px;padding:20px}
- .setup-copy h2{font-size:27px}.setup-copy>p{font-size:14px}
- .panel{padding:17px}
- .section-head{align-items:flex-start;flex-direction:column;gap:4px;margin-top:17px}
- .section-head h2{font-size:22px}.section-head>small{text-align:left}
- #app .datebar{align-items:flex-start;flex-direction:column}
- .datebar-actions{width:100%;justify-content:space-between}
- .datebar input{max-width:170px}
- .tasks-panel{padding:8px 17px}
- .task{padding:15px 0}.task strong{font-size:15px}
- .meta{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
@@ -192,10 +165,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
    <span class="activity-mark">✦</span>
    <span><strong>JEE Tracker</strong><small>YOUR COMPLETE STUDY WORKSPACE</small></span>
   </div>
-  <nav class="activity-mode-tabs" aria-label="Activity views">
-   <button type="button" class="active" data-activity-view="workspace"><span>01</span> WORKSPACE</button>
-   <button type="button" data-activity-view="room"><span>02</span> SHARED ROOM</button>
-  </nav>
   <div class="activity-status"><button class="activity-open-web" id="activityOpenWebsite" type="button">OPEN WEBSITE ↗</button><i></i><span class="pill" id="connection">CONNECTING</span></div>
  </header>
  <main class="activity-main">
@@ -211,251 +180,167 @@ button:disabled{opacity:.45;cursor:not-allowed}
    </div>
   </section>
 
-  <section class="activity-view room-view" id="roomView" hidden>
-   <div class="room-shell">
-    <div class="room-hero">
-     <div><span class="eyebrow">DISCORD VOICE ACTIVITY · JEE 2027</span>
-      <h1>Study together.<br><em>Stay accountable.</em></h1>
-      <p class="room-intro" id="roomName">Your shared dated checklist, member progress and daily PYQ scoreboard.</p>
-     </div>
-     <div class="room-hero-side"><span class="room-live-mark"><i></i> LIVE SHARED ROOM</span><strong>One room.<br>Two personal checklists.</strong><small>Every student sees the other's progress while ticking their own tasks.</small></div>
-    </div>
-
-    <section class="panel setup-panel" id="connectPanel">
-     <div class="setup-copy">
-      <span class="eyebrow">ONE-TIME LINK</span>
-      <h2>Connect your Discord account</h2>
-      <p>Authorize this Activity, then paste the private room pass generated from your signed-in JEE Tracker account. Your Discord identity is securely linked to that student. Your friend's alternate Discord login can link to the same student using a pass from the same account.</p>
-      <div class="setup-security"><i>✓</i><span>The room pass is private. It is stored as a hash on the server and is never shown to other room members.</span></div>
-      <div class="setup-security"><i>↗</i><span>For full Workspace cloud sync, add Developer Portal → Activities → URL Mappings → Proxy Path Mapping: <b>/supabase</b> → <b>cdn.jsdelivr.net</b>. Keep your existing Root Mapping unchanged. Do not add a second / proxy row.</span></div>
-     </div>
-     <div class="setup-actions">
-      <button class="button primary" id="connectDiscord">CONNECT DISCORD</button>
-      <div class="field"><label for="roomPass">ONE-TIME ROOM PASS</label><input id="roomPass" autocomplete="off" placeholder="Paste your private JEE Tracker room pass"></div>
-      <button class="button link-room" id="claimRoom">LINK THIS ROOM <span>↗</span></button>
-      <p class="status" id="connectStatus" role="status" aria-live="polite"></p>
-     </div>
-    </section>
-
-    <section id="app" hidden>
-     <div class="panel datebar">
-      <div><span class="eyebrow">YOUR SHARED PLAN</span><div class="selected-date" id="selectedDateLabel">Today</div><small>Choose any challenge date to see both students' progress.</small></div>
-      <div class="datebar-actions"><span id="memberCount" class="member-count">0 MEMBERS</span><input type="date" id="studyDate" min="2026-12-12" max="2026-12-31"></div>
-     </div>
-     <div class="section-head room-tasks-head"><div><span class="eyebrow">EXECUTION CHECKLIST</span><h2>Scheduled work</h2></div><small>YOUR TICKS · SHARED VISIBILITY</small></div>
-     <section class="panel tasks-panel" id="tasks"></section>
-     <div class="section-head room-questions-head"><div><span class="eyebrow">DAILY TARGET</span><h2>Practice questions</h2></div><small id="questionTargetLabel">150 / 50 TARGET</small></div>
-     <section class="grid questions-grid" id="questions"></section>
-     <div class="section-head room-members-head"><div><span class="eyebrow">ACCOUNTABILITY</span><h2>Study floor</h2></div><small>LIVE MEMBER PROGRESS</small></div>
-     <section class="panel members-panel" id="members"></section>
-     <div class="section-head room-pyqs-head"><div><span class="eyebrow">SUBJECT BREAKDOWN</span><h2>Subject-wise PYQs</h2></div><small>PERSONAL TARGETS · ROOM VISIBLE</small></div>
-     <section class="grid pyqs-grid" id="pyqs"></section>
-     <p class="status" id="appStatus" role="status" aria-live="polite"></p>
-    </section>
-   </div>
-  </section>
  </main>
 </div>
-<script>
-(function(){
- const views={workspace:document.getElementById('workspaceView'),room:document.getElementById('roomView')};
- const buttons=[...document.querySelectorAll('[data-activity-view]')];
- window.setActivityView=function(name){
-  if(!views[name])name='workspace';
-  Object.entries(views).forEach(([key,el])=>{el.hidden=key!==name;el.classList.toggle('active',key===name)});
-  buttons.forEach(button=>{const active=button.dataset.activityView===name;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});
-  try{localStorage.setItem('jee-tracker-activity-view',name)}catch(error){}
-  if(name==='workspace'){
-   const frame=document.getElementById('trackerFrame');
-   try{frame?.contentWindow?.focus()}catch(error){}
-  }
- };
- buttons.forEach(button=>button.addEventListener('click',()=>window.setActivityView(button.dataset.activityView)));
- window.setActivityView('workspace');
-})();
-</script>
-<script>
-document.getElementById('connection').textContent='LOADING SDK';
-</script>
+
 <script type="module">
-import { DiscordSDK } from "/activity/discord-sdk.js";
-const $=id=>document.getElementById(id);
-const roomId=new URLSearchParams(location.search).get('room')||'fb42705e-31a1-4b8c-8463-8e8631fce8d3';
-const cacheKey='jee-tracker-discord-room-pass:'+String(roomId||'');
-let sdk=null,discordUser=null,activityToken='',config=null,cloud=null,snapshot=null,busy=false,roomRefreshBusy=false;
-const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dateInIndia=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const challengeDayTypes=['practice','main_mock','practice','extra_mock','practice','main_mock','practice','practice','main_mock','practice','extra_mock','practice','main_mock','practice','extra_mock','main_mock','practice','extra_mock','practice','main_mock'];
-function dailyQuestionTarget(date){const day=Math.round((Date.parse(String(date)+'T00:00:00Z')-Date.parse('2026-12-12T00:00:00Z'))/86400000);return day>=0&&day<20?(challengeDayTypes[day]==='practice'?150:50):0;}
-function setStatus(id,message,isError=false){$(id).textContent=message;$(id).className='status'+(isError?' error':'')}
-function initials(name){return String(name||'S').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()}
-async function loadConfig(){
- const [discordRes,cloudRes]=await Promise.all([fetch('/api/discord-config',{cache:'no-store'}),fetch('/api/cloud-config',{cache:'no-store'})]);
- const discord=await discordRes.json(),cloudData=await cloudRes.json();
- if(!discord.configured)throw new Error('Discord app credentials are not set on this deployment.');
- if(!cloudData.configured||!cloudData.url||!cloudData.key)throw new Error('JEE Tracker cloud configuration is unavailable.');
- config=discord;cloud=cloudData;
+import { DiscordSDK } from "./discord-sdk.js?v=20261212-link-bridge-3";
+
+const $ = id => document.getElementById(id);
+const frame = $('trackerFrame');
+const websiteUrl = 'https://jeetracker-fawn.vercel.app/';
+let sdk = null;
+
+function setConnection(text, isError = false) {
+  const el = $('connection');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('error', !!isError);
 }
-async function connectDiscord(){
- if(!sdk)throw new Error('The Discord Activity SDK is not ready yet.');
- const authResult=await sdk.commands.authorize({client_id:config.clientId,response_type:'code',state:crypto.randomUUID(),prompt:'none',scope:['identify']});
- if(!authResult?.code)throw new Error('Discord did not return an authorization code.');
- const exchange=await fetch('/api/discord-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:authResult.code})});
- const tokenResult=await exchange.json();
- if(!exchange.ok||!tokenResult.access_token)throw new Error(tokenResult.error||'Discord token exchange failed.');
- const authenticated=await sdk.commands.authenticate({access_token:tokenResult.access_token});
- discordUser=authenticated.user;
- $('connection').textContent='DISCORD CONNECTED';
- setStatus('connectStatus','Connected as '+(discordUser.global_name||discordUser.username)+'.',false);
-}
-async function rpc(name,args){
- const response=await fetch('/db/rpc/'+name,{method:'POST',headers:{'apikey':cloud.key,'Authorization':'Bearer '+cloud.key,'Content-Type':'application/json'},body:JSON.stringify(args)});
- const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null}catch{data=raw}
- if(!response.ok)throw new Error(data?.message||data?.hint||'Room data request failed ('+response.status+').');
- return data;
-}
-async function claimPass(){
- if(!roomId)throw new Error('No room ID was provided in the Activity URL.');
- if(!discordUser)await connectDiscord();
- const pass=String($('roomPass').value||'').trim()||localStorage.getItem(cacheKey)||'';
- if(!pass)throw new Error('Paste the one-time room pass from JEE Tracker.');
- await rpc('flow_room_activity_claim',{p_room_id:roomId,p_activity_token:pass,p_discord_user_id:discordUser.id});
- localStorage.setItem(cacheKey,pass);activityToken=pass;
- await refresh();
- $('connectPanel').hidden=true;$('app').hidden=false;
- window.setActivityView?.('room');
-}
-async function refresh(){
- if(roomRefreshBusy||!activityToken||!discordUser)return;
- roomRefreshBusy=true;
- try{
-  const date=$('studyDate').value||dateInIndia();
-  snapshot=await rpc('flow_room_activity_snapshot',{p_room_id:roomId,p_activity_token:activityToken,p_discord_user_id:discordUser.id,p_study_date:date});
-  render();
- }finally{roomRefreshBusy=false}
-}
-function render(){
- $('roomName').textContent=snapshot.room_name||'Shared JEE study room';
- $('memberCount').textContent=(snapshot.members||[]).length+' MEMBERS';
- $('selectedDateLabel').textContent=new Date(snapshot.study_date+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',month:'long',day:'numeric'});
- $('members').innerHTML=(snapshot.members||[]).map(m=>{
-  const items=(snapshot.items||[]),done=items.filter(i=>(snapshot.progress||[]).some(p=>p.item_id===i.id&&p.user_id===m.user_id&&p.done)).length;
-  const percent=items.length?Math.round(done/items.length*100):0;
-  return '<div class="member"><span class="avatar">'+esc(initials(m.display_name))+'</span><strong>'+esc(m.display_name)+(m.user_id===snapshot.user_id?' · YOU':'')+'</strong><b>'+done+'/'+items.length+'</b></div><div class="track"><i style="width:'+percent+'%"></i></div>';
- }).join('')||'<div class="empty">No room members found.</div>';
- $('tasks').innerHTML=(snapshot.items||[]).map(item=>{
-  const mine=(snapshot.progress||[]).find(p=>p.item_id===item.id&&p.user_id===snapshot.user_id);
-  const checked=!!mine?.done;
-  const statuses=(snapshot.members||[]).map(m=>{
-   const row=(snapshot.progress||[]).find(p=>p.item_id===item.id&&p.user_id===m.user_id);
-   return '<span class="meta"><span>'+esc(m.display_name)+': '+(row?.done?'DONE':'OPEN')+'</span></span>';
-  }).join('');
-  return '<label class="task '+(checked?'done':'')+'"><input type="checkbox" data-toggle="'+esc(item.id)+'" '+(checked?'checked':'')+'><span><span class="meta"><span>'+esc(item.subject)+'</span><span>'+esc(item.kind)+'</span><span>'+Number(item.minutes||0)+' MIN</span></span><strong>'+esc(item.title)+'</strong><span>'+statuses+'</span></span></label>';
- }).join('')||'<div class="empty">No tasks are scheduled for this day.</div>';
- const questionTarget=dailyQuestionTarget(snapshot.study_date);
- $('questionTargetLabel').textContent=questionTarget?questionTarget+' QUESTIONS · SHARED TARGET':'NO CHALLENGE TARGET';
- $('questions').innerHTML=(snapshot.members||[]).map(member=>{
-  const row=(snapshot.question_progress||[]).find(x=>x.user_id===member.user_id)||{};
-  const solved=Number(row.solved)||0,percent=questionTarget?Math.min(100,Math.round(solved/questionTarget*100)):0;
-  const own=member.user_id===snapshot.user_id;
-  return '<article class="panel pyq"><span class="eyebrow">'+esc(member.display_name).toUpperCase()+(own?' · YOU':'')+'</span><div class="pyq-head"><strong>'+solved.toLocaleString('en-IN')+' / '+questionTarget.toLocaleString('en-IN')+'</strong><b>'+percent+'%</b></div><div class="track"><i style="width:'+percent+'%"></i></div>'+(own?'<div class="deltas"><button data-question-delta="1">+1</button><button data-question-delta="5">+5</button><button data-question-delta="10">+10</button></div><div class="controls"><label>TODAY’S TOTAL<input type="number" min="0" max="100000" data-question-count value="'+solved+'"></label></div>':'')+'</article>';
- }).join('')||'<div class="empty">No room members found.</div>';
- $('pyqs').innerHTML=['Physics','Chemistry','Maths'].map(subject=>{
-  const r=(snapshot.pyqs||[]).find(x=>x.user_id===snapshot.user_id&&x.subject===subject)||{};
-  const members=(snapshot.members||[]).map(m=>{
-   const row=(snapshot.pyqs||[]).find(x=>x.user_id===m.user_id&&x.subject===subject)||{};
-   const own=m.user_id===snapshot.user_id;
-   const target=Number(row.target||0),solved=Number(row.solved||0),percent=target?Math.min(100,Math.round(solved/target*100)):0;
-   return '<div class="pyq-row"><div class="pyq-head"><span class="avatar">'+esc(initials(m.display_name))+'</span><strong>'+esc(m.display_name)+(own?' · YOU':'')+'</strong><b>'+solved+' / '+(target||'—')+'</b></div><div class="track"><i style="width:'+percent+'%"></i></div>'+(own?'<div class="controls"><label>TARGET<input type="number" min="0" max="20000" data-target="'+subject+'" value="'+target+'"></label><div class="deltas"><button data-delta="1" data-subject="'+subject+'">+1</button><button data-delta="5" data-subject="'+subject+'">+5</button><button data-delta="10" data-subject="'+subject+'">+10</button></div></div>':'')+'</div>';
-  }).join('');
-  return '<article class="panel pyq"><span class="eyebrow">'+subject.toUpperCase()+'</span>'+members+'</article>';
- }).join('');
-}
-async function saveToggle(itemId,done){
- await rpc('flow_room_activity_toggle',{p_room_id:roomId,p_activity_token:activityToken,p_discord_user_id:discordUser.id,p_item_id:itemId,p_done:done});
- await refresh();
-}
-async function savePyq(subject,change){
- const old=(snapshot.pyqs||[]).find(x=>x.user_id===snapshot.user_id&&x.subject===subject)||{};
- await rpc('flow_room_activity_save_pyq',{p_room_id:roomId,p_activity_token:activityToken,p_discord_user_id:discordUser.id,p_study_date:snapshot.study_date,p_subject:subject,p_target:change.target??Number(old.target||0),p_solved:change.solved??Number(old.solved||0)});
- await refresh();
-}
-async function saveQuestions(solved){
- await rpc('flow_room_activity_save_questions',{p_room_id:roomId,p_activity_token:activityToken,p_discord_user_id:discordUser.id,p_study_date:snapshot.study_date,p_solved:Math.max(0,Math.min(100000,Math.floor(Number(solved)||0)))});
- await refresh();
-}
-$('connectDiscord').addEventListener('click',async()=>{try{await connectDiscord()}catch(e){setStatus('connectStatus',e.message,true)}});
-$('claimRoom').addEventListener('click',async()=>{try{$('claimRoom').disabled=true;await claimPass()}catch(e){setStatus('connectStatus',e.message,true)}finally{$('claimRoom').disabled=false}});
-window.setInterval(()=>{
- if(document.hidden||$('roomView').hidden||!activityToken||!discordUser||roomRefreshBusy)return;
- refresh().catch(error=>setStatus('appStatus','Live refresh paused: '+error.message,true));
-},12000);
-document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&!$('roomView').hidden&&activityToken&&discordUser&&!roomRefreshBusy){
-  refresh().catch(error=>setStatus('appStatus','Live refresh paused: '+error.message,true));
- }
-});
-$('studyDate').value=dateInIndia();
-$('studyDate').addEventListener('change',async()=>{try{await refresh()}catch(e){setStatus('appStatus',e.message,true)}});
-$('tasks').addEventListener('change',async e=>{const input=e.target.closest('[data-toggle]');if(!input)return;input.disabled=true;try{await saveToggle(input.dataset.toggle,input.checked)}catch(e){setStatus('appStatus',e.message,true)}finally{input.disabled=false}});
-$('questions').addEventListener('click',async e=>{const b=e.target.closest('[data-question-delta]');if(!b)return;b.disabled=true;try{const old=(snapshot.question_progress||[]).find(x=>x.user_id===snapshot.user_id)||{};await saveQuestions((Number(old.solved)||0)+Number(b.dataset.questionDelta))}catch(e){setStatus('appStatus',e.message,true)}finally{b.disabled=false}});
-$('questions').addEventListener('change',async e=>{const input=e.target.closest('[data-question-count]');if(!input)return;input.disabled=true;try{await saveQuestions(Number(input.value)||0)}catch(e){setStatus('appStatus',e.message,true)}finally{input.disabled=false}});
-$('pyqs').addEventListener('click',async e=>{const b=e.target.closest('[data-delta]');if(!b)return;b.disabled=true;try{const subject=b.dataset.subject,old=(snapshot.pyqs||[]).find(x=>x.user_id===snapshot.user_id&&x.subject===subject)||{};await savePyq(subject,{solved:Math.max(0,Number(old.solved||0)+Number(b.dataset.delta))})}catch(e){setStatus('appStatus',e.message,true)}finally{b.disabled=false}});
-$('pyqs').addEventListener('change',async e=>{const input=e.target.closest('[data-target]');if(!input)return;input.disabled=true;try{const subject=input.dataset.target,old=(snapshot.pyqs||[]).find(x=>x.user_id===snapshot.user_id&&x.subject===subject)||{};await savePyq(subject,{target:Math.max(0,Number(input.value)||0),solved:Number(old.solved||0)})}catch(e){setStatus('appStatus',e.message,true)}finally{input.disabled=false}});
-(async()=>{
- try{
-  $('connection').textContent='LOADING CONFIG';
-  if(!roomId)throw new Error('Room ID is missing. Launch JEE Tracker from the shared room.');
-  const params=new URLSearchParams(location.search);
-  for(const key of ['frame_id','instance_id','platform']){
-   if(!params.has(key))throw new Error('Discord launch context is missing '+key+'. Check the Activity URL mapping and relaunch from Discord.');
+
+function validHttpUrl(value) {
+  const url = new URL(value, window.location.href);
+  if (!['https:', 'http:'].includes(url.protocol)) {
+    throw new Error('Only HTTP or HTTPS links can be opened from Discord.');
   }
-  await loadConfig();
-  $('connection').textContent='WAITING FOR DISCORD';
-  sdk=new DiscordSDK(config.clientId,{disableConsoleLogOverride:true});
-  let timeoutId;
-  try{
-   await Promise.race([
-    sdk.ready(),
-    new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Discord handshake timed out. The Activity page loaded, but Discord did not complete its SDK handshake. Check that the / URL mapping targets jeetracker-fawn.vercel.app/activity/ and relaunch the Activity.')),12000)})
-   ]);
-  }finally{clearTimeout(timeoutId)}
-  $('connection').textContent='DISCORD READY';
-  $('activityOpenWebsite')?.addEventListener('click',async()=>{
-   try{await sdk.commands.openExternalLink({url:'https://jeetracker-fawn.vercel.app/'})}
-   catch(error){$('connection').textContent='LINK ERROR';console.error('Could not open JEE Tracker website from Discord.',error)}
-  });
-  window.addEventListener('message',async event=>{
-   const frame=$('trackerFrame');
-   if(event.origin!==window.location.origin||event.source!==frame?.contentWindow)return;
-   if(event.data?.type==='JEE_TRACKER_OPEN_GOOGLE_AUTH'){
-    const handoff=String(event.data.handoff||'');
-    try{
-     const url=new URL(event.data.url);
-     if(url.origin!=='https://jeetracker-fawn.vercel.app'||url.pathname!=='/'||url.searchParams.get('activity_auth_start')!=='1'||! /^[A-Za-z0-9_-]{43}$/.test(handoff)||url.searchParams.get('handoff')!==handoff)throw new Error('The Google sign-in request was not valid.');
-     await sdk.commands.openExternalLink({url:url.href});
-     frame.contentWindow?.postMessage({type:'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',handoff,ok:true},event.origin);
-    }catch(error){
-     console.error('Discord could not open Google sign-in.',error);
-     frame.contentWindow?.postMessage({type:'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',handoff,ok:false,error:error.message},event.origin);
+  return url;
+}
+
+// Newer SDK builds expose commands.openExternalLink. Older cached builds of
+// this Activity shim still expose sendCommand(), so retain a direct RPC fallback.
+async function openDiscordExternalLink(value) {
+  if (!sdk) throw new Error('Discord is still connecting. Close and reopen the Activity.');
+
+  const url = validHttpUrl(value);
+  const args = { url: url.href };
+  const command = sdk.commands?.openExternalLink;
+
+  if (typeof command === 'function') {
+    return await command.call(sdk.commands, args);
+  }
+
+  if (typeof sdk.sendCommand === 'function') {
+    return await sdk.sendCommand('OPEN_EXTERNAL_LINK', args);
+  }
+
+  throw new Error(
+    'This Discord Activity loaded an outdated SDK bridge. Fully close the Activity and reopen it to refresh the sign-in handler.'
+  );
+}
+
+async function loadDiscordConfig() {
+  const response = await fetch('/api/discord-config', { cache: 'no-store' });
+  let data = null;
+  try { data = await response.json(); } catch (error) {}
+  if (!response.ok || !data?.configured || !data?.clientId) {
+    throw new Error(data?.error || 'Discord application configuration is unavailable.');
+  }
+  return data;
+}
+
+function isTrustedGoogleAuthRequest(url, handoff) {
+  return url.origin === 'https://jeetracker-fawn.vercel.app'
+    && url.pathname === '/'
+    && url.searchParams.get('activity_auth_start') === '1'
+    && /^[A-Za-z0-9_-]{43}$/.test(handoff)
+    && url.searchParams.get('handoff') === handoff;
+}
+
+async function handleTrackerMessage(event) {
+  if (!frame || event.source !== frame.contentWindow) return;
+  if (event.origin !== window.location.origin) return;
+
+  const payload = event.data || {};
+  if (payload.type === 'JEE_TRACKER_OPEN_GOOGLE_AUTH') {
+    const handoff = String(payload.handoff || '');
+    try {
+      const url = new URL(String(payload.url || ''));
+      if (!isTrustedGoogleAuthRequest(url, handoff)) {
+        throw new Error('The Google sign-in request could not be verified. Start sign-in again.');
+      }
+
+      await openDiscordExternalLink(url.href);
+      frame.contentWindow?.postMessage(
+        { type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED', handoff, ok: true },
+        event.origin
+      );
+    } catch (error) {
+      console.error('JEE Tracker Google sign-in could not open in Discord:', error);
+      frame.contentWindow?.postMessage(
+        { type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED', handoff, ok: false, error: error.message || 'Discord could not open Google sign-in.' },
+        event.origin
+      );
+      setConnection('SIGN-IN LINK ERROR', true);
     }
     return;
-   }
-   if(event.data?.type!=='JEE_TRACKER_OPEN_EXTERNAL_LINK')return;
-   try{
-    const url=new URL(event.data.url);
-    if(!['https:','http:'].includes(url.protocol))throw new Error('Only web links can be opened from the Activity.');
-    await sdk.commands.openExternalLink({url:url.href});
-   }catch(error){console.error('Discord could not open this tracker link.',error);$('connection').textContent='LINK ERROR'}
-  });
-  try{if(localStorage.getItem('jee-tracker-activity-view')==='room')window.setActivityView?.('room')}catch(error){}
-  const cached=localStorage.getItem(cacheKey);
-  if(cached){
-   try{await connectDiscord();activityToken=cached;await refresh();$('connectPanel').hidden=true;$('app').hidden=false;window.setActivityView?.('room');return}
-   catch(e){localStorage.removeItem(cacheKey)}
   }
- }catch(e){setStatus('connectStatus',e.message,true);$('connection').textContent='SETUP REQUIRED'}
-})();
+
+  if (payload.type === 'JEE_TRACKER_OPEN_EXTERNAL_LINK') {
+    try {
+      await openDiscordExternalLink(payload.url);
+    } catch (error) {
+      console.error('JEE Tracker external link could not open:', error);
+      setConnection('LINK ERROR', true);
+    }
+  }
+}
+
+async function bootActivity() {
+  try {
+    setConnection('LOADING SDK');
+    const params = new URLSearchParams(window.location.search);
+    for (const key of ['frame_id', 'instance_id', 'platform']) {
+      if (!params.has(key)) {
+        throw new Error('Discord launch context is missing ' + key + '. Close and relaunch the Activity from Discord.');
+      }
+    }
+
+    const config = await loadDiscordConfig();
+    setConnection('CONNECTING TO DISCORD');
+    sdk = new DiscordSDK(config.clientId, { disableConsoleLogOverride: true });
+
+    let timeoutId;
+    try {
+      await Promise.race([
+        sdk.ready(),
+        new Promise((_, reject) => {
+          timeoutId = setTimeout(
+            () => reject(new Error('Discord handshake timed out. Close and reopen the Activity.')),
+            15000
+          );
+        })
+      ]);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    // Patch the live instance too: this covers an older bridge object even when
+    // Discord has retained a previous module in its Activity cache.
+    if (sdk.commands && typeof sdk.commands.openExternalLink !== 'function' && typeof sdk.sendCommand === 'function') {
+      sdk.commands.openExternalLink = args => sdk.sendCommand('OPEN_EXTERNAL_LINK', args);
+    }
+
+    window.addEventListener('message', handleTrackerMessage);
+
+    $('activityOpenWebsite')?.addEventListener('click', async () => {
+      try {
+        await openDiscordExternalLink(websiteUrl);
+      } catch (error) {
+        console.error('Could not open the JEE Tracker website:', error);
+        setConnection('LINK ERROR', true);
+      }
+    });
+
+    setConnection('DISCORD READY');
+  } catch (error) {
+    console.error('JEE Tracker Activity startup failed:', error);
+    setConnection('SETUP ERROR', true);
+    const heading = document.querySelector('.workspace-heading p');
+    if (heading) heading.textContent = error.message || 'The Activity could not connect to Discord.';
+  }
+}
+
+bootActivity();
 </script>
 </body>
 </html>
