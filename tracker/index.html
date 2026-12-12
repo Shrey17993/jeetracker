@@ -9308,12 +9308,50 @@ async function connectGoogleFromDiscordActivity(){
  authUrl.searchParams.set('activity_auth_start','1');
  authUrl.searchParams.set('handoff',handoff);
 
- const bridge=window.parent?.JEE_TRACKER_ACTIVITY_BRIDGE;
- if(typeof bridge?.requestGoogleAuth!=='function'){
-  throw new Error('The Discord sign-in bridge is unavailable. Reload the Activity once, then try again.');
- }
+ let bridge=null;
+ try{bridge=window.parent?.JEE_TRACKER_ACTIVITY_BRIDGE||null}catch(error){}
+ let launchResult=null;
  setGoogleConnectFeedback('Opening the secure Google sign-in prompt…');
- const launchResult=await bridge.requestGoogleAuth({url:authUrl.href,handoff},window);
+ if(typeof bridge?.requestGoogleAuth==='function'){
+  launchResult=await bridge.requestGoogleAuth({url:authUrl.href,handoff},window);
+ }else{
+  // Compatibility fallback for Discord clients or cached Activity shells that
+  // do not expose the same-origin bridge property. The Activity still validates
+  // the handoff and opens the URL only after the user clicks its confirmation.
+  launchResult=await new Promise((resolve,reject)=>{
+   let settled=false;
+   let timeoutId=null;
+   let promptTimeoutId=null;
+   const finish=(error,value)=>{
+    if(settled)return;
+    settled=true;
+    clearTimeout(timeoutId);
+    clearTimeout(promptTimeoutId);
+    window.removeEventListener('message',onMessage);
+    if(error)reject(error);else resolve(value);
+   };
+   const onMessage=event=>{
+    if(event.source!==window.parent)return;
+    const payload=event.data||{};
+    if(payload.handoff!==handoff)return;
+    if(payload.type==='JEE_TRACKER_GOOGLE_AUTH_PROMPT_READY'){
+     clearTimeout(promptTimeoutId);
+     setGoogleConnectFeedback('Discord sign-in prompt is ready. Click OPEN GOOGLE SIGN-IN in the Activity, then approve the link confirmation.');
+     return;
+    }
+    if(payload.type!=='JEE_TRACKER_GOOGLE_AUTH_LAUNCHED')return;
+    if(payload.ok)finish(null,{opened:true});
+    else finish(new Error(payload.error||'Discord could not open the Google sign-in page.'));
+   };
+   window.addEventListener('message',onMessage);
+   promptTimeoutId=setTimeout(()=>finish(new Error('Discord did not receive the Google sign-in request. Close and reopen the Activity, then try again.')),15000);
+   timeoutId=setTimeout(()=>finish(new Error('Google sign-in was not opened. Close and reopen the Activity, then try again.')),180000);
+   setGoogleConnectFeedback('Requesting a secure Google sign-in prompt from Discord…');
+   try{
+    window.parent.postMessage({type:'JEE_TRACKER_OPEN_GOOGLE_AUTH',url:authUrl.href,handoff},'*');
+   }catch(error){finish(error)}
+  });
+ }
  if(!launchResult?.opened)throw new Error('Discord did not confirm that Google sign-in opened.');
 
  updateCloudSyncUi('Google sign-in opened in your browser. Complete it there, then return to this Activity…');
