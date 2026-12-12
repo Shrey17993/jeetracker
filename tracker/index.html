@@ -9596,7 +9596,19 @@ document.addEventListener('click',async event=>{
   if(button.dataset.checklistPickDay){flowChecklistDate=flowChecklistClampDate(button.dataset.checklistPickDay);await flowChecklistLoad(true);renderProMode('checklist',true);return}
   const action=button.dataset.checklistAction;
   if(action==='refresh'){await flowChecklistBoot();return}
-  if(action==='today'){flowChecklistDate=todayKey();await flowChecklistLoad(true);renderProMode('checklist',true);return}
+  if(action==='postpone'){
+   if(!confirm('Postpone the entire 20-day challenge by one day? All challenge dates will move forward together. Completed task ticks and previous daily PYQ totals will be preserved.'))return;
+   button.disabled=true;
+   const {data,error}=await cloudClient.rpc('flow_room_postpone_comeback_challenge',{p_room_id:flowRoomCurrent.id});
+   if(error)throw error;
+   flowChecklistDate=flowChecklistTodayKey();
+   await flowChecklistLoad(true);
+   await flowRoomSignal('checklist');
+   renderProMode('checklist',true);
+   toast('The full challenge calendar has been postponed by one day.');
+   return;
+  }
+  if(action==='today'){flowChecklistDate=flowChecklistTodayKey();await flowChecklistLoad(true);renderProMode('checklist',true);return}
   if(action==='toggle'){await flowChecklistToggle(button.dataset.itemId,button.dataset.done==='true');return}
   if(action==='delete'){await flowChecklistDelete(button.dataset.itemId);return}
   if(action==='import'){await flowChecklistImport(button.dataset.taskId);return}
@@ -9645,9 +9657,15 @@ let flowRoomStatus='',flowRoomBusy=false,flowRoomDisplayName='',flowRoomRemoving
 const FLOW_COMEBACK_CHALLENGE_KEY='mathongo-20-day-comeback-2026';
 const FLOW_COMEBACK_START='2026-12-12';
 const FLOW_COMEBACK_END='2026-12-31';
+function flowChecklistTodayKey(){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const values=Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+ return values.year+'-'+values.month+'-'+values.day;
+}
 const FLOW_COMEBACK_DAY_TYPES=['practice','main_mock','practice','extra_mock','practice','main_mock','practice','practice','main_mock','practice','extra_mock','practice','main_mock','practice','extra_mock','main_mock','practice','extra_mock','practice','main_mock'];
 const FLOW_COMEBACK_MOCK_NUMBERS=[null,1,null,2,null,3,null,null,4,null,5,null,6,null,7,8,null,9,null,10];
-let flowChecklistDate=flowChecklistClampDate(todayKey()),flowChecklistItems=[],flowChecklistProgress=[],flowChecklistPyqs=[],flowChecklistQuestionProgress=[],flowChecklistBusy=false,flowChecklistError='',flowChecklistBooting=false,flowChecklistLastRoomId='';
+let flowChecklistDate=flowChecklistTodayKey(),flowChecklistItems=[],flowChecklistProgress=[],flowChecklistPyqs=[],flowChecklistQuestionProgress=[],flowChecklistBusy=false,flowChecklistError='',flowChecklistBooting=false,flowChecklistLastRoomId='';
+let flowChecklistMidnightTimer=null,flowChecklistObservedToday=flowChecklistTodayKey();
 
 
 
@@ -10937,19 +10955,24 @@ function proMountChallenge(){
 }
 
 
+function flowChecklistChallengeStart(){
+ const dates=flowChecklistItems.filter(x=>x.challenge_key===FLOW_COMEBACK_CHALLENGE_KEY&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.scheduled_date||''))).map(x=>String(x.scheduled_date)).sort();
+ return dates[0]||FLOW_COMEBACK_START;
+}
 function flowChecklistChallengeInfo(date){
- const day= Math.round((Date.parse(String(date)+'T00:00:00Z')-Date.parse(FLOW_COMEBACK_START+'T00:00:00Z'))/86400000)+1;
+ const start=flowChecklistChallengeStart();
+ const day=Math.round((Date.parse(String(date)+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000)+1;
  if(!Number.isInteger(day)||day<1||day>20)return null;
  const type=FLOW_COMEBACK_DAY_TYPES[day-1];
  return {day,date,type,mockNumber:FLOW_COMEBACK_MOCK_NUMBERS[day-1],questionTarget:type==='practice'?150:50,questionLabel:type==='practice'?'150 practice questions':'50 additional practice questions'};
 }
-function flowChecklistChallengeDate(dayIndex){
- const date=new Date(Date.parse(FLOW_COMEBACK_START+'T00:00:00Z')+Number(dayIndex)*86400000);
+function flowChecklistChallengeDate(dayIndex,startDate=flowChecklistChallengeStart()){
+ const date=new Date(Date.parse(startDate+'T00:00:00Z')+Number(dayIndex)*86400000);
  return date.toISOString().slice(0,10);
 }
 function flowChecklistClampDate(date){
- const value=String(date||FLOW_COMEBACK_START);
- return value<FLOW_COMEBACK_START?FLOW_COMEBACK_START:value>FLOW_COMEBACK_END?FLOW_COMEBACK_END:value;
+ const start=flowChecklistChallengeStart(),end=flowChecklistChallengeDate(19,start),value=String(date||start);
+ return value<start?start:value>end?end:value;
 }
 
 function flowChecklistDateShift(offset){
@@ -10989,6 +11012,25 @@ async function flowChecklistLoad(silent=false){
  if(!silent&&proView==='checklist')renderProMode('checklist',true);
  return true;
 }
+async function flowChecklistCheckDayRollover(){
+ const current=flowChecklistTodayKey();
+ if(current===flowChecklistObservedToday)return;
+ flowChecklistObservedToday=current;
+ flowChecklistDate=current;
+ try{
+  if(flowRoomCurrent)await flowChecklistLoad(true);
+ }catch(error){flowChecklistError=error?.message||'Could not refresh today’s PYQ counter.'}
+ if(proView==='checklist')renderProMode('checklist',true);
+ flowChecklistScheduleMidnightRefresh();
+}
+function flowChecklistScheduleMidnightRefresh(){
+ if(flowChecklistMidnightTimer)clearTimeout(flowChecklistMidnightTimer);
+ const nextMidnight=Date.parse(flowChecklistTodayKey()+'T00:00:00+05:30')+86400000;
+ flowChecklistMidnightTimer=setTimeout(()=>{void flowChecklistCheckDayRollover()},Math.max(1000,nextMidnight-Date.now()+150));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void flowChecklistCheckDayRollover()});
+window.addEventListener('focus',()=>{void flowChecklistCheckDayRollover()});
+flowChecklistScheduleMidnightRefresh();
 async function flowChecklistBoot(){
  if(flowChecklistBooting)return;
  flowChecklistBooting=true;
@@ -11069,7 +11111,7 @@ function proRenderChecklist(){
  const myQuestionRow=questionRows.find(x=>String(x.user_id)===String(cloudUser?.id));
  const myQuestionCount=Number(myQuestionRow?.solved)||0;
  const dayRail=Array.from({length:20},(_,index)=>{
-  const day=index+1,dayDate=flowChecklistChallengeDate(index),type=FLOW_COMEBACK_DAY_TYPES[index];
+  const day=index+1,dayDate=flowChecklistChallengeDate(index,flowChecklistChallengeStart()),type=FLOW_COMEBACK_DAY_TYPES[index];
   const items=challengeItems.filter(x=>Number(x.challenge_day)===day),done=items.filter(x=>flowChecklistIsDone(x.id,cloudUser?.id)).length;
   const isCurrent=dayDate===date,complete=items.length>0&&done===items.length;
   return '<button type="button" class="flow-comeback-day '+(isCurrent?'is-current':'')+' '+(complete?'is-complete':'')+'" data-checklist-pick-day="'+dayDate+'" aria-current="'+(isCurrent?'date':'false')+'"><span>DAY '+String(day).padStart(2,'0')+'</span><strong>'+String(new Date(dayDate+'T12:00:00').getDate()).padStart(2,'0')+'</strong><small>'+(type==='practice'?'PRACTICE':type==='main_mock'?'MAIN MOCK':'EXTRA MOCK')+'</small><i><b style="width:'+(items.length?Math.round(done/items.length*100):0)+'%"></b></i></button>';
@@ -11096,11 +11138,11 @@ function proRenderChecklist(){
  const title=challenge?(challenge.type==='practice'?'PRACTICE DAY':challenge.type==='main_mock'?'MAIN MOCK':'EXTRA MOCK'):'CHALLENGE SCHEDULE';
  const detail=challenge?(challenge.type==='practice'?'150 practice questions + formulas and previous mistakes':(challenge.type==='main_mock'?'Full-syllabus mock #'+challenge.mockNumber:'Extra full-syllabus mock #'+challenge.mockNumber)+' + analysis + 50 separate practice questions + revision'):'Choose a date from the 20-day schedule.';
 
- out+='<section class="flow-comeback-dayrail-wrap"><div class="flow-comeback-section-head"><div><span class="pro-eyebrow">THE 20-DAY RUN</span><h2>Every date. One plan.</h2></div><span class="flow-comeback-legend">✓ COMPLETED · AMBER = SELECTED</span></div><div class="flow-comeback-dayrail">'+dayRail+'</div></section>';
+ out+='<section class="flow-comeback-dayrail-wrap"><div class="flow-comeback-section-head"><div><span class="pro-eyebrow">THE 20-DAY RUN</span><h2>Every date. One plan.</h2><p class="flow-comeback-schedule-range">'+escapeHtml(fmtDate(flowChecklistChallengeStart(),{month:'short',day:'numeric',year:'numeric'}))+' — '+escapeHtml(fmtDate(flowChecklistChallengeDate(19),{month:'short',day:'numeric',year:'numeric'}))+'</p></div><div class="flow-comeback-calendar-actions"><span class="flow-comeback-legend">✓ COMPLETED · AMBER = SELECTED</span><button type="button" class="pro-button secondary flow-comeback-postpone" data-checklist-action="postpone">POSTPONE BY 1 DAY ↗</button></div></div><div class="flow-comeback-dayrail">'+dayRail+'</div></section>';
  out+='<section class="flow-comeback-student-grid">'+challengeMemberCards+'</section>';
- out+='<div class="flow-checklist-datebar flow-comeback-datebar"><button type="button" data-checklist-date-shift="-1" aria-label="Previous day" '+(date===FLOW_COMEBACK_START?'disabled':'')+'>←</button><input type="date" value="'+escapeHtml(date)+'" min="'+FLOW_COMEBACK_START+'" max="'+FLOW_COMEBACK_END+'" data-checklist-date-input><button type="button" data-checklist-date-shift="1" aria-label="Next day" '+(date===FLOW_COMEBACK_END?'disabled':'')+'>→</button><button type="button" data-checklist-action="today">TODAY</button><span>'+escapeHtml(fmtDate(date,{weekday:'long',month:'long',day:'numeric'}))+'</span></div>';
+ out+='<div class="flow-checklist-datebar flow-comeback-datebar"><button type="button" data-checklist-date-shift="-1" aria-label="Previous day" '+(date===FLOW_COMEBACK_START?'disabled':'')+'>←</button><input type="date" value="'+escapeHtml(date)+'" min="'+flowChecklistChallengeStart()+'" max="'+flowChecklistChallengeDate(19)+'" data-checklist-date-input><button type="button" data-checklist-date-shift="1" aria-label="Next day" '+(date===FLOW_COMEBACK_END?'disabled':'')+'>→</button><button type="button" data-checklist-action="today">TODAY</button><span>'+escapeHtml(fmtDate(date,{weekday:'long',month:'long',day:'numeric'}))+'</span></div>';
  out+='<section class="flow-comeback-day-focus"><div class="flow-comeback-day-focus-top"><div><span class="pro-eyebrow">DAY '+String(challenge?.day||'—').padStart(2,'0')+' / 20 · '+title+'</span><h2>'+escapeHtml(challenge?.type==='practice'?'Build the question count.':challenge?.type==='main_mock'?'Take the full paper.':'Test under pressure.')+'</h2><p>'+escapeHtml(detail)+'</p></div><span class="flow-comeback-day-badge">'+escapeHtml(challenge?.type==='practice'?'150 QUESTIONS':challenge?.type==='main_mock'?'MAIN MOCK #'+challenge.mockNumber:'EXTRA MOCK #'+(challenge?.mockNumber||''))+'</span></div><div class="flow-comeback-day-stats"><article><span>YOUR DAILY TASKS</span><strong>'+mine+' <small>/ '+total+'</small></strong><i><b style="width:'+pct+'%"></b></i></article><article><span>ROOM COMPLETIONS</span><strong>'+flowChecklistProgress.filter(x=>x.done&&dayItems.some(t=>t.id===x.item_id)).length+'</strong><small>Member task ticks</small></article><article><span>DAILY QUESTION TARGET</span><strong>'+questionTarget.toLocaleString('en-IN')+'</strong><small>'+escapeHtml(challenge?.type==='practice'?'Practice questions':'Practice questions, separate from the mock')+'</small></article><article><span>ROOM MEMBERS</span><strong>'+members.length+'</strong><small>Each student owns their ticks</small></article></div></section>';
- out+='<section class="flow-comeback-question-card"><div class="flow-comeback-question-head"><div><span class="pro-eyebrow">DAILY PYQ / PRACTICE COUNTER</span><h2>Questions completed today</h2><p>'+(challenge?.type==='practice'?'Target: 150 practice questions.':'Target: 50 additional practice questions, separate from the mock.')+' Every student updates only their own total; the room can see both.</p></div><span class="flow-comeback-question-target">'+questionTarget.toLocaleString('en-IN')+' <small>TARGET</small></span></div><div class="flow-comeback-question-members">'+members.map(member=>{
+ out+='<section class="flow-comeback-question-card"><div class="flow-comeback-question-head"><div><span class="pro-eyebrow">DAILY PYQ / PRACTICE COUNTER</span><h2>Questions completed on this date</h2><p>'+(challenge?.type==='practice'?'Target: 150 practice questions.':challenge?'Target: 50 additional practice questions, separate from the mock.':'Your daily total starts at zero when the date changes.')+' Each student updates only their own total; the room can see both.</p></div><span class="flow-comeback-question-target">'+questionTarget.toLocaleString('en-IN')+' <small>TARGET</small></span></div><div class="flow-comeback-question-members">'+members.map(member=>{
   const row=questionRows.find(x=>String(x.user_id)===String(member.user_id)),solved=Number(row?.solved)||0,percent=questionTarget?Math.min(100,Math.round(solved/questionTarget*100)):0,own=String(member.user_id)===String(cloudUser.id);
   return '<article class="flow-comeback-question-member '+(own?'is-own':'')+'"><div class="flow-comeback-question-member-top"><div><strong>'+escapeHtml(member.display_name||'Student')+(own?' · YOU':'')+'</strong><small>'+solved.toLocaleString('en-IN')+' / '+questionTarget.toLocaleString('en-IN')+' QUESTIONS</small></div><b>'+percent+'%</b></div><div class="flow-comeback-member-track"><i style="width:'+percent+'%"></i></div>'+(own?'<div class="flow-comeback-question-controls"><button type="button" data-checklist-action="question-add" data-add="1">+1</button><button type="button" data-checklist-action="question-add" data-add="5">+5</button><button type="button" data-checklist-action="question-add" data-add="10">+10 QUESTIONS</button><label><span>SET TOTAL</span><input type="number" min="0" max="100000" value="'+solved+'" data-checklist-question-count aria-label="Set your total practice questions for today"></label></div>':'')+'</article>';
  }).join('')+'</div></section>';
@@ -11112,7 +11154,7 @@ function proRenderChecklist(){
   const challengeTask=item.challenge_key===FLOW_COMEBACK_CHALLENGE_KEY;
   return '<article class="flow-checklist-item '+(done?'is-done':'')+'"><button type="button" class="flow-checklist-check '+(done?'done':'')+'" data-checklist-action="toggle" data-item-id="'+escapeHtml(item.id)+'" data-done="'+(done?'false':'true')+'" aria-label="'+(done?'Mark incomplete':'Mark complete')+'">'+(done?'✓':'')+'</button><div class="flow-checklist-item-copy"><strong>'+escapeHtml(item.title)+'</strong><div><span>'+(challengeTask?'DAY '+String(item.challenge_day).padStart(2,'0')+' · TASK '+item.challenge_order:escapeHtml(item.subject))+'</span><span>'+escapeHtml(item.kind)+'</span>'+(Number(item.question_target)>0?'<span>'+Number(item.question_target)+' QUESTIONS</span>':'')+'</div><small>'+completed.length+' / '+members.length+' completed · '+(item.created_by===cloudUser.id?'Added by you':'Added by '+escapeHtml(flowChecklistMemberName(item.created_by)))+'</small></div><div class="flow-checklist-people">'+chips+'</div>'+(item.created_by===cloudUser.id&&!challengeTask?'<button type="button" class="flow-checklist-remove" data-checklist-action="delete" data-item-id="'+escapeHtml(item.id)+'" aria-label="Remove extra shared task">×</button>':'')+'</article>';
  }).join('')+'</div>';
- out+='<details class="flow-comeback-extra"><summary>ADD AN EXTRA SHARED TASK <span>Optional · not part of the fixed challenge</span></summary><form class="flow-checklist-add" data-checklist-form="item"><div class="flow-checklist-add-row"><input name="title" maxlength="180" placeholder="Optional extra task for both students" required><input name="scheduled_date" type="date" value="'+escapeHtml(date)+'" min="'+FLOW_COMEBACK_START+'" max="'+FLOW_COMEBACK_END+'" required><select name="subject"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>Exam</option></select><select name="kind"><option>Study</option><option>Lecture</option><option>PYQs</option><option>Revision</option><option>Mock test</option><option>NCERT</option></select><select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select><input name="minutes" type="number" min="0" max="1440" value="60" aria-label="Estimated minutes"><button type="submit" class="pro-button">ADD EXTRA ↗</button></div></form></details>';
+ out+='<details class="flow-comeback-extra"><summary>ADD AN EXTRA SHARED TASK <span>Optional · not part of the fixed challenge</span></summary><form class="flow-checklist-add" data-checklist-form="item"><div class="flow-checklist-add-row"><input name="title" maxlength="180" placeholder="Optional extra task for both students" required><input name="scheduled_date" type="date" value="'+escapeHtml(date)+'" min="'+flowChecklistChallengeStart()+'" max="'+flowChecklistChallengeDate(19)+'" required><select name="subject"><option>Physics</option><option>Chemistry</option><option>Maths</option><option>Exam</option></select><select name="kind"><option>Study</option><option>Lecture</option><option>PYQs</option><option>Revision</option><option>Mock test</option><option>NCERT</option></select><select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select><input name="minutes" type="number" min="0" max="1440" value="60" aria-label="Estimated minutes"><button type="submit" class="pro-button">ADD EXTRA ↗</button></div></form></details>';
  out+='</section><section class="flow-checklist-card flow-comeback-subject-card"><details><summary><span><span class="pro-eyebrow">OPTIONAL DETAIL</span><h3>Subject-wise PYQ breakdown</h3></span><span class="flow-checklist-count">PHYSICS · CHEMISTRY · MATHS</span></summary><p class="flow-checklist-muted">The daily total above is the official 150 / 50 challenge counter. Use this section when you also want to split your work by subject.</p><div class="flow-checklist-pyq-subjects">'+['Physics','Chemistry','Maths'].map(subject=>{
   const rows=members.map(m=>flowChecklistPyqRow(subject,m)).join('');
   const totalSolved=flowChecklistPyqs.filter(x=>x.subject===subject).reduce((n,x)=>n+(Number(x.solved)||0),0);
