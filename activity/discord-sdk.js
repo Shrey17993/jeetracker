@@ -45,7 +45,8 @@ export class DiscordSDK {
 
     this.commands = {
       authorize: args => this.sendCommand('AUTHORIZE', args),
-      authenticate: args => this.sendCommand('AUTHENTICATE', args)
+      authenticate: args => this.sendCommand('AUTHENTICATE', args),
+      openExternalLink: args => this.sendCommand('OPEN_EXTERNAL_LINK', args)
     };
 
     this.handleMessage = event => {
