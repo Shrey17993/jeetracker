@@ -154,6 +154,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+
+.activity-auth-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:22px;background:rgba(2,5,9,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.activity-auth-card{width:min(520px,100%);padding:30px;border:1px solid rgba(232,189,123,.3);border-radius:19px;background:linear-gradient(145deg,#171b20,#0e1218);box-shadow:0 28px 90px rgba(0,0,0,.58)}
+.activity-auth-card h2{margin:9px 0 10px;font:600 clamp(27px,4vw,36px)/1.1 Georgia,serif;color:#f2eee7}
+.activity-auth-card>p:not(.activity-auth-status){margin:0 0 22px;color:#b9c2cb;font-size:15px;line-height:1.7}
+.activity-auth-card>p strong{color:#f0cd9a}
+.activity-auth-open,.activity-auth-cancel{display:flex;width:100%;min-height:50px;align-items:center;justify-content:center;border-radius:10px;font:800 12px ui-monospace,monospace;letter-spacing:.8px;cursor:pointer}
+.activity-auth-open{border:1px solid #e8bd7b;background:linear-gradient(135deg,#f0cc94,#d7aa6b);color:#20180e}
+.activity-auth-open:disabled{opacity:.6;cursor:wait}
+.activity-auth-cancel{margin-top:9px;border:1px solid rgba(224,233,241,.14);background:rgba(255,255,255,.035);color:#c7d1dc}
+.activity-auth-status{margin:15px 0 0;color:#9eacb9;font-size:12px;line-height:1.55}
+.activity-auth-status.error{color:#f0a79b}
 </style>
 
 </head>
@@ -183,8 +195,20 @@ button:disabled{opacity:.45;cursor:not-allowed}
  </main>
 </div>
 
+
+<div class="activity-auth-overlay" id="activityAuthPrompt" hidden role="dialog" aria-modal="true" aria-labelledby="activityAuthTitle">
+ <section class="activity-auth-card">
+  <span class="eyebrow">SECURE GOOGLE SIGN-IN</span>
+  <h2 id="activityAuthTitle">Open Google sign-in</h2>
+  <p>Discord requires a direct confirmation before opening an external website. Click below, then approve <strong>jeetracker-fawn.vercel.app</strong> in Discord’s confirmation dialog.</p>
+  <button class="activity-auth-open" id="activityAuthOpen" type="button">OPEN GOOGLE SIGN-IN ↗</button>
+  <button class="activity-auth-cancel" id="activityAuthCancel" type="button">CANCEL</button>
+  <p class="activity-auth-status" id="activityAuthStatus" role="status" aria-live="polite">Your account session will return to this Activity after Google sign-in.</p>
+ </section>
+</div>
+
 <script type="module">
-import { DiscordSDK } from "./discord-sdk.js?v=20261212-link-bridge-3";
+import { DiscordSDK } from "./discord-sdk.js?v=20261212-user-gesture-bridge-4";
 
 const $ = id => document.getElementById(id);
 const frame = $('trackerFrame');
@@ -246,9 +270,75 @@ function isTrustedGoogleAuthRequest(url, handoff) {
     && url.searchParams.get('handoff') === handoff;
 }
 
+let pendingGoogleAuthRequest = null;
+
+function trackerReply(targetOrigin, payload) {
+  if (!frame?.contentWindow) return;
+  const origin = targetOrigin && targetOrigin !== 'null' ? targetOrigin : '*';
+  frame.contentWindow.postMessage(payload, origin);
+}
+
+function showGoogleAuthPrompt(request) {
+  pendingGoogleAuthRequest = request;
+  $('activityAuthStatus').textContent = 'Your account session will return to this Activity after Google sign-in.';
+  $('activityAuthStatus').classList.remove('error');
+  $('activityAuthOpen').disabled = false;
+  $('activityAuthOpen').textContent = 'OPEN GOOGLE SIGN-IN ↗';
+  $('activityAuthPrompt').hidden = false;
+  $('activityAuthOpen').focus();
+}
+
+function closeGoogleAuthPrompt() {
+  $('activityAuthPrompt').hidden = true;
+  pendingGoogleAuthRequest = null;
+}
+
+async function launchPendingGoogleAuth() {
+  const request = pendingGoogleAuthRequest;
+  if (!request) return;
+  const button = $('activityAuthOpen');
+  const status = $('activityAuthStatus');
+  button.disabled = true;
+  button.textContent = 'OPENING GOOGLE…';
+  status.textContent = 'Waiting for Discord’s external-link confirmation…';
+  status.classList.remove('error');
+
+  try {
+    // This call is made synchronously from this top-level Activity button click,
+    // preserving the user activation Discord requires for OPEN_EXTERNAL_LINK.
+    const result = await openDiscordExternalLink(request.url);
+    if (result?.opened === false) {
+      throw new Error('Discord did not open the link. Choose Trust this Domain or allow the link, then try again.');
+    }
+    trackerReply(request.targetOrigin, {
+      type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',
+      handoff: request.handoff,
+      ok: true
+    });
+    status.textContent = 'Google sign-in opened. Complete sign-in in your browser, then return to this Activity.';
+    closeGoogleAuthPrompt();
+    setConnection('GOOGLE SIGN-IN OPENED');
+  } catch (error) {
+    const message = error?.message || 'Discord could not open Google sign-in.';
+    console.error('JEE Tracker Google sign-in launch failed:', error);
+    trackerReply(request.targetOrigin, {
+      type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',
+      handoff: request.handoff,
+      ok: false,
+      error: message
+    });
+    status.textContent = message;
+    status.classList.add('error');
+    button.disabled = false;
+    button.textContent = 'RETRY OPENING GOOGLE ↗';
+    setConnection('SIGN-IN LINK ERROR', true);
+  }
+}
+
 async function handleTrackerMessage(event) {
+  // Trust the exact embedded iframe as the message sender. Discord's proxy can
+  // vary the reported origin; the frame reference plus URL allowlist is stronger.
   if (!frame || event.source !== frame.contentWindow) return;
-  if (event.origin !== window.location.origin) return;
 
   const payload = event.data || {};
   if (payload.type === 'JEE_TRACKER_OPEN_GOOGLE_AUTH') {
@@ -258,19 +348,18 @@ async function handleTrackerMessage(event) {
       if (!isTrustedGoogleAuthRequest(url, handoff)) {
         throw new Error('The Google sign-in request could not be verified. Start sign-in again.');
       }
-
-      await openDiscordExternalLink(url.href);
-      frame.contentWindow?.postMessage(
-        { type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED', handoff, ok: true },
-        event.origin
-      );
+      showGoogleAuthPrompt({ url: url.href, handoff, targetOrigin: event.origin });
+      trackerReply(event.origin, {
+        type: 'JEE_TRACKER_GOOGLE_AUTH_PROMPT_READY',
+        handoff
+      });
     } catch (error) {
-      console.error('JEE Tracker Google sign-in could not open in Discord:', error);
-      frame.contentWindow?.postMessage(
-        { type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED', handoff, ok: false, error: error.message || 'Discord could not open Google sign-in.' },
-        event.origin
-      );
-      setConnection('SIGN-IN LINK ERROR', true);
+      trackerReply(event.origin, {
+        type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',
+        handoff,
+        ok: false,
+        error: error.message || 'The Google sign-in request could not be verified.'
+      });
     }
     return;
   }
@@ -321,6 +410,19 @@ async function bootActivity() {
     }
 
     window.addEventListener('message', handleTrackerMessage);
+    $('activityAuthOpen')?.addEventListener('click', launchPendingGoogleAuth);
+    $('activityAuthCancel')?.addEventListener('click', () => {
+      const request = pendingGoogleAuthRequest;
+      if (request) {
+        trackerReply(request.targetOrigin, {
+          type: 'JEE_TRACKER_GOOGLE_AUTH_LAUNCHED',
+          handoff: request.handoff,
+          ok: false,
+          error: 'Google sign-in was cancelled. Click Continue with Google to try again.'
+        });
+      }
+      closeGoogleAuthPrompt();
+    });
 
     $('activityOpenWebsite')?.addEventListener('click', async () => {
       try {
