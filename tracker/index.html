@@ -9047,11 +9047,28 @@ async function initCloudSync(force=false){
    // Store the one-time handoff in the canonical website origin. Redirect to
    // the already-approved root URL so no additional Supabase allowlist entry is needed.
    localStorage.setItem(activityHandoffStorageKey,JSON.stringify({token:activityHandoff,startedAt:Date.now()}));
-   const {data:oauthData,error:oauthStartError}=await cloudClient.auth.signInWithOAuth({
-    provider:'google',
-    options:{redirectTo:'https://jeetracker-fawn.vercel.app/',queryParams:{prompt:'select_account'},skipBrowserRedirect:true}
-   });
-   if(oauthStartError){localStorage.removeItem(activityHandoffStorageKey);throw oauthStartError;}
+   const {data:existingSession,error:existingSessionError}=await cloudClient.auth.getSession();
+   if(existingSessionError)throw existingSessionError;
+   const currentUser=existingSession?.session?.user||null;
+   const authOptions={redirectTo:'https://jeetracker-fawn.vercel.app/',queryParams:{prompt:'select_account'},skipBrowserRedirect:true};
+   // Preserve an existing anonymous room identity by linking Google to it.
+   // A normal signInWithOAuth would create/switch to another user and orphan the
+   // temporary user's room membership and progress.
+   const authStartResult=currentUser?.is_anonymous
+    ? await cloudClient.auth.linkIdentity({provider:'google',options:authOptions})
+    : await cloudClient.auth.signInWithOAuth({provider:'google',options:authOptions});
+   const {data:oauthData,error:oauthStartError}=authStartResult;
+   if(oauthStartError){
+    localStorage.removeItem(activityHandoffStorageKey);
+    const message=String(oauthStartError.message||'');
+    if(/manual.*link|link.*disabled|identity.*linking/i.test(message)){
+     throw new Error('Google account linking is disabled in Supabase. Enable Authentication → Settings → Allow manual linking, then retry. Your room membership is unchanged.');
+    }
+    if(/already.*(linked|registered|exists)|identity.*already/i.test(message)){
+     throw new Error('This Google account is already linked to a different JEE Tracker account. Sign in with the Google account already linked to this student, or use another Google account.');
+    }
+    throw oauthStartError;
+   }
    if(!oauthData?.url)throw new Error('Supabase did not return a Google authorization URL.');
    window.location.replace(oauthData.url);
    return;
@@ -9370,8 +9387,24 @@ async function connectGoogleCloud(){
   if(!cloudClient)await initCloudSync(true);
   if(!cloudClient)throw new Error('Supabase is not configured.');
   const redirectTo='https://jeetracker-fawn.vercel.app/';
-  const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
-  if(error)throw error;
+  const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  const currentUser=sessionData?.session?.user||cloudUser||null;
+  const authOptions={redirectTo,queryParams:{prompt:'select_account'}};
+  // Link Google to a temporary room identity instead of replacing that user.
+  const authResult=currentUser?.is_anonymous
+   ? await cloudClient.auth.linkIdentity({provider:'google',options:authOptions})
+   : await cloudClient.auth.signInWithOAuth({provider:'google',options:authOptions});
+  if(authResult.error){
+   const message=String(authResult.error.message||'');
+   if(currentUser?.is_anonymous&&/manual.*link|link.*disabled|identity.*linking/i.test(message)){
+    throw new Error('Google account linking is disabled in Supabase. Enable Authentication → Settings → Allow manual linking, then retry. Your room membership is unchanged.');
+   }
+   if(/already.*(linked|registered|exists)|identity.*already/i.test(message)){
+    throw new Error('This Google account is already linked to a different JEE Tracker account. Sign in with the Google account already linked to this student, or use another Google account.');
+   }
+   throw authResult.error;
+  }
   return true;
  }catch(error){
   googleAuthLastError=error?.message||'Google sign-in could not start.';
@@ -10909,6 +10942,7 @@ async function flowChecklistSavePyq(subject,target,solved){
 }
 async function flowChecklistSaveQuestionProgress(solved){
  if(!flowRoomCurrent||!cloudUser?.id)throw new Error('Sign in to update your daily question total.');
+ if(cloudUser.is_anonymous)throw new Error('Link a Google account to this student profile before updating the shared PYQ counter. Your existing room membership will be kept.');
  const row={room_id:flowRoomCurrent.id,user_id:cloudUser.id,study_date:flowChecklistDate,solved:Math.max(0,Math.min(100000,Math.floor(Number(solved)||0))),updated_at:new Date().toISOString()};
  const {error}=await cloudClient.from('flow_room_daily_question_progress').upsert(row,{onConflict:'room_id,user_id,study_date'});
  if(error)throw error;
@@ -10939,8 +10973,9 @@ function proRenderChecklist(){
   return '<button type="button" class="flow-comeback-day '+(isCurrent?'is-current':'')+' '+(complete?'is-complete':'')+'" data-checklist-pick-day="'+dayDate+'" aria-current="'+(isCurrent?'date':'false')+'"><span>DAY '+String(day).padStart(2,'0')+'</span><strong>'+String(new Date(dayDate+'T12:00:00').getDate()).padStart(2,'0')+'</strong><small>'+(type==='practice'?'PRACTICE':type==='main_mock'?'MAIN MOCK':'EXTRA MOCK')+'</small><i><b style="width:'+(items.length?Math.round(done/items.length*100):0)+'%"></b></i></button>';
  }).join('');
  let out='';
- if(!cloudUser){
-  out+='<section class="flow-checklist-shell"><div class="flow-checklist-empty"><span class="pro-eyebrow">SHARED CHALLENGE · PERSONAL ACCOUNT</span><h2>Sign in to join the shared challenge.</h2><p>Each student has an independent checklist. Both students can see the other person’s completion and daily question totals.</p><button type="button" class="flow-room-action primary" data-flow-room-action="connect-google">CONTINUE WITH GOOGLE ↗</button></div></section>';
+ if(!cloudUser||cloudUser.is_anonymous){
+  const isTemporary=!!cloudUser?.is_anonymous;
+  out+='<section class="flow-checklist-shell"><div class="flow-checklist-empty"><span class="pro-eyebrow">SHARED CHALLENGE · PERSONAL ACCOUNT</span><h2>'+(isTemporary?'Connect Google to unlock your checklist.':'Sign in to join the shared challenge.')+'</h2><p>'+(isTemporary?'This room profile is temporary. Link your Google account to keep this same student identity, retain room membership, and unlock your personal checklist and daily PYQ counter.':'Each student has an independent checklist. Both students can see the other person’s completion and daily question totals.')+'</p><button type="button" class="flow-room-action primary" data-flow-room-action="connect-google">'+(isTemporary?'LINK GOOGLE & KEEP THIS STUDENT ↗':'CONTINUE WITH GOOGLE ↗')+'</button></div></section>';
   return out;
  }
  if(!flowRoomCurrent){
