@@ -9287,8 +9287,13 @@ async function connectGoogleFromDiscordActivity(){
 
  const launchResult=await new Promise((resolve,reject)=>{
   let settled=false;
+  let timeout=null;
+  let promptTimeout=null;
   const finish=(error,value)=>{
-   if(settled)return;settled=true;clearTimeout(timeout);
+   if(settled)return;
+   settled=true;
+   clearTimeout(timeout);
+   clearTimeout(promptTimeout);
    window.removeEventListener('message',onMessage);
    error?reject(error):resolve(value);
   };
@@ -9296,6 +9301,7 @@ async function connectGoogleFromDiscordActivity(){
    if(event.source!==window.parent)return;
    if(event.data?.handoff!==handoff)return;
    if(event.data?.type==='JEE_TRACKER_GOOGLE_AUTH_PROMPT_READY'){
+    clearTimeout(promptTimeout);
     setGoogleConnectFeedback('A Google sign-in prompt is open in Discord. Click OPEN GOOGLE SIGN-IN above the workspace, then approve the Discord confirmation.');
     return;
    }
@@ -9303,8 +9309,9 @@ async function connectGoogleFromDiscordActivity(){
    if(event.data.ok)finish(null,true);
    else finish(new Error(event.data.error||'Discord could not open the Google sign-in page.'));
   };
-  const timeout=setTimeout(()=>finish(new Error('The Discord Google sign-in prompt was not completed. Click Continue with Google and approve the prompt in the Activity.')),180000);
   window.addEventListener('message',onMessage);
+  promptTimeout=setTimeout(()=>finish(new Error('Discord did not receive the Google sign-in request. Close and reopen the Activity, then try again.')),12000);
+  timeout=setTimeout(()=>finish(new Error('Google sign-in was not opened. Close the Activity and try again.')),180000);
   setGoogleConnectFeedback('Requesting a secure Google sign-in prompt from Discord…');
   window.parent.postMessage({type:'JEE_TRACKER_OPEN_GOOGLE_AUTH',url:authUrl.href,handoff},'*');
  });
