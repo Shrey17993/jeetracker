@@ -6916,6 +6916,71 @@ header.topbar,
  #page-syllabus .syllabus-year-columns,#mergedClassicPages .pro-syllabus-year-columns{grid-template-columns:minmax(0,1fr)}
 }
 </style>
+
+<style id="bits-goa-signal-lab">
+#page-signal{padding:34px 0 64px}
+.signal-shell{max-width:1120px;margin:0 auto;color:#f2f0eb}
+.signal-kicker,.signal-eyebrow,.signal-index,.signal-tag{font-size:10px;letter-spacing:1.8px;font-weight:800}
+.signal-kicker{color:#e7b86c;margin:0 0 18px}
+.signal-hero{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,.75fr);gap:26px;align-items:stretch;padding:32px;border:1px solid rgba(232,184,108,.2);border-radius:22px;background:radial-gradient(500px 220px at 90% 0%,rgba(232,184,108,.12),transparent 72%),linear-gradient(135deg,#1d2024,#141619)}
+.signal-eyebrow{color:#e7b86c}
+.signal-hero h1{font:600 clamp(38px,5vw,62px)/1 Georgia,serif;letter-spacing:-2px;margin:15px 0}
+.signal-hero h1 em{color:#e7b86c;font-style:normal}
+.signal-hero p{max-width:650px;color:#b9bbc0;line-height:1.7;margin:0;font-size:14px}
+.signal-verdict{align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:22px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:rgba(0,0,0,.18)}
+.signal-verdict-label{font-size:9px;letter-spacing:1.7px;color:#9b9da4;font-weight:800}
+.signal-verdict strong{font:600 23px Georgia,serif;color:#e7b86c;margin:12px 0}
+.signal-verdict small{color:#aeb0b6;line-height:1.6;font-size:11px}
+.signal-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.signal-card{min-width:0;padding:23px;border:1px solid #303238;border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.025),transparent 65%),#191b1f}
+.signal-primary{border-color:rgba(232,184,108,.25)}
+.signal-card-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+.signal-index{color:#e7b86c}
+.signal-tag{color:#92959c;font-size:8px;text-align:right}
+.signal-card h2{font:600 25px/1.15 Georgia,serif;letter-spacing:-.5px;margin:0 0 10px;color:#f0eee8}
+.signal-card>p{color:#aeb0b6;font-size:12px;line-height:1.65;margin:0 0 18px}
+.signal-input-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.signal-card label{display:block;color:#d5d4cf;font-size:11px;font-weight:700}
+.signal-card label span{color:#92959c;font-weight:400}
+.signal-card input,.signal-card select{display:block;width:100%;margin-top:7px;padding:12px;border:1px solid #3b3e45;border-radius:10px;background:#111316;color:#f3f1ec;outline:none}
+.signal-card input:focus,.signal-card select:focus{border-color:#d7a85d;box-shadow:0 0 0 3px rgba(215,168,93,.12)}
+.signal-wide-label{margin-top:13px}
+.signal-optional{float:right}
+.signal-button{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:17px;padding:14px 16px;border:0;border-radius:11px;background:#e6b76a;color:#171717;font-size:11px;font-weight:900;letter-spacing:1px}
+.signal-button:hover{background:#f0c77f}
+.signal-footnote{font-size:10px!important;color:#858891!important;margin:11px 0 0!important}
+.signal-feedback{min-height:18px;margin-top:10px;color:#e7b86c;font-size:11px}
+.signal-metric{display:flex;align-items:baseline;gap:12px;margin:20px 0 12px}
+.signal-metric strong{font:600 34px Georgia,serif;color:#e7b86c;min-width:82px}
+.signal-metric span{color:#aeb0b6;font-size:11px}
+.signal-meter{height:7px;border-radius:10px;background:#303238;overflow:hidden;margin:18px 0}
+.signal-meter div{height:100%;width:0;background:linear-gradient(90deg,#c28b48,#f0c77f);transition:width .3s}
+.signal-explanation{min-height:40px;color:#b9bbc0;font-size:12px;line-height:1.6}
+.signal-chart{display:flex;align-items:flex-end;gap:9px;height:112px;padding:10px 0 0;border-bottom:1px solid #34363c}
+.signal-chart-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px}
+.signal-chart-bar{width:min(30px,70%);min-height:3px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#edc47f,#a9793e)}
+.signal-chart-item small{font-size:9px;color:#92959c}
+.signal-decision,.signal-history-card{margin-top:16px}
+.signal-checkpoints{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.signal-checkpoints>div{padding:15px;border:1px solid #34363c;border-radius:12px;background:#15171a}
+.signal-checkpoints b{display:block;color:#e7b86c;font-size:10px;letter-spacing:1px;margin-bottom:12px}
+.signal-checkpoints strong{display:block;color:#efeee9;font:600 18px Georgia,serif;margin-bottom:8px}
+.signal-checkpoints span{display:block;color:#aeb0b6;font-size:11px;line-height:1.6}
+.signal-rule{border-left:2px solid #d7a85d;padding:9px 0 9px 13px!important;margin:0!important}
+.signal-clear{border:0;background:none;color:#a8abb1;font-size:10px;text-decoration:underline;cursor:pointer}
+.signal-records{display:grid;gap:8px}
+.signal-record{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 13px;border:1px solid #34363c;border-radius:10px;background:#15171a}
+.signal-record strong{display:block;color:#efeee9;font-size:13px}
+.signal-record small{display:block;color:#92959c;font-size:10px;margin-top:3px}
+.signal-record-score{font:600 21px Georgia,serif;color:#e7b86c}
+.signal-empty{padding:20px;text-align:center;color:#92959c;font-size:12px}
+.signal-bottomline{display:flex;flex-direction:column;gap:5px;padding:22px 3px 0}
+.signal-bottomline strong{font:600 20px Georgia,serif;color:#e7b86c}
+.signal-bottomline span{color:#aeb0b6;font-size:12px}
+@media(max-width:760px){.signal-hero,.signal-grid{grid-template-columns:1fr}.signal-hero{padding:23px}.signal-checkpoints{grid-template-columns:1fr}.signal-card{padding:18px}.signal-hero h1{font-size:43px}.signal-verdict{min-height:140px}}
+@media(max-width:420px){.signal-input-grid{grid-template-columns:1fr}.signal-card-top{align-items:flex-start}.signal-tag{max-width:125px}}
+</style>
+
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -6929,6 +6994,7 @@ header.topbar,
 <button data-nav="syllabus">Syllabus</button>
 <button data-nav="challenge">Challenge</button>
 <button data-nav="library">Library</button>
+<button data-nav="signal">Signal Lab</button>
 
 
 </nav>
@@ -7334,6 +7400,67 @@ header.topbar,
   </section>
  </div>
  <div class="settings-actions" style="margin-top:16px"><button class="primary" id="saveSettings" type="button">SAVE PREFERENCES</button><button class="ghost" id="resetPreferences" type="button">RESET PREFERENCES ONLY</button></div>
+</section>
+
+
+<section class="page" id="page-signal" aria-labelledby="signalTitle">
+ <div class="signal-shell">
+  <div class="signal-kicker">BITSAT 2027 · DECISION ENGINE</div>
+  <div class="signal-hero">
+   <div>
+    <div class="signal-eyebrow">THE BITS GOA QUESTION</div>
+    <h1 id="signalTitle">Don't go all-in <em>blind.</em></h1>
+    <p>You are being asked to trade months of effort for an uncertain outcome. This page exists to replace that uncertainty with evidence — not motivational guesses.</p>
+   </div>
+   <div class="signal-verdict" id="signalVerdict">
+    <span class="signal-verdict-label">ADMISSION ODDS</span>
+    <strong>NOT CALCULATED</strong>
+    <small>No timed baseline exists yet. A syllabus checklist cannot tell us your BITSAT score.</small>
+   </div>
+  </div>
+  <div class="signal-grid">
+   <section class="signal-card signal-primary">
+    <div class="signal-card-top"><span class="signal-index">01 / BASELINE</span><span class="signal-tag">FIRST REQUIRED SIGNAL</span></div>
+    <h2>Get an honest starting point.</h2>
+    <p>Record a full, timed BITSAT mock under exam conditions. One mock is not a verdict on your future. It is the first measurement.</p>
+    <div class="signal-input-grid">
+     <label>Mock score <span>out of 390</span><input id="signalScore" type="number" min="0" max="390" step="1" placeholder="e.g. 112"></label>
+     <label>Test date<input id="signalDate" type="date"></label>
+    </div>
+    <label class="signal-wide-label">Conditions
+     <select id="signalConditions"><option value="full">Full timed mock · uninterrupted</option><option value="interrupted">Timed, but interrupted</option><option value="untimed">Untimed / paused · not comparable</option></select>
+    </label>
+    <label class="signal-wide-label">What explains this result? <span class="signal-optional">Optional</span><input id="signalNote" type="text" maxlength="180" placeholder="e.g. 11th syllabus untouched; maths took too long"></label>
+    <button class="signal-button" id="signalAddTest" type="button">RECORD MOCK <span>→</span></button>
+    <div class="signal-feedback" id="signalFeedback" role="status" aria-live="polite"></div>
+    <p class="signal-footnote">Stored in this browser only for this prototype. No score is sent anywhere.</p>
+   </section>
+   <section class="signal-card">
+    <div class="signal-card-top"><span class="signal-index">02 / TRAJECTORY</span><span class="signal-tag">EVIDENCE, NOT VIBES</span></div>
+    <h2>Is your preparation changing the outcome?</h2>
+    <div class="signal-metric"><strong id="signalLatest">—</strong><span>latest comparable mock</span></div>
+    <div class="signal-metric"><strong id="signalDelta">—</strong><span>change between comparable mocks</span></div>
+    <div class="signal-meter"><div id="signalMeterFill"></div></div>
+    <p class="signal-explanation" id="signalTrajectory">No baseline yet. Record your first full timed mock to begin measuring.</p>
+    <div class="signal-chart" id="signalHistory" aria-label="Mock score history"></div>
+   </section>
+  </div>
+  <section class="signal-card signal-decision">
+   <div class="signal-card-top"><span class="signal-index">03 / DECISION CHECKPOINT</span><span class="signal-tag">NO FALSE PROMISES</span></div>
+   <h2>When do we decide whether to intensify?</h2>
+   <div class="signal-checkpoints">
+    <div><b>01</b><strong>Baseline</strong><span>First full timed mock. Identify the real starting score and subject-wise gaps.</span></div>
+    <div><b>02</b><strong>Learning velocity</strong><span>After 2–3 comparable mocks, inspect score movement and what changed between tests.</span></div>
+    <div><b>03</b><strong>Reallocation</strong><span>Choose the next preparation strategy from evidence, while protecting HSC and backup options.</span></div>
+   </div>
+   <p class="signal-rule">A single low score does not end the goal. A single high score does not guarantee admission. The decision comes from repeated, comparable evidence.</p>
+  </section>
+  <section class="signal-card signal-history-card">
+   <div class="signal-card-top"><span class="signal-index">YOUR RECORD</span><button class="signal-clear" id="signalClear" type="button">Clear prototype data</button></div>
+   <div id="signalRecords" class="signal-records"><div class="signal-empty">No mocks recorded yet. Your first result will appear here.</div></div>
+  </section>
+  <div class="signal-bottomline"><strong>The point isn't to convince you that BITS Goa is possible.</strong><span>It's to stop making life-sized decisions with zero performance evidence.</span></div>
+ </div>
 </section>
 
 <section class="page merged-classic-page active" id="page-merged">
@@ -7996,6 +8123,7 @@ function page(name){
   if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');
  });
  if(name==='settings'&&typeof renderSettings==='function')renderSettings();
+ if(name==='signal'&&typeof window!=='undefined')window.scrollTo({top:0,behavior:'smooth'});
  window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.nav)));
@@ -13529,5 +13657,54 @@ html #mergedClassicPages .flow-comeback-subject-card .flow-checklist-pyq-control
 #mergedClassicPages .flow-comeback-schedule-range{margin:6px 0 0;color:var(--pro-muted);font:12px ui-monospace,monospace;letter-spacing:.3px}
 @media(max-width:720px){#mergedClassicPages .flow-comeback-calendar-actions{align-items:flex-start;justify-content:flex-start;flex-direction:column;gap:8px}#mergedClassicPages .flow-comeback-postpone{min-height:40px}}
 </style>
+
+<script id="bits-goa-signal-lab-script">
+(function(){
+ const KEY='jeeTracker.bitsGoaSignalLab.v1';
+ const byId=id=>document.getElementById(id);
+ const read=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}};
+ const write=x=>{try{localStorage.setItem(KEY,JSON.stringify(x));return true}catch(e){return false}};
+ const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function render(){
+  const records=read().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const comparable=records.filter(x=>x.conditions==='full').sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const latest=comparable[comparable.length-1];
+  const prior=comparable[comparable.length-2];
+  byId('signalLatest').textContent=latest?latest.score+'/390':'—';
+  const delta=latest&&prior?latest.score-prior.score:null;
+  byId('signalDelta').textContent=delta===null?'—':(delta>0?'+':'')+delta;
+  byId('signalMeterFill').style.width=latest?Math.max(0,Math.min(100,latest.score/390*100))+'%':'0%';
+  let explanation='No baseline yet. Record your first full timed mock to begin measuring.';
+  if(comparable.length===1)explanation='Baseline recorded. This is a starting measurement, not a prediction. Take another comparable mock after a meaningful block of preparation.';
+  if(comparable.length>=2&&delta>0)explanation='Your latest comparable mock is up '+delta+' marks. The direction is encouraging; keep testing under the same conditions.';
+  if(comparable.length>=2&&delta===0)explanation='Your latest comparable mock is unchanged. We need to inspect subject-level gaps and preparation quality before changing the plan.';
+  if(comparable.length>=2&&delta<0)explanation='Your latest comparable mock is down '+Math.abs(delta)+' marks. One result can fluctuate; inspect conditions and error patterns before drawing conclusions.';
+  if(comparable.length>=3){const first=comparable[0],last=comparable[comparable.length-1],net=last.score-first.score;explanation='Across '+comparable.length+' comparable mocks, your net movement is '+(net>0?'+':'')+net+' marks. This is a signal about trajectory, not an admission probability.'}
+  byId('signalTrajectory').textContent=explanation;
+  byId('signalVerdict').querySelector('strong').textContent=comparable.length>=3?'TRAJECTORY VISIBLE':comparable.length===2?'EARLY SIGNAL':comparable.length===1?'BASELINE RECORDED':'NOT CALCULATED';
+  byId('signalVerdict').querySelector('small').textContent=comparable.length>=3?'We have repeated comparable results. Use the trend and error patterns to decide the next allocation.':comparable.length===2?'Two comparable results give an early signal, not a reliable forecast.':'A syllabus checklist cannot tell us your BITSAT score. We need timed performance evidence first.';
+  byId('signalHistory').innerHTML=comparable.map((x,i)=>'<div class="signal-chart-item" title="Mock '+(i+1)+': '+x.score+'"><div class="signal-chart-bar" style="height:'+Math.max(3,x.score/390*82)+'px"></div><small>#'+(i+1)+'</small></div>').join('');
+  byId('signalRecords').innerHTML=records.length?records.slice().reverse().map((x,i)=>'<div class="signal-record"><div><strong>'+safe(x.conditions==='full'?'Full timed mock':x.conditions==='interrupted'?'Interrupted timed mock':'Untimed / paused')+'</strong><small>'+safe(x.date)+(x.note?' · '+safe(x.note):'')+'</small></div><div class="signal-record-score">'+safe(x.score)+'</div></div>').join(''):'<div class="signal-empty">No mocks recorded yet. Your first result will appear here.</div>';
+ }
+ function add(){
+  const score=Number(byId('signalScore').value),date=byId('signalDate').value,conditions=byId('signalConditions').value,note=byId('signalNote').value.trim();
+  const feedback=byId('signalFeedback');
+  if(!date||!Number.isInteger(score)||score<0||score>390){feedback.textContent='Enter a valid date and a score from 0 to 390.';return}
+  const records=read();records.push({id:Date.now(),date,score,conditions,note});
+  if(!write(records)){feedback.textContent='Could not save in this browser. Check available storage.';return}
+  feedback.textContent='Recorded. No verdict from one score — we will compare like-for-like tests.';
+  byId('signalScore').value='';byId('signalNote').value='';render();
+ }
+ function init(){
+  if(!byId('signalAddTest'))return;
+  if(!byId('signalDate').value)byId('signalDate').value=new Date().toISOString().slice(0,10);
+  byId('signalAddTest').addEventListener('click',add);
+  byId('signalClear').addEventListener('click',function(){if(confirm('Clear all Signal Lab mock records from this browser?')){localStorage.removeItem(KEY);byId('signalFeedback').textContent='Prototype records cleared.';render()}});
+  render();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
 </body>
 </html>
